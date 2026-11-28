@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '../auth'
+import { Card, ROLES } from '../components/ui'
+
+const BOARDS = [
+  { key: 'kd', title: 'Лучший райфлер', metric: 'K/D за всё время', fmt: v => v.toFixed(2) },
+  { key: 'entry_success', title: 'Лучший энтри', metric: 'Выигранные первые дуэли', fmt: v => `${Math.round(v)}%` },
+  { key: 'sniper_rate', title: 'Лучший снайпер', metric: 'Доля убийств с AWP', fmt: v => `${Math.round(v)}%` },
+  { key: 'clutch_1v1', title: 'Лучший клатчер', metric: 'Выигранные клатчи 1 на 1', fmt: v => `${Math.round(v)}%` },
+]
+
+const ERRORS = {
+  'friends limit reached (20)': 'Максимум 20 друзей',
+}
+
+export default function Friends() {
+  const { me, authed } = useAuth()
+  const [data, setData] = useState(null)
+  const [nick, setNick] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [adding, setAdding] = useState(false)
+  const [error, setError] = useState('')
+
+  async function load() {
+    setLoading(true)
+    try {
+      setData(await authed('/api/friends/leaderboard'))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function addFriend(e) {
+    e.preventDefault()
+    if (!nick.trim()) return
+    setError('')
+    setAdding(true)
+    try {
+      await authed(`/api/friends/${encodeURIComponent(nick.trim())}`, { method: 'POST' })
+      setNick('')
+      await load()
+    } catch (err) {
+      setError(err.message.includes('not found') ? 'Игрок не найден. Проверь ник.' : ERRORS[err.message] ?? err.message)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  async function removeFriend(nickname) {
+    setError('')
+    try {
+      await authed(`/api/friends/${encodeURIComponent(nickname)}`, { method: 'DELETE' })
+      await load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const myNick = me?.faceit_nickname?.toLowerCase()
+  const players = data?.players ?? []
+
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight">Друзья</h1>
+          <p className="text-muted">Кто лучший в вашей компании — по ролям</p>
+        </div>
+        <form onSubmit={addFriend} className="flex flex-wrap gap-2.5">
+          <input value={nick} onChange={e => setNick(e.target.value)}
+            aria-label="Ник друга на FACEIT" placeholder="Ник друга на FACEIT"
+            className="h-12 min-w-60 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
+          <button type="submit" disabled={adding}
+            className="h-12 rounded-xl bg-accent px-5 text-[15px] font-semibold text-[#06110E] disabled:opacity-60">
+            {adding ? 'Добавляю…' : 'Добавить'}
+          </button>
+        </form>
+      </div>
+
+      {error && <Card className="px-6 py-5 text-soft">{error}</Card>}
+
+      {loading && !data && <p className="text-muted">Загружаю статистику друзей…</p>}
+
+      {data && players.length === 0 && (
+        <Card className="px-6 py-8 text-center text-muted">
+          Пока никого нет. Добавь друга по нику на FACEIT.
+        </Card>
+      )}
+
+      {players.length > 0 && (
+        <>
+          <section aria-label="Рейтинг по ролям" className="flex flex-wrap gap-4">
+            {BOARDS.map(board => (
+              <Card key={board.key} className="flex min-w-0 flex-1 basis-60 flex-col gap-4 p-6">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-display text-lg font-bold">{board.title}</h2>
+                  <span className="text-sm text-muted">{board.metric}</span>
+                </div>
+                <ol className="flex flex-col gap-2">
+                  {(data.rankings[board.key] ?? []).map((entry, i) => {
+                    const first = i === 0
+                    return (
+                      <li key={entry.nickname}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${first ? 'bg-accent/10' : ''}`}>
+                        <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-bold ${first ? 'bg-accent text-[#06110E]' : 'bg-white/5 text-soft'}`}>
+                          {i + 1}
+                        </span>
+                        <span className={`min-w-0 flex-1 truncate ${first ? 'font-bold' : 'font-medium'}`}>
+                          {entry.nickname}
+                        </span>
+                        <span className={`font-display font-bold tabular-nums ${first ? 'text-accent' : 'text-soft'}`}>
+                          {board.fmt(entry.value)}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </Card>
+            ))}
+          </section>
+
+          <Card className="flex flex-col gap-4 p-7">
+            <h2 className="font-display text-xl font-bold">Все игроки</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-sm">
+                <thead>
+                  <tr className="text-left text-muted">
+                    <th scope="col" className="px-2 py-3 font-medium">Игрок</th>
+                    <th scope="col" className="px-2 py-3 font-medium">Уровень</th>
+                    <th scope="col" className="px-2 py-3 font-medium">ELO</th>
+                    <th scope="col" className="px-2 py-3 font-medium">Роль</th>
+                    <th scope="col" className="px-2 py-3 font-medium">K/D</th>
+                    <th scope="col" className="px-2 py-3"><span className="sr-only">Действия</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {players.map(p => {
+                    const isMe = p.nickname.toLowerCase() === myNick
+                    return (
+                      <tr key={p.player_id} className="border-t border-white/5">
+                        <td className="px-2 py-3.5">
+                          <span className="inline-flex items-center gap-2.5">
+                            <span className="font-semibold">{p.nickname}</span>
+                            {isMe && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">вы</span>}
+                          </span>
+                        </td>
+                        <td className="px-2 py-3.5 tabular-nums">{p.level}</td>
+                        <td className="px-2 py-3.5 tabular-nums">{p.elo}</td>
+                        <td className="px-2 py-3.5 text-soft">{ROLES[p.role] ?? p.role}</td>
+                        <td className="px-2 py-3.5 tabular-nums">{p.stats.kd.toFixed(2)}</td>
+                        <td className="px-2 py-2 text-right">
+                          {!isMe && (
+                            <button type="button" onClick={() => removeFriend(p.nickname)}
+                              aria-label={`Удалить ${p.nickname} из друзей`}
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-muted hover:text-white">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                <path d="M6 6l12 12M18 6L6 18" />
+                              </svg>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useAuth } from './auth'
 import Profile from './pages/Profile'
 import Compare from './pages/Compare'
+import Friends from './pages/Friends'
+import Login from './pages/Login'
 
 const TABS = [
   ['profile', 'Профиль'],
@@ -9,7 +12,10 @@ const TABS = [
 ]
 
 export default function App() {
+  const { token, me, logout } = useAuth()
   const [tab, setTab] = useState('profile')
+
+  const name = me?.faceit_nickname || me?.email || ''
 
   return (
     <div className="min-h-screen">
@@ -30,12 +36,30 @@ export default function App() {
             ))}
           </nav>
         </div>
+
+        {token ? (
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-accent font-display text-sm font-extrabold">
+              {name[0]?.toUpperCase() ?? '?'}
+            </div>
+            <span className="text-sm font-semibold">{name}</span>
+            <button type="button" onClick={logout}
+              className="h-11 rounded-xl border border-white/10 px-4 text-sm text-soft hover:text-white">
+              Выйти
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setTab('friends')}
+            className="h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E]">
+            Войти
+          </button>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-8 pb-20 pt-12">
         {tab === 'profile' && <Profile />}
         {tab === 'compare' && <Compare />}
-        {tab === 'friends' && <p className="text-muted">Этот экран сделаем на следующем шаге — с входом в аккаунт.</p>}
+        {tab === 'friends' && (token ? <Friends /> : <Login />)}
       </main>
     </div>
   )
