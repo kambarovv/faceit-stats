@@ -142,3 +142,21 @@ func writeError(w http.ResponseWriter, err error) {
 	}
 	writeJSON(w, status, map[string]string{"error": err.Error()})
 }
+
+// POST /api/track/{nick}
+func (h *Handler) Track(w http.ResponseWriter, r *http.Request) {
+	p, err := h.client.GetPlayer(r.PathValue("nick"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if err := h.store.AddTracked(r.Context(), p.ID, p.Nickname); err != nil {
+		log.Println("track:", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "database error"})
+		return
+	}
+	if err := h.store.SaveElo(r.Context(), p.ID, p.Nickname, p.Games.CS2.Elo, p.Games.CS2.Level); err != nil {
+		log.Println("track: save elo:", err)
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"tracking": p.Nickname})
+}
