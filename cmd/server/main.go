@@ -33,6 +33,9 @@ func main() {
 		log.Fatal("cannot connect to database: ", err)
 	}
 	defer store.Close()
+	if err := store.Migrate(context.Background()); err != nil {
+		log.Fatal("migrations failed: ", err)
+	}
 
 	client := faceit.NewClient(apiKey)
 	h := handlers.New(client, store)
