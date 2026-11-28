@@ -48,6 +48,11 @@ func main() {
 
 	client := faceit.NewClient(apiKey)
 	h := handlers.New(client, store)
+	secret := os.Getenv("JWT_SECRET")
+	if len(secret) < 32 {
+		log.Fatal("JWT_SECRET must be at least 32 characters")
+	}
+	auth := handlers.NewAuth(store, []byte(secret))
 
 	interval := time.Hour
 	if v := os.Getenv("TRACK_INTERVAL"); v != "" {
@@ -64,7 +69,13 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
 	mux.HandleFunc("GET /api/compare", h.Compare)
 	mux.HandleFunc("POST /api/track/{nick}", h.Track)
-	mux.HandleFunc("POST /api/register", h.Register)
+	mux.HandleFunc("POST /api/register", auth.Register)
+	mux.HandleFunc("POST /api/login", auth.Login)
+	mux.Handle("GET /api/me", auth.RequireAuth(http.HandlerFunc(auth.Me)))
+	mux.Handle("GET /api/friends", auth.RequireAuth(http.HandlerFunc(h.ListFriends)))
+	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
+	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
+	mux.Handle("GET /api/friends/leaderboard", auth.RequireAuth(http.HandlerFunc(h.FriendsLeaderboard)))
 
 	rl := middleware.NewRateLimiter(30)
 	srv := &http.Server{

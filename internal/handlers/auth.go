@@ -5,47 +5,66 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"faceit-stats/internal/storage"
 
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
-type registerRequest struct {
+type Auth struct {
+	store  *storage.Storage
+	secret []byte
+}
+
+func NewAuth(store *storage.Storage, secret []byte) *Auth {
+	return &Auth{store: store, secret: secret}
+}
+
+type credentials struct {
 	Email          string `json:"email"`
 	Password       string `json:"password"`
 	FaceitNickname string `json:"faceit_nickname"`
 }
 
-// POST /api/register
-func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+func readCredentials(w http.ResponseWriter, r *http.Request) (credentials, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
-	var req registerRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	var c credentials
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		return c, false
+	}
+	c.Email = strings.ToLower(strings.TrimSpace(c.Email))
+	return c, true
+}
+
+// POST /api/register
+func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
+	c, ok := readCredentials(w, r)
+	if !ok {
 		return
 	}
-
-	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
-	if !strings.Contains(req.Email, "@") {
+	if !strings.Contains(c.Email, "@") {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid email"})
 		return
 	}
-	if len(req.Password) < 8 || len(req.Password) > 72 {
+	if len(c.Password) < 8 || len(c.Password) > 72 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password must be 8-72 characters"})
 		return
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(c.Password), bcrypt.DefaultCost)
 	if err != nil {
 		log.Println("register: hash:", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server error"})
 		return
 	}
 
-	id, err := h.store.CreateUser(r.Context(), req.Email, string(hash), req.FaceitNickname)
+	id, err := a.store.CreateUser(r.Context(), c.Email, string(hash), c.FaceitNickname)
 	if errors.Is(err, storage.ErrEmailTaken) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "email already registered"})
 		return
@@ -56,5 +75,50 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "email": req.Email})
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "email": c.Email})
+}
+
+// POST /api/login
+func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
+	c, ok := readCredentials(w, r)
+	if !ok {
+		return
+	}
+
+	invalid := map[string]string{"error": "invalid email or password"}
+
+	user, err := a.store.GetUserByEmail(r.Context(), c.Email)
+	if errors.Is(err, storage.ErrUserNotFound) {
+		writeJSON(w, http.StatusUnauthorized, invalid)
+		return
+	}
+	if err != nil {
+		log.Println("login:", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server error"})
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(c.Password)); err != nil {
+		writeJSON(w, http.StatusUnauthorized, invalid)
+		return
+	}
+
+	token, err := a.makeToken(user.ID)
+	if err != nil {
+		log.Println("login: token:", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server error"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"token": token})
+}
+
+func (a *Auth) makeToken(userID int) (string, error) {
+	now := time.Now()
+	claims := jwt.RegisteredClaims{
+		Subject:   strconv.Itoa(userID),
+		IssuedAt:  jwt.NewNumericDate(now),
+		ExpiresAt: jwt.NewNumericDate(now.Add(24 * time.Hour)),
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(a.secret)
 }
