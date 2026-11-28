@@ -3,20 +3,19 @@ package faceit
 import "strconv"
 
 type PlayerStats struct {
-	Matches      int
-	WinRate      float64
-	KD           float64
-	ADR          float64
-	Headshots    float64
-	EntryRate    float64
-	EntrySuccess float64
-	SniperRate   float64
-	FlashSuccess float64
-	UtilityDmg   float64
-	Clutch1v1    float64
+	Matches      int     `json:"matches"`
+	WinRate      float64 `json:"win_rate"`
+	KD           float64 `json:"kd"`
+	ADR          float64 `json:"adr"`
+	Headshots    float64 `json:"headshots"`
+	EntryRate    float64 `json:"entry_rate"`
+	EntrySuccess float64 `json:"entry_success"`
+	SniperRate   float64 `json:"sniper_rate"`
+	FlashSuccess float64 `json:"flash_success"`
+	UtilityDmg   float64 `json:"utility_damage"`
+	Clutch1v1    float64 `json:"clutch_1v1"`
 }
 
-// num достаёт число из сырых данных, даже если FACEIT прислал его строкой
 func (s *Stats) num(key string) float64 {
 	switch v := s.Lifetime[key].(type) {
 	case float64:

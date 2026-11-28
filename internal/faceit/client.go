@@ -2,6 +2,7 @@ package faceit
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -9,6 +10,8 @@ import (
 )
 
 const baseURL = "https://open.faceit.com/data/v4"
+
+var ErrNotFound = errors.New("not found")
 
 type Client struct {
 	apiKey string
@@ -22,7 +25,6 @@ func NewClient(apiKey string) *Client {
 	}
 }
 
-// get — общий запрос к FACEIT: отправить, проверить статус, разобрать JSON в out
 func (c *Client) get(path string, out any) error {
 	req, err := http.NewRequest("GET", baseURL+path, nil)
 	if err != nil {
@@ -37,7 +39,7 @@ func (c *Client) get(path string, out any) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotFound {
-		return fmt.Errorf("not found")
+		return ErrNotFound
 	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("faceit api error: status %d", resp.StatusCode)
