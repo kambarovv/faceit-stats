@@ -1,24 +1,29 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"sync"
 
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/stats"
+	"faceit-stats/internal/storage"
 )
 
 type Handler struct {
 	client *faceit.Client
+	store  *storage.Storage
 }
 
-func New(client *faceit.Client) *Handler {
-	return &Handler{client: client}
+func New(client *faceit.Client, store *storage.Storage) *Handler {
+	return &Handler{client: client, store: store}
 }
 
 type PlayerResponse struct {
+	PlayerID string             `json:"player_id"`
 	Nickname string             `json:"nickname"`
 	Country  string             `json:"country"`
 	Level    int                `json:"level"`
@@ -33,7 +38,7 @@ type CompareResponse struct {
 	Rows []stats.Row    `json:"rows"`
 }
 
-func (h *Handler) load(nickname string) (PlayerResponse, error) {
+func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, error) {
 	p, err := h.client.GetPlayer(nickname)
 	if err != nil {
 		return PlayerResponse{}, err
@@ -43,7 +48,13 @@ func (h *Handler) load(nickname string) (PlayerResponse, error) {
 		return PlayerResponse{}, err
 	}
 	ps := raw.Summary()
+
+	if err := h.store.SaveElo(ctx, p.ID, p.Nickname, p.Games.CS2.Elo, p.Games.CS2.Level); err != nil {
+		log.Println("save elo:", err)
+	}
+
 	return PlayerResponse{
+		PlayerID: p.ID,
 		Nickname: p.Nickname,
 		Country:  p.Country,
 		Level:    p.Games.CS2.Level,
@@ -55,14 +66,27 @@ func (h *Handler) load(nickname string) (PlayerResponse, error) {
 
 // GET /api/player/{nick}
 func (h *Handler) Player(w http.ResponseWriter, r *http.Request) {
-	nick := r.PathValue("nick")
-
-	resp, err := h.load(nick)
+	resp, err := h.load(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// GET /api/player/{nick}/history
+func (h *Handler) History(w http.ResponseWriter, r *http.Request) {
+	nick := r.PathValue("nick")
+	points, err := h.store.History(r.Context(), nick)
+	if err != nil {
+		log.Println("history:", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "database error"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"nickname": nick,
+		"history":  points,
+	})
 }
 
 // GET /api/compare?a=nick1&b=nick2
@@ -81,11 +105,11 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		respA, errA = h.load(a)
+		respA, errA = h.load(r.Context(), a)
 	}()
 	go func() {
 		defer wg.Done()
-		respB, errB = h.load(b)
+		respB, errB = h.load(r.Context(), b)
 	}()
 	wg.Wait()
 
