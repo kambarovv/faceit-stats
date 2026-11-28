@@ -7,6 +7,7 @@ import (
 
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/handlers"
+	"faceit-stats/internal/middleware"
 
 	"github.com/joho/godotenv"
 )
@@ -27,6 +28,9 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}", h.Player)
 	mux.HandleFunc("GET /api/compare", h.Compare)
 
+	rl := middleware.NewRateLimiter(30)
+	handler := middleware.Logger(rl.Middleware(mux))
+
 	log.Println("Server running: http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	log.Fatal(http.ListenAndServe(":8080", handler))
 }
