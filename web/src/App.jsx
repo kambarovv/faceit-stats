@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Profile from './pages/Profile'
+import Compare from './pages/Compare'
 
 const TABS = [
   ['profile', 'Профиль'],
@@ -33,7 +34,8 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-8 pb-20 pt-12">
         {tab === 'profile' && <Profile />}
-        {tab !== 'profile' && <p className="text-muted">Этот экран сделаем на следующем шаге.</p>}
+        {tab === 'compare' && <Compare />}
+        {tab === 'friends' && <p className="text-muted">Этот экран сделаем на следующем шаге — с входом в аккаунт.</p>}
       </main>
     </div>
   )
