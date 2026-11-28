@@ -64,6 +64,7 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
 	mux.HandleFunc("GET /api/compare", h.Compare)
 	mux.HandleFunc("POST /api/track/{nick}", h.Track)
+	mux.HandleFunc("POST /api/register", h.Register)
 
 	rl := middleware.NewRateLimiter(30)
 	srv := &http.Server{
