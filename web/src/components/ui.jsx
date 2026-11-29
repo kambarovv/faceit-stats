@@ -1,10 +1,3 @@
-export const ROLES = {
-  rifler: 'Райфлер',
-  sniper: 'Снайпер',
-  entry: 'Энтри',
-  support: 'Саппорт',
-}
-
 // Пороги уровней FACEIT для CS2: минимальный ELO каждого уровня
 const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
 
@@ -16,12 +9,57 @@ export function Card({ className = '', children }) {
   )
 }
 
-export function StatCard({ label, value }) {
+// trend: 'up' | 'down' | undefined — стрелка рядом с цифрой (сравнение с «всё время»)
+export function StatCard({ label, value, trend }) {
   return (
     <Card className="flex flex-1 basis-44 flex-col gap-2 px-6 py-5">
       <span className="text-sm text-muted">{label}</span>
-      <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
+      <span className="flex items-center gap-2">
+        <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
+        {trend && <TrendArrow up={trend === 'up'} />}
+      </span>
     </Card>
+  )
+}
+
+function TrendArrow({ up }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+      strokeLinecap="round" strokeLinejoin="round" role="img"
+      aria-label={up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время'}
+      className={up ? 'text-accent' : 'text-muted'}>
+      <title>{up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время'}</title>
+      {up ? <path d="M12 19V5M5 12l7-7 7 7" /> : <path d="M12 5v14M5 12l7 7 7-7" />}
+    </svg>
+  )
+}
+
+// Переключатель из нескольких кнопок (segmented control).
+// options: [{ value, label }]
+export function Segmented({ label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label}
+      className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1">
+      {options.map(o => {
+        const active = o.value === value
+        return (
+          <button key={o.value} type="button" aria-pressed={active} onClick={() => onChange(o.value)}
+            className={`h-11 rounded-lg px-4 text-sm font-semibold transition-colors ${
+              active ? 'bg-accent/15 text-accent' : 'text-muted hover:text-white'}`}>
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function ResultBadge({ win }) {
+  return (
+    <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
+      win ? 'bg-accent/15 text-accent' : 'bg-white/5 text-muted'}`}>
+      {win ? 'Победа' : 'Поражение'}
+    </span>
   )
 }
 

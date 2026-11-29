@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getJSON } from '../api'
-import { Card, ROLES } from '../components/ui'
+import { Card, Segmented } from '../components/ui'
+import { ROLES } from '../roles'
 
 // Названия строк из API → как показать человеку
 const LABELS = {
@@ -11,6 +12,11 @@ const LABELS = {
   'Entry success %': { label: 'Первая дуэль', fmt: v => `${Math.round(v)}%` },
   'Clutch 1v1 %': { label: 'Клатчи 1 на 1', fmt: v => `${Math.round(v)}%` },
 }
+
+const PERIODS = [
+  { value: 'recent', label: 'Последние 20 матчей' },
+  { value: 'all', label: 'Всё время' },
+]
 
 function PlayerCard({ player, color, align = 'left' }) {
   const right = align === 'right'
@@ -35,6 +41,7 @@ export default function Compare() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [period, setPeriod] = useState('recent')
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -52,14 +59,18 @@ export default function Compare() {
     }
   }
 
-  const winsA = data ? data.rows.filter(r => r.a > r.b).length : 0
-  const winsB = data ? data.rows.filter(r => r.b > r.a).length : 0
+  // recent_rows = null, если у кого-то из игроков форма не загрузилась — тогда только «всё время».
+  const hasRecent = Boolean(data?.recent_rows)
+  const showRecent = hasRecent && period === 'recent'
+  const rows = data ? (showRecent ? data.recent_rows : data.rows) : []
+  const winsA = rows.filter(r => r.a > r.b).length
+  const winsB = rows.filter(r => r.b > r.a).length
 
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">Сравнение игроков</h1>
-        <p className="text-muted">Кто сильнее и в чём — по статистике за всё время</p>
+        <p className="text-muted">Кто сильнее и в чём — в последних матчах и за всё время</p>
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
@@ -92,8 +103,19 @@ export default function Compare() {
             <PlayerCard player={data.b} color="rival" align="right" />
           </div>
 
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {hasRecent && (
+              <Segmented label="Период сравнения" options={PERIODS} value={period} onChange={setPeriod} />
+            )}
+            <span className="text-sm text-muted">
+              {showRecent
+                ? 'Первая дуэль и клатчи есть только за всё время'
+                : 'Всё время — включая матчи CS:GO'}
+            </span>
+          </div>
+
           <Card className="flex flex-col p-7">
-            {data.rows.map(row => {
+            {rows.map(row => {
               const meta = LABELS[row.name] ?? { label: row.name, fmt: v => v }
               const top = Math.max(row.a, row.b) || 1
               const aWins = row.a > row.b
@@ -121,7 +143,7 @@ export default function Compare() {
             <p className="pt-4 text-sm text-muted">
               {winsA === winsB
                 ? `Равенство по категориям: ${winsA} — ${winsB}`
-                : `${winsA > winsB ? data.a.nickname : data.b.nickname} впереди по категориям: ${Math.max(winsA, winsB)} из ${data.rows.length}`}
+                : `${winsA > winsB ? data.a.nickname : data.b.nickname} впереди по категориям: ${Math.max(winsA, winsB)} из ${rows.length}`}
             </p>
           </Card>
         </>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 )
 
@@ -16,12 +17,17 @@ var ErrNotFound = errors.New("not found")
 type Client struct {
 	apiKey string
 	http   *http.Client
+
+	// Кэш последних матчей (см. matches.go). Профиль и ELO не кэшируются.
+	mu         sync.Mutex
+	matchCache map[string]cachedMatches
 }
 
 func NewClient(apiKey string) *Client {
 	return &Client{
-		apiKey: apiKey,
-		http:   &http.Client{Timeout: 10 * time.Second},
+		apiKey:     apiKey,
+		http:       &http.Client{Timeout: 10 * time.Second},
+		matchCache: make(map[string]cachedMatches),
 	}
 }
 

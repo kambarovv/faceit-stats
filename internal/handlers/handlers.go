@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"faceit-stats/internal/faceit"
@@ -30,12 +31,18 @@ type PlayerResponse struct {
 	Elo      int                `json:"elo"`
 	Role     string             `json:"role"`
 	Stats    faceit.PlayerStats `json:"stats"`
+	Recent   *stats.Form        `json:"recent"` // nil → в JSON будет null
 }
+
+// recentLimit — сколько последних матчей берём для формы.
+const recentLimit = 20
 
 type CompareResponse struct {
 	A    PlayerResponse `json:"a"`
 	B    PlayerResponse `json:"b"`
 	Rows []stats.Row    `json:"rows"`
+	// RecentRows — сравнение за последние матчи; null, если у кого-то нет формы.
+	RecentRows []stats.Row `json:"recent_rows"`
 }
 
 func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, error) {
@@ -49,6 +56,17 @@ func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, er
 	}
 	ps := raw.Summary()
 
+	// Форма за последние матчи — дополнительная информация.
+	// Если FACEIT не отдал матчи, профиль всё равно показываем, recent = null.
+	var recent *stats.Form
+	matches, err := h.client.GetRecentMatches(p.ID, recentLimit)
+	if err != nil {
+		log.Println("recent matches:", err)
+	} else {
+		f := stats.RecentForm(matches)
+		recent = &f
+	}
+
 	if err := h.store.SaveElo(ctx, p.ID, p.Nickname, p.Games.CS2.Elo, p.Games.CS2.Level); err != nil {
 		log.Println("save elo:", err)
 	}
@@ -61,6 +79,7 @@ func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, er
 		Elo:      p.Games.CS2.Elo,
 		Role:     stats.MainRole(ps),
 		Stats:    ps,
+		Recent:   recent,
 	}, nil
 }
 
@@ -72,6 +91,36 @@ func (h *Handler) Player(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// GET /api/player/{nick}/matches?limit=20
+func (h *Handler) Matches(w http.ResponseWriter, r *http.Request) {
+	limit := recentLimit
+	if v := r.URL.Query().Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > faceit.MaxMatches {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": "limit must be a number from 1 to " + strconv.Itoa(faceit.MaxMatches),
+			})
+			return
+		}
+		limit = n
+	}
+
+	p, err := h.client.GetPlayer(r.PathValue("nick"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	matches, err := h.client.GetRecentMatches(p.ID, limit)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"nickname": p.Nickname,
+		"matches":  matches,
+	})
 }
 
 // GET /api/player/{nick}/history
@@ -122,11 +171,15 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, CompareResponse{
+	resp := CompareResponse{
 		A:    respA,
 		B:    respB,
 		Rows: stats.Compare(respA.Stats, respB.Stats),
-	})
+	}
+	if respA.Recent != nil && respB.Recent != nil {
+		resp.RecentRows = stats.CompareForm(*respA.Recent, *respB.Recent)
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '../auth'
+import { useAuth } from '../useAuth'
 import { Card } from '../components/ui'
 
 const ERRORS = {

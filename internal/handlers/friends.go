@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"faceit-stats/internal/faceit"
+	"faceit-stats/internal/stats"
 )
 
 const maxFriends = 20
@@ -160,6 +161,20 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 		return entries
 	}
 
+	// Рейтинг по форме за последние матчи. Игроки без формы (recent = null) в него не попадают.
+	rankRecent := func(get func(stats.Form) float64) []rankEntry {
+		entries := make([]rankEntry, 0, len(players))
+		for _, p := range players {
+			if p.Recent != nil {
+				entries = append(entries, rankEntry{Nickname: p.Nickname, Value: get(*p.Recent)})
+			}
+		}
+		slices.SortFunc(entries, func(a, b rankEntry) int {
+			return cmp.Compare(b.Value, a.Value)
+		})
+		return entries
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"players": players,
 		"rankings": map[string][]rankEntry{
@@ -168,6 +183,7 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 			"entry_success": rank(func(s faceit.PlayerStats) float64 { return s.EntrySuccess * 100 }),
 			"sniper_rate":   rank(func(s faceit.PlayerStats) float64 { return s.SniperRate * 100 }),
 			"clutch_1v1":    rank(func(s faceit.PlayerStats) float64 { return s.Clutch1v1 * 100 }),
+			"kd_recent":     rankRecent(func(f stats.Form) float64 { return f.KD }),
 		},
 	})
 }

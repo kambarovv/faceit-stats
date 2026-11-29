@@ -1,42 +1,89 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
-import { Card, EloChart, LevelRing, ROLES, StatCard, StyleBar } from '../components/ui'
+import { Card, EloChart, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
+import { ROLES } from '../roles'
+
+const PERIODS = [
+  { value: 'recent', label: 'Последние 20 матчей' },
+  { value: 'all', label: 'Всё время' },
+]
+
+// Округляем так же, как показываем: если на экране цифры равны, стрелку не рисуем.
+function trend(recent, all, digits) {
+  const r = Number(recent.toFixed(digits))
+  const a = Number(all.toFixed(digits))
+  if (r === a) return undefined
+  return r > a ? 'up' : 'down'
+}
+
+// de_ancient → Ancient
+function mapName(map) {
+  const name = map.replace(/^de_/, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
 
 export default function Profile() {
   const [query, setQuery] = useState('aeng1')
   const [player, setPlayer] = useState(null)
   const [history, setHistory] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [matches, setMatches] = useState(null)
+  const [matchesError, setMatchesError] = useState(false)
+  const [period, setPeriod] = useState('recent')
+  const [loading, setLoading] = useState(true) // при открытии сразу грузим aeng1
   const [error, setError] = useState('')
+  // Какой ник искать. Каждый поиск — новый объект, поэтому повторный поиск
+  // того же ника тоже перезапускает загрузку.
+  const [search, setSearch] = useState({ nick: 'aeng1' })
 
-  async function load(nick) {
-    if (!nick.trim()) return
-    setLoading(true)
-    setError('')
-    try {
-      const name = encodeURIComponent(nick.trim())
-      const p = await getJSON(`/api/player/${name}`)
-      const h = await getJSON(`/api/player/${name}/history`)
-      setPlayer(p)
-      setHistory(h.history)
-    } catch (e) {
-      setError(e.message)
-      setPlayer(null)
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  // Эффект «синхронизирует» страницу с выбранным ником: ник сменился — загружаем заново.
+  // Состояние меняем только в .then/.catch — то есть когда пришёл ответ сервера.
   useEffect(() => {
-    load('aeng1')
-  }, [])
+    let ignore = false // станет true, если пользователь успел начать новый поиск
+    const name = encodeURIComponent(search.nick)
+
+    // Строго по очереди: запрос профиля записывает текущий ELO в базу,
+    // и история должна уже его увидеть.
+    getJSON(`/api/player/${name}`)
+      .then(p => getJSON(`/api/player/${name}/history`).then(h => [p, h]))
+      .then(([p, h]) => {
+        if (ignore) return
+        setPlayer(p)
+        setHistory(h.history)
+        // Матчи грузим отдельно: если не загрузятся, профиль всё равно показываем.
+        getJSON(`/api/player/${name}/matches?limit=20`)
+          .then(m => { if (!ignore) setMatches(m.matches) })
+          .catch(() => { if (!ignore) setMatchesError(true) })
+      })
+      .catch(e => {
+        if (ignore) return
+        setError(e.message)
+        setPlayer(null)
+      })
+      .finally(() => { if (!ignore) setLoading(false) })
+
+    // Функция очистки: React вызовет её перед следующим запуском эффекта.
+    return () => { ignore = true }
+  }, [search])
 
   function onSubmit(e) {
     e.preventDefault()
-    load(query)
+    if (!query.trim()) return
+    setLoading(true)
+    setError('')
+    setMatches(null)
+    setMatchesError(false)
+    setSearch({ nick: query.trim() })
   }
 
   const s = player?.stats
+  const recent = player?.recent
+  // Если формы нет (recent = null), показываем «всё время» без переключателя.
+  const showRecent = Boolean(recent) && period === 'recent'
+  const cur = showRecent ? recent : s
 
   return (
     <div className="flex flex-col gap-7">
@@ -94,12 +141,24 @@ export default function Profile() {
             </div>
           </Card>
 
-          <div className="flex flex-wrap gap-4">
-            <StatCard label="Винрейт" value={`${s.win_rate}%`} />
-            <StatCard label="K/D" value={s.kd.toFixed(2)} />
-            <StatCard label="ADR" value={s.adr.toFixed(1)} />
-            <StatCard label="Хедшоты" value={`${s.headshots}%`} />
-            <StatCard label="Матчей" value={s.matches} />
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {recent && (
+                <Segmented label="Период статистики" options={PERIODS} value={period} onChange={setPeriod} />
+              )}
+              {!showRecent && <span className="text-sm text-muted">Всё время — включая матчи CS:GO</span>}
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <StatCard label="Винрейт" value={`${Math.round(cur.win_rate)}%`}
+                trend={showRecent ? trend(recent.win_rate, s.win_rate, 0) : undefined} />
+              <StatCard label="K/D" value={cur.kd.toFixed(2)}
+                trend={showRecent ? trend(recent.kd, s.kd, 2) : undefined} />
+              <StatCard label="ADR" value={cur.adr.toFixed(1)}
+                trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
+              <StatCard label="Хедшоты" value={`${Math.round(cur.headshots)}%`}
+                trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} />
+              <StatCard label="Матчей" value={cur.matches} />
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-5">
@@ -117,6 +176,43 @@ export default function Profile() {
               <StyleBar label="Клатчи 1 на 1" value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
             </Card>
           </div>
+
+          <Card className="flex flex-col gap-5 p-7">
+            <h2 className="font-display text-xl font-bold">Последние матчи</h2>
+            {matchesError && <p className="text-sm text-muted">Не удалось загрузить матчи. Попробуй позже.</p>}
+            {!matchesError && !matches && <p className="text-sm text-muted">Загрузка…</p>}
+            {matches?.length === 0 && <p className="text-sm text-muted">Матчей CS2 пока нет.</p>}
+            {matches?.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-sm">
+                  <thead>
+                    <tr className="text-left text-muted">
+                      <th scope="col" className="px-2 py-3 font-medium">Карта</th>
+                      <th scope="col" className="px-2 py-3 font-medium">Результат</th>
+                      <th scope="col" className="px-2 py-3 font-medium">Счёт</th>
+                      <th scope="col" className="px-2 py-3 font-medium">K–D</th>
+                      <th scope="col" className="px-2 py-3 font-medium">K/D</th>
+                      <th scope="col" className="px-2 py-3 font-medium">ADR</th>
+                      <th scope="col" className="px-2 py-3 font-medium">Дата</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {matches.map(m => (
+                      <tr key={m.id} className="border-t border-white/5">
+                        <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
+                        <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
+                        <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-muted'}`}>{m.score}</td>
+                        <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
+                        <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
+                        <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
+                        <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </>
       )}
     </div>

@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '../auth'
-import { Card, ROLES } from '../components/ui'
+import { useAuth } from '../useAuth'
+import { Card, Segmented } from '../components/ui'
+import { ROLES } from '../roles'
 
+// recentKey — рейтинг за последние матчи. У энтри, снайпера и клатчера его нет:
+// в данных матчей FACEIT этих показателей нет, поэтому они всегда «за всё время».
 const BOARDS = [
-  { key: 'kd', title: 'Лучший райфлер', metric: 'K/D за всё время', fmt: v => v.toFixed(2) },
+  { key: 'kd', recentKey: 'kd_recent', title: 'Лучший райфлер', metric: 'K/D', fmt: v => v.toFixed(2) },
   { key: 'entry_success', title: 'Лучший энтри', metric: 'Выигранные первые дуэли', fmt: v => `${Math.round(v)}%` },
   { key: 'sniper_rate', title: 'Лучший снайпер', metric: 'Доля убийств с AWP', fmt: v => `${Math.round(v)}%` },
   { key: 'clutch_1v1', title: 'Лучший клатчер', metric: 'Выигранные клатчи 1 на 1', fmt: v => `${Math.round(v)}%` },
+]
+
+const PERIODS = [
+  { value: 'recent', label: 'Последние 20 матчей' },
+  { value: 'all', label: 'Всё время' },
 ]
 
 const ERRORS = {
@@ -20,21 +28,22 @@ export default function Friends() {
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
+  const [period, setPeriod] = useState('recent')
 
-  async function load() {
-    setLoading(true)
-    try {
-      setData(await authed('/api/friends/leaderboard'))
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Увеличиваем, когда нужно перезагрузить рейтинг (после добавления/удаления друга).
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = () => setReloadKey(k => k + 1)
 
+  // Состояние меняем только в .then/.catch — когда пришёл ответ сервера.
+  // authed стабилен (useCallback в auth.jsx), поэтому эффект не крутится по кругу.
   useEffect(() => {
-    load()
-  }, [])
+    let ignore = false
+    authed('/api/friends/leaderboard')
+      .then(d => { if (!ignore) setData(d) })
+      .catch(err => { if (!ignore) setError(err.message) })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
+  }, [authed, reloadKey])
 
   async function addFriend(e) {
     e.preventDefault()
@@ -44,7 +53,7 @@ export default function Friends() {
     try {
       await authed(`/api/friends/${encodeURIComponent(nick.trim())}`, { method: 'POST' })
       setNick('')
-      await load()
+      reload()
     } catch (err) {
       setError(err.message.includes('not found') ? 'Игрок не найден. Проверь ник.' : ERRORS[err.message] ?? err.message)
     } finally {
@@ -56,7 +65,7 @@ export default function Friends() {
     setError('')
     try {
       await authed(`/api/friends/${encodeURIComponent(nickname)}`, { method: 'DELETE' })
-      await load()
+      reload()
     } catch (err) {
       setError(err.message)
     }
@@ -64,6 +73,9 @@ export default function Friends() {
 
   const myNick = me?.faceit_nickname?.toLowerCase()
   const players = data?.players ?? []
+  // Переключатель показываем, только если хотя бы у одного игрока есть форма.
+  const hasRecent = players.some(p => p.recent)
+  const showRecent = hasRecent && period === 'recent'
 
   return (
     <div className="flex flex-col gap-7">
@@ -95,15 +107,24 @@ export default function Friends() {
 
       {players.length > 0 && (
         <>
+          {hasRecent && (
+            <Segmented label="Период рейтинга" options={PERIODS} value={period} onChange={setPeriod} />
+          )}
+
           <section aria-label="Рейтинг по ролям" className="flex flex-wrap gap-4">
-            {BOARDS.map(board => (
+            {BOARDS.map(board => {
+              const useRecent = showRecent && board.recentKey
+              const entries = data.rankings[useRecent ? board.recentKey : board.key] ?? []
+              return (
               <Card key={board.key} className="flex min-w-0 flex-1 basis-60 flex-col gap-4 p-6">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-display text-lg font-bold">{board.title}</h2>
-                  <span className="text-sm text-muted">{board.metric}</span>
+                  <span className="text-sm text-muted">
+                    {board.metric} · {useRecent ? 'последние 20 матчей' : 'за всё время'}
+                  </span>
                 </div>
                 <ol className="flex flex-col gap-2">
-                  {(data.rankings[board.key] ?? []).map((entry, i) => {
+                  {entries.map((entry, i) => {
                     const first = i === 0
                     return (
                       <li key={entry.nickname}
@@ -122,7 +143,8 @@ export default function Friends() {
                   })}
                 </ol>
               </Card>
-            ))}
+              )
+            })}
           </section>
 
           <Card className="flex flex-col gap-4 p-7">
@@ -135,7 +157,9 @@ export default function Friends() {
                     <th scope="col" className="px-2 py-3 font-medium">Уровень</th>
                     <th scope="col" className="px-2 py-3 font-medium">ELO</th>
                     <th scope="col" className="px-2 py-3 font-medium">Роль</th>
-                    <th scope="col" className="px-2 py-3 font-medium">K/D</th>
+                    <th scope="col" className="px-2 py-3 font-medium">
+                      K/D <span className="font-normal">· {showRecent ? '20 матчей' : 'всё время'}</span>
+                    </th>
                     <th scope="col" className="px-2 py-3"><span className="sr-only">Действия</span></th>
                   </tr>
                 </thead>
@@ -153,7 +177,9 @@ export default function Friends() {
                         <td className="px-2 py-3.5 tabular-nums">{p.level}</td>
                         <td className="px-2 py-3.5 tabular-nums">{p.elo}</td>
                         <td className="px-2 py-3.5 text-soft">{ROLES[p.role] ?? p.role}</td>
-                        <td className="px-2 py-3.5 tabular-nums">{p.stats.kd.toFixed(2)}</td>
+                        <td className="px-2 py-3.5 tabular-nums">
+                          {showRecent ? (p.recent ? p.recent.kd.toFixed(2) : '—') : p.stats.kd.toFixed(2)}
+                        </td>
                         <td className="px-2 py-2 text-right">
                           {!isMe && (
                             <button type="button" onClick={() => removeFriend(p.nickname)}

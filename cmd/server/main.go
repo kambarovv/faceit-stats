@@ -67,6 +67,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/player/{nick}", h.Player)
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
+	mux.HandleFunc("GET /api/player/{nick}/matches", h.Matches)
 	mux.HandleFunc("GET /api/compare", h.Compare)
 	mux.HandleFunc("POST /api/track/{nick}", h.Track)
 	mux.HandleFunc("POST /api/register", auth.Register)

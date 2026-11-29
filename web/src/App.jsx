@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from './auth'
+import { useAuth } from './useAuth'
 import Profile from './pages/Profile'
 import Compare from './pages/Compare'
 import Friends from './pages/Friends'

@@ -17,7 +17,12 @@ type PlayerStats struct {
 }
 
 func (s *Stats) num(key string) float64 {
-	switch v := s.Lifetime[key].(type) {
+	return toFloat(s.Lifetime[key])
+}
+
+// toFloat достаёт число из значения JSON: оно может прийти числом или строкой ("1.21").
+func toFloat(val any) float64 {
+	switch v := val.(type) {
 	case float64:
 		return v
 	case string:
