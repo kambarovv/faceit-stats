@@ -17,28 +17,30 @@ func TestRecentForm(t *testing.T) {
 		{
 			name: "обычный список",
 			matches: []faceit.Match{
-				{Result: true, Kills: 20, Deaths: 10, ADR: 100, Headshots: 50},
-				{Result: false, Kills: 10, Deaths: 20, ADR: 60, Headshots: 30},
+				{Result: true, Kills: 20, Deaths: 10, KD: 2, Damage: 2000, Rounds: 20, ADR: 100, Headshots: 50},
+				{Result: false, Kills: 10, Deaths: 20, KD: 0.5, Damage: 1800, Rounds: 30, ADR: 60, Headshots: 30},
 			},
-			// K/D = 30/30 = 1, а не среднее (2 + 0.5) / 2 = 1.25
-			want: Form{Matches: 2, WinRate: 50, KD: 1, ADR: 80, Headshots: 40, AvgKills: 15},
+			// K/D — среднее за матч, как у FACEIT «за всё время»: (2 + 0.5) / 2 = 1.25.
+			// ADR — урон / раунды: 3800 / 50 = 76, а не (100 + 60) / 2 = 80 — длинный матч весит больше.
+			want: Form{Matches: 2, WinRate: 50, KD: 1.25, ADR: 76, Headshots: 40},
 		},
 		{
 			name: "все победы",
 			matches: []faceit.Match{
-				{Result: true, Kills: 15, Deaths: 10, ADR: 90, Headshots: 40},
-				{Result: true, Kills: 15, Deaths: 10, ADR: 90, Headshots: 40},
-				{Result: true, Kills: 15, Deaths: 10, ADR: 90, Headshots: 40},
+				{Result: true, Kills: 15, Deaths: 10, KD: 1.5, Damage: 1800, Rounds: 20, ADR: 90, Headshots: 40},
+				{Result: true, Kills: 15, Deaths: 10, KD: 1.5, Damage: 1800, Rounds: 20, ADR: 90, Headshots: 40},
+				{Result: true, Kills: 15, Deaths: 10, KD: 1.5, Damage: 1800, Rounds: 20, ADR: 90, Headshots: 40},
 			},
-			want: Form{Matches: 3, WinRate: 100, KD: 1.5, ADR: 90, Headshots: 40, AvgKills: 15},
+			want: Form{Matches: 3, WinRate: 100, KD: 1.5, ADR: 90, Headshots: 40},
 		},
 		{
-			name: "ноль смертей",
+			name: "нет урона и раундов",
 			matches: []faceit.Match{
-				{Result: true, Kills: 7, Deaths: 0, ADR: 120, Headshots: 100},
+				{Result: true, Kills: 7, Deaths: 0, KD: 7, ADR: 120, Headshots: 100},
+				{Result: false, Kills: 5, Deaths: 10, KD: 0.5, ADR: 60, Headshots: 0},
 			},
-			// делить на 0 нельзя — K/D равен числу убийств
-			want: Form{Matches: 1, WinRate: 100, KD: 7, ADR: 120, Headshots: 100, AvgKills: 7},
+			// старые матчи без Damage/Rounds — ADR простым средним: (120 + 60) / 2
+			want: Form{Matches: 2, WinRate: 50, KD: 3.75, ADR: 90, Headshots: 50},
 		},
 		{
 			name:    "пустой список",
@@ -65,6 +67,5 @@ func formEqual(a, b Form) bool {
 		near(a.WinRate, b.WinRate) &&
 		near(a.KD, b.KD) &&
 		near(a.ADR, b.ADR) &&
-		near(a.Headshots, b.Headshots) &&
-		near(a.AvgKills, b.AvgKills)
+		near(a.Headshots, b.Headshots)
 }

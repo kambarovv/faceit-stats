@@ -9,3 +9,9 @@ export function plural(n, [one, few, many]) {
 }
 
 export const MATCH_WORDS = ['матч', 'матча', 'матчей']
+
+// de_ancient → Ancient
+export function mapName(map) {
+  const name = map.replace(/^de_/, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}

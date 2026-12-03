@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../useAuth'
 import { Card, Segmented } from '../components/ui'
 import { ROLES } from '../roles'
+import NickField from '../components/NickField'
 
 // recentKey — рейтинг за последние матчи. У энтри, снайпера и клатчера его нет:
 // в данных матчей FACEIT этих показателей нет, поэтому они всегда «за всё время».
@@ -10,7 +11,21 @@ const BOARDS = [
   { key: 'entry_success', title: 'Лучший энтри', metric: 'Выигранные первые дуэли', fmt: v => `${Math.round(v)}%` },
   { key: 'sniper_rate', title: 'Лучший снайпер', metric: 'Доля убийств с AWP', fmt: v => `${Math.round(v)}%` },
   { key: 'clutch_1v1', title: 'Лучший клатчер', metric: 'Выигранные клатчи 1 на 1', fmt: v => `${Math.round(v)}%` },
+  { key: 'utility_damage', title: 'Лучший саппорт', metric: 'Урон гранатами за раунд', fmt: v => v.toFixed(1) },
+  // Рост ELO не зависит от переключателя: всегда последние 7 дней из нашей истории.
+  { key: 'elo_week', title: 'Больше всех вырос', metric: 'Изменение ELO', fmt: signed, growth: true },
 ]
+
+// +25, −18, 0 — знак пишем всегда, чтобы рост и падение различались не только цветом.
+function signed(v) {
+  if (v > 0) return `+${v}`
+  if (v < 0) return `−${Math.abs(v)}`
+  return '0'
+}
+
+function formatDay(iso) {
+  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+}
 
 const PERIODS = [
   { value: 'recent', label: 'Последние матчи' },
@@ -85,9 +100,9 @@ export default function Friends() {
           <p className="text-muted">Кто лучший в вашей компании — по ролям</p>
         </div>
         <form onSubmit={addFriend} className="flex flex-wrap gap-2.5">
-          <input value={nick} onChange={e => setNick(e.target.value)}
+          <NickField value={nick} onChange={setNick} wrapperClassName="min-w-60 flex-1"
             aria-label="Ник друга на FACEIT" placeholder="Ник друга на FACEIT"
-            className="h-12 min-w-60 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
+            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
           <button type="submit" disabled={adding}
             className="h-12 rounded-xl bg-accent px-5 text-[15px] font-semibold text-[#06110E] disabled:opacity-60">
             {adding ? 'Добавляю…' : 'Добавить'}
@@ -111,37 +126,56 @@ export default function Friends() {
             <Segmented label="Период рейтинга" options={PERIODS} value={period} onChange={setPeriod} />
           )}
 
-          <section aria-label="Рейтинг по ролям" className="flex flex-wrap gap-4">
+          {/* Карточки одного ряда делят общую сетку (subgrid): заголовки — в одной строке сетки, списки — в следующей.
+              Поэтому списки начинаются на одной высоте, даже если подпись у одной карточки в две строки. */}
+          <section aria-label="Рейтинг по ролям" className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-4 gap-y-4">
             {BOARDS.map(board => {
               const useRecent = showRecent && board.recentKey
-              const entries = data.rankings[useRecent ? board.recentKey : board.key] ?? []
+              const ranked = data.rankings[useRecent ? board.recentKey : board.key] ?? []
+              // У кого нет недавних матчей, в рейтинг формы не попадает. Ставим их в конец с «—»,
+              // чтобы во всех карточках было одинаковое число строк.
+              const missing = useRecent
+                ? players.filter(p => !ranked.some(e => e.nickname === p.nickname)).map(p => ({ nickname: p.nickname, value: null }))
+                : []
+              const entries = [...ranked, ...missing]
+              let periodText = useRecent ? 'последние матчи (до 20)' : 'за всё время'
+              if (board.growth) {
+                periodText = data.elo_week_from ? `с ${formatDay(data.elo_week_from)}` : 'за 7 дней'
+              }
               return (
-              <Card key={board.key} className="flex min-w-0 flex-1 basis-60 flex-col gap-4 p-6">
+              <Card key={board.key} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-4 p-6">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-display text-lg font-bold">{board.title}</h2>
                   <span className="text-sm text-muted">
-                    {board.metric} · {useRecent ? 'последние матчи (до 20)' : 'за всё время'}
+                    {board.metric} · {periodText}
                   </span>
                 </div>
+                {board.growth && entries.length === 0 ? (
+                  <p className="text-sm text-muted">Истории ELO пока нет — она копится раз в час.</p>
+                ) : (
                 <ol className="flex flex-col gap-2">
                   {entries.map((entry, i) => {
-                    const first = i === 0
+                    const first = i === 0 && entry.value !== null
                     return (
                       <li key={entry.nickname}
                         className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${first ? 'bg-accent/10' : ''}`}>
                         <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-bold ${first ? 'bg-accent text-[#06110E]' : 'bg-white/5 text-soft'}`}>
-                          {i + 1}
+                          {entry.value === null ? '—' : i + 1}
                         </span>
                         <span className={`min-w-0 flex-1 truncate ${first ? 'font-bold' : 'font-medium'}`}>
                           {entry.nickname}
                         </span>
-                        <span className={`font-display font-bold tabular-nums ${first ? 'text-accent' : 'text-soft'}`}>
-                          {board.fmt(entry.value)}
+                        <span className={`font-display font-bold tabular-nums ${
+                          board.growth && entry.value < 0 ? 'text-loss' : first ? 'text-accent' : 'text-soft'}`}>
+                          {entry.value === null
+                            ? <span className="text-sm font-medium text-muted">нет матчей</span>
+                            : board.fmt(entry.value)}
                         </span>
                       </li>
                     )
                   })}
                 </ol>
+                )}
               </Card>
               )
             })}

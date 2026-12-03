@@ -18,7 +18,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!token) return
-    request('/api/me', { token }).then(setMe).catch(logout)
+    // Выходим, только если токен недействителен (401). При 429 или сбое сети токен ещё хороший.
+    request('/api/me', { token }).then(setMe).catch(err => { if (err.status === 401) logout() })
   }, [token, logout])
 
   async function login(email, password) {

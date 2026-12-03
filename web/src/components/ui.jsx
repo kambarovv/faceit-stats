@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 // Пороги уровней FACEIT для CS2: минимальный ELO каждого уровня
 const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
 
@@ -11,6 +13,41 @@ export function Card({ className = '', children }) {
 
 // trend: 'up' | 'down' | undefined — стрелка рядом с цифрой (сравнение с «всё время»).
 // neutral: показать только «выше/ниже», без оценки «лучше/хуже» (например, для HS%).
+// Значок «инкогнито» (шляпа и очки) — для всех, у кого нет аватарки.
+function IncognitoIcon({ size }) {
+  return (
+    <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 11h18" />
+      <path d="M5 11l1.5-6.5a1 1 0 0 1 1.3-.7L12 5l4.2-1.2a1 1 0 0 1 1.3.7L19 11" />
+      <circle cx="7.5" cy="16.5" r="2.5" />
+      <circle cx="16.5" cy="16.5" r="2.5" />
+      <path d="M10 16.5c1.3-.8 2.7-.8 4 0" />
+    </svg>
+  )
+}
+
+// Аватарка игрока. Нет картинки или она не загрузилась — значок-инкогнито.
+// key={src} сбрасывает «сломанность», когда открыли другого игрока.
+export function Avatar({ src, size = 64, ring = 'accent', glow = false }) {
+  return <AvatarImage key={src || 'none'} src={src} size={size} ring={ring} glow={glow} />
+}
+
+function AvatarImage({ src, size, ring, glow }) {
+  const [broken, setBroken] = useState(false)
+  const border = ring === 'rival' ? 'border-rival' : 'border-accent'
+  return (
+    <div style={{ width: size, height: size }}
+      className={`flex flex-none items-center justify-center overflow-hidden rounded-full border-2 bg-white/5 text-soft ${border} ${
+        glow ? 'shadow-[0_0_32px_rgba(61,245,208,0.35)]' : ''}`}>
+      {src && !broken
+        ? <img src={src} alt="" width={size} height={size} onError={() => setBroken(true)}
+            className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+        : <IncognitoIcon size={size} />}
+    </div>
+  )
+}
+
 export function StatCard({ label, value, trend, neutral = false }) {
   return (
     <Card className="flex flex-1 basis-36 flex-col gap-2 px-5 py-5 sm:px-6">
@@ -47,7 +84,7 @@ export function Segmented({ label, options, value, onChange }) {
         const active = o.value === value
         return (
           <button key={o.value} type="button" aria-pressed={active} onClick={() => onChange(o.value)}
-            className={`h-11 rounded-lg px-4 text-sm font-semibold transition-colors ${
+            className={`h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors sm:px-4 ${
               active ? 'bg-accent/15 text-accent' : 'text-muted hover:text-white'}`}>
             {o.label}
           </button>
@@ -93,6 +130,8 @@ export function LevelRing({ level, elo }) {
   const to = LEVEL_MIN[level] ?? from
   const progress = isMax ? 1 : Math.min(1, Math.max(0, (elo - from) / (to - from)))
   const toNext = isMax ? 0 : to - elo
+  // Запас: сколько ELO можно потерять, оставаясь на этом уровне. На 1-м уровне падать некуда.
+  const buffer = level > 1 ? elo - from + 1 : null
 
   return (
     <div className="flex items-center gap-4">
@@ -113,6 +152,11 @@ export function LevelRing({ level, elo }) {
         <span className="text-sm text-soft">
           {isMax ? 'Максимальный' : `до ${level + 1}-го: ${toNext} ELO`}
         </span>
+        {buffer !== null && buffer > 0 && (
+          <span className={`text-sm ${buffer <= 25 ? 'text-loss' : 'text-muted'}`}>
+            запас: {buffer} ELO{buffer <= 25 ? ' — близко к понижению' : ''}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -132,11 +176,12 @@ export function StyleBar({ label, value, percent }) {
   )
 }
 
-export function EloChart({ points }) {
+// empty — текст, когда точек меньше двух (линию рисовать не из чего).
+export function EloChart({ points, empty = 'История появится, когда трекер запишет несколько изменений ELO' }) {
   if (points.length < 2) {
     return (
-      <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-white/10 text-sm text-muted">
-        История появится, когда трекер запишет несколько изменений ELO
+      <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-white/10 px-6 text-center text-sm text-muted">
+        {empty}
       </div>
     )
   }

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"faceit-stats/internal/faceit"
@@ -29,10 +31,6 @@ func (f *fakeFaceit) GetPlayer(_ context.Context, nick string) (*faceit.Player, 
 	return p, nil
 }
 
-func (f *fakeFaceit) PlayerID(_ context.Context, _ string) (string, error) {
-	return "id-1", f.playerErr
-}
-
 func (f *fakeFaceit) GetStats(_ context.Context, _ string) (*faceit.Stats, error) {
 	if f.statsErr != nil {
 		return nil, f.statsErr
@@ -47,11 +45,20 @@ func (f *fakeFaceit) GetRecentMatches(_ context.Context, _ string, _ int) ([]fac
 // fakeStore — поддельная база. Встроенный интерфейс Store «закрывает» все методы,
 // которые мы не переопределили (если тест их вызовет — будет panic, и мы это заметим).
 // Здесь нужен только SaveElo.
+func (f *fakeFaceit) GetMatchStats(_ context.Context, id string) (*faceit.MatchDetail, error) {
+	return &faceit.MatchDetail{ID: id}, nil
+}
+
+func (f *fakeFaceit) SearchPlayers(_ context.Context, q string, _ int) ([]faceit.PlayerHit, error) {
+	return []faceit.PlayerHit{{Nickname: q + "1", Avatar: "javascript:alert(1)"}}, nil
+}
+
 type fakeStore struct {
 	Store
 }
 
 func (fakeStore) SaveElo(context.Context, string, string, int, int) error { return nil }
+func (fakeStore) IsTracked(context.Context, string) (bool, error)         { return false, nil }
 
 func TestPlayerHandler(t *testing.T) {
 	twoMatches := []faceit.Match{
@@ -94,6 +101,8 @@ func TestPlayerHandler(t *testing.T) {
 				Elo     int              `json:"elo"`
 				Recent  *json.RawMessage `json:"recent"`
 				Matches []faceit.Match   `json:"matches"`
+				// RecentMaps — null, когда матчи не загрузились, иначе список (может быть пустым).
+				RecentMaps []faceit.MapStats `json:"recent_maps"`
 			}
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatal(err)
@@ -111,30 +120,98 @@ func TestPlayerHandler(t *testing.T) {
 			} else if len(body.Matches) != tt.wantMatches || body.Matches == nil {
 				t.Errorf("matches: %d шт., ждали %d", len(body.Matches), tt.wantMatches)
 			}
+			if wantNull := tt.wantMatches == -1; (body.RecentMaps == nil) != wantNull {
+				t.Errorf("recent_maps = %v, ждали null = %v", body.RecentMaps, wantNull)
+			}
 		})
 	}
 }
 
-func TestMatchesHandlerLimit(t *testing.T) {
+func TestCompareHandlerMaps(t *testing.T) {
+	matches := []faceit.Match{{Map: "de_mirage", Result: true, Kills: 20, Deaths: 10}}
+	h := New(&fakeFaceit{matches: matches}, fakeStore{})
+	req := httptest.NewRequest("GET", "/api/compare?a=aeng1&b=911", nil)
+	rec := httptest.NewRecorder()
+	h.Compare(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("статус %d; тело: %s", rec.Code, rec.Body)
+	}
+
+	var body struct {
+		Maps struct {
+			A MapSet `json:"a"`
+			B MapSet `json:"b"`
+		} `json:"maps"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	for side, set := range map[string]MapSet{"a": body.Maps.A, "b": body.Maps.B} {
+		if len(set.Recent) != 1 || set.Recent[0].Map != "Mirage" || set.Recent[0].WinRate != 100 {
+			t.Errorf("maps.%s.recent = %+v, ждали Mirage 100%%", side, set.Recent)
+		}
+	}
+}
+
+func TestMatchHandlerID(t *testing.T) {
 	tests := []struct {
-		query      string
+		id         string
 		wantStatus int
 	}{
-		{"", http.StatusOK},
-		{"?limit=10", http.StatusOK},
-		{"?limit=0", http.StatusBadRequest},
-		{"?limit=51", http.StatusBadRequest},
-		{"?limit=abc", http.StatusBadRequest},
+		{"1-3f2a9c1e-aaaa-bbbb-cccc-0123456789ab", http.StatusOK},
+		{"../players", http.StatusBadRequest}, // попытка выйти из /matches/ в другой путь FACEIT
+		{"abc?x=1", http.StatusBadRequest},
+		{"", http.StatusBadRequest},
 	}
 	for _, tt := range tests {
-		t.Run(tt.query, func(t *testing.T) {
-			h := New(&fakeFaceit{matches: []faceit.Match{}}, fakeStore{})
-			req := httptest.NewRequest("GET", "/api/player/aeng1/matches"+tt.query, nil)
-			req.SetPathValue("nick", "aeng1")
+		t.Run(tt.id, func(t *testing.T) {
+			h := New(&fakeFaceit{}, fakeStore{})
+			req := httptest.NewRequest("GET", "/api/match/x", nil)
+			req.SetPathValue("id", tt.id)
 			rec := httptest.NewRecorder()
-			h.Matches(rec, req)
+			h.Match(rec, req)
 			if rec.Code != tt.wantStatus {
 				t.Errorf("статус %d, ждали %d", rec.Code, tt.wantStatus)
+			}
+		})
+	}
+}
+
+func TestSafeURL(t *testing.T) {
+	tests := map[string]string{
+		"https://cdn.faceit.com/a.jpg": "https://cdn.faceit.com/a.jpg",
+		"http://cdn.faceit.com/a.jpg":  "",
+		"javascript:alert(1)":          "",
+		"":                             "",
+	}
+	for in, want := range tests {
+		if got := safeURL(in); got != want {
+			t.Errorf("safeURL(%q) = %q, ждали %q", in, got, want)
+		}
+	}
+}
+
+func TestSearchHandler(t *testing.T) {
+	tests := []struct {
+		q          string
+		wantStatus int
+	}{
+		{"aen", http.StatusOK},
+		{"ae", http.StatusBadRequest},  // меньше 3 символов
+		{"   ", http.StatusBadRequest}, // одни пробелы
+		{"абв", http.StatusOK},         // 3 буквы кириллицей — это 3 символа, хотя 6 байт
+	}
+	for _, tt := range tests {
+		t.Run(tt.q, func(t *testing.T) {
+			h := New(&fakeFaceit{}, fakeStore{})
+			req := httptest.NewRequest("GET", "/api/search?q="+url.QueryEscape(tt.q), nil)
+			rec := httptest.NewRecorder()
+			h.Search(rec, req)
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("статус %d, ждали %d", rec.Code, tt.wantStatus)
+			}
+			if tt.wantStatus == http.StatusOK && strings.Contains(rec.Body.String(), "javascript:") {
+				t.Errorf("небезопасная ссылка на аватарку прошла: %s", rec.Body)
 			}
 		})
 	}

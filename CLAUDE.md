@@ -37,6 +37,8 @@ npm run dev                  # порт 5173, /api проксируется на
 
 # тесты
 go test ./...
+# тесты базы — только на отдельной базе *_test (на GitHub CI это делает сам):
+# TEST_DATABASE_URL=postgres://.../faceit_stats_test go test ./internal/storage/
 ```
 
 Переменные в `.env` (корень): `FACEIT_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `TRACK_INTERVAL` (необязательно, по умолчанию `1h`).
@@ -50,11 +52,14 @@ internal/faceit/
   stats.go                   PlayerStats (с json-тегами), Summary(), num()/toFloat() — число даже из строки
   byid.go                    GetPlayerByID
   matches.go                 Match, GetRecentMatches (кэш 5 мин + защита от одновременных промахов)
-  playerid.go                PlayerID — кэш ник → id на 1 час (там, где свежий ELO не нужен)
+  matchdetail.go             GetMatchStats — таблица матча (обе команды), /matches/{id}/stats
+  search.go                  SearchPlayers — подсказки ников, /search/players
+  maps.go                    MapStats, Stats.Maps() — статистика по картам из segments (K/D = Kills/Deaths)
 internal/stats/
   roles.go                   MainRole(ps) → "rifler" | "sniper" | "entry" | "support"
   compare.go                 Compare(a, b), CompareForm(a, b) → []Row{name, a, b}
   form.go                    Form, RecentForm(matches) — форма за последние матчи
+  maps.go                    MapsFromMatches, RecentMaps (последние 10 матчей) — карты из списка матчей
 internal/handlers/
   handlers.go                интерфейсы FaceitAPI и Store; Handler: load(), Player, Matches, History, Compare, Track
                              (тесты — handlers_test.go с поддельными FACEIT и базой)
@@ -65,7 +70,9 @@ internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
   migrate.go                 встроенные миграции через //go:embed, журнал schema_migrations
   migrations/001..005_*.sql  elo_history, индекс, tracked_players, users, friends
-  tracked.go, users.go, friends.go
+  tracked.go (AddTracked, IsTracked), users.go, friends.go
+  storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
+  elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
 internal/middleware/         Logger, RateLimiter (30 запросов/мин на IP, с Mutex)
 internal/tracker/            фоновая горутина: раз в TRACK_INTERVAL записывает ELO отслеживаемых игроков
 ```
@@ -76,12 +83,13 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 |---|---|---|
 | GET | `/api/player/{nick}` | все |
 | GET | `/api/player/{nick}/history` | все |
-| GET | `/api/player/{nick}/matches?limit=20` | все |
+| GET | `/api/match/{id}` | все |
+| GET | `/api/search?q=` (3–32 символа) | все |
 | GET | `/api/compare?a=&b=` | все |
 | POST | `/api/track/{nick}` | все |
 | POST | `/api/register`, `/api/login` | все |
 | GET | `/api/me` | с токеном |
-| GET / POST / DELETE | `/api/friends`, `/api/friends/{nick}` | с токеном |
+| POST / DELETE | `/api/friends/{nick}` | с токеном |
 | GET | `/api/friends/leaderboard` | с токеном |
 
 ## Правила кода
@@ -100,13 +108,20 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 ## Форма за последние матчи
 
 - `/players/{id}/games/cs2/stats?limit=N` — статистика по матчам. В `Score` порядок «команда 1 / команда 2», наш счёт — `Final Score`.
-- В данных матчей нет энтри, AWP и клатчей — эти метрики есть только «за всё время».
-- `recent` в ответе = `null`, если матчи не загрузились или их 0. `/api/player/{nick}` также отдаёт `matches` (только профилю).
+- В списке матчей игрока (`/games/cs2/stats`) нет энтри, AWP и клатчей. Они есть в `/matches/{id}/stats`, но это отдельный запрос на каждый матч — для формы слишком дорого.
+- `avatar` и `faceit_url` из профиля FACEIT пропускаем только через `safeURL` (только `https://`). `{lang}` в `faceit_url` заменяем на `ru`.
+- `recent.last_played` — дата последнего матча; старше 30 дней — профиль предупреждает «Форма устарела».
+- `recent` в ответе = `null`, если матчи не загрузились или их 0. `/api/player/{nick}` также отдаёт `matches`, `maps` (всё время) и `recent_maps` (последние 10; `null`, если матчи не загрузились) — через `loadProfile`.
+- `/api/compare` отдаёт `maps: {a: {all, recent}, b: {all, recent}}`. Победителя на карте выбираем, только если у обоих от 3 матчей (последние 10) или от 10 (всё время) — `MIN_MATCHES` в `web/src/maps.js`.
+- В рейтинге друзей `elo_week` — рост ELO за 7 дней по нашей `elo_history`; `elo_week_from` — дата начала, если истории меньше недели (иначе `null`). Записи с ELO 0 не учитываются.
 
 ## Особенности данных FACEIT — важно
 
 - `GET /players/{id}/stats/cs2` → блок `lifetime` — это статистика **за всё время, включая старые матчи CS:GO** (у игрока 911: 1326 матчей CS2 + 582 CS:GO = 1908 в API).
-- Поле `K/D Ratio` в lifetime — это **сумма**, а не K/D. Настоящий — `Average K/D Ratio`. То же с `Total Headshots %` — нужен `Average Headshots %`.
+- Поле `K/D Ratio` в lifetime и в картах — это **сумма K/D по матчам**, а не K/D. Готовые поля (`Average K/D Ratio`, `Win Rate %`, `Entry Success Rate`…) **округлены** — считаем точно из сумм через `ratio()` в `faceit/stats.go`, готовое поле только запасное.
+- **Единые формулы везде** (всё время, форма, карты, сравнение): K/D = среднее K/D за матч (как у FACEIT); ADR = урон / раунды; HS% = среднее за матч; винрейт = Wins / Matches. Форма и карты из матчей считаются одной функцией `RecentForm`.
+- `Sniper Kill Rate` — это AWP-убийства **на раунд**, а не доля. Доля = `Total Sniper Kills / Total Kills with extended stats`. Роль «снайпер» — от 35% убийств с AWP.
+- `Rounds` в картах включает раунды CS:GO без урона — для ADR и раундовых показателей делим на `Total Rounds with extended stats`.
 - Числа могут приходить **строками** (`"1.21"`) — для этого есть `num()`.
 - FACEIT делит игру на сезоны с 10 калибровочными матчами, но Data API **не отдаёт** границы сезонов. ELO в профиле может быть из прошлого сезона.
 - Пороги уровней CS2 (минимальный ELO): 1:100, 2:501, 3:751, 4:901, 5:1051, 6:1201, 7:1351, 8:1531, 9:1751, 10:2001.
@@ -116,7 +131,11 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-loss`, `text-muted`, `text-soft`, `font-display`.
 - `src/api.js` — `request(url, {method, body, token})`, `getJSON(url)`.
 - `src/auth.jsx` — `AuthProvider`, `useAuth()` → `{ token, me, login, register, logout, authed }`. Токен в localStorage.
-- `src/components/ui.jsx` — `Card`, `StatCard`, `LevelRing`, `StyleBar`, `EloChart`, `ROLES`.
-- `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`. Навигация вкладками в `App.jsx`.
+- `src/components/ui.jsx` — `Card`, `StatCard`, `LevelRing` (прогресс и запас до понижения), `StyleBar`, `EloChart`, `Segmented`, `FormStreak`. `MapStats.jsx` — таблица карт профиля, `CompareMaps.jsx` — карты в сравнении. `ROLES` — в `src/roles.js`.
+- `auth.jsx`: из аккаунта выходим только при 401, не при 429/сбое сети.
+- `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`, `Info` (справка для новичков; пороги ролей там дублируют `roles.go` — меняй вместе).
+- `components/NickField.jsx` + `useSuggestions.js` — поле ника с подсказками (debounce 350 мс, от 3 символов). `Avatar` в `ui.jsx` — без картинки показывает значок-инкогнито. `MatchDetails.jsx` — раскрытый матч.
+- `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
+- Навигация вкладками в `App.jsx`: вкладка хранится в адресе (`#compare`, `#friends`, профиль — без `#`), вкладки — ссылки `<a href>`, переключение через `hashchange`. Поля ников при открытии пустые, без автозаполнения.
 
 **Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`, поражение — красный `#FF6B7A`, всегда вместе с текстом). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на русском. Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.

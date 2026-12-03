@@ -16,6 +16,15 @@ func (s *Storage) AddTracked(ctx context.Context, playerID, nickname string) err
 	return err
 }
 
+// IsTracked — записывает ли трекер ELO этого игрока.
+func (s *Storage) IsTracked(ctx context.Context, playerID string) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM tracked_players WHERE player_id = $1)`, playerID,
+	).Scan(&ok)
+	return ok, err
+}
+
 func (s *Storage) ListTracked(ctx context.Context) ([]TrackedPlayer, error) {
 	rows, err := s.pool.Query(ctx, `SELECT player_id, nickname FROM tracked_players`)
 	if err != nil {

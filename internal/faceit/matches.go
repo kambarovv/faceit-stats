@@ -32,6 +32,8 @@ type Match struct {
 	KD        float64   `json:"kd"`
 	ADR       float64   `json:"adr"`
 	Headshots float64   `json:"headshots"`
+	Damage    int       `json:"damage"` // урон за матч — для ADR за несколько матчей
+	Rounds    int       `json:"rounds"`
 	PlayedAt  time.Time `json:"played_at"`
 }
 
@@ -150,6 +152,8 @@ func parseMatch(s map[string]any) Match {
 		KD:        toFloat(s["K/D Ratio"]),
 		ADR:       toFloat(s["ADR"]),
 		Headshots: toFloat(s["Headshots %"]),
+		Damage:    int(toFloat(s["Damage"])),
+		Rounds:    int(toFloat(s["Rounds"])),
 		PlayedAt:  playedAt(s),
 	}
 }

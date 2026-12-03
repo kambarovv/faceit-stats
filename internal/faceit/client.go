@@ -20,11 +20,10 @@ type Client struct {
 	base   string // адрес API; в тестах подменяется на локальный сервер
 	http   *http.Client
 
-	// Кэши (см. matches.go и playerid.go). Профиль и ELO не кэшируются.
+	// Кэш последних матчей (см. matches.go). Профиль и ELO не кэшируются.
 	mu         sync.Mutex
 	matchCache map[string]cachedMatches
 	inflight   map[string]*inflightCall
-	idCache    map[string]cachedID
 }
 
 func NewClient(apiKey string) *Client {
@@ -34,7 +33,6 @@ func NewClient(apiKey string) *Client {
 		http:       &http.Client{Timeout: 10 * time.Second},
 		matchCache: make(map[string]cachedMatches),
 		inflight:   make(map[string]*inflightCall),
-		idCache:    make(map[string]cachedID),
 	}
 }
 
@@ -67,6 +65,8 @@ type Player struct {
 	ID       string `json:"player_id"`
 	Nickname string `json:"nickname"`
 	Country  string `json:"country"`
+	Avatar   string `json:"avatar"`     // пустая строка, если аватарки нет
+	URL      string `json:"faceit_url"` // с шаблоном: https://www.faceit.com/{lang}/players/911
 	Games    struct {
 		CS2 struct {
 			Level int `json:"skill_level"`
@@ -81,12 +81,20 @@ func (c *Client) GetPlayer(ctx context.Context, nickname string) (*Player, error
 	if err := c.get(ctx, path, &p); err != nil {
 		return nil, fmt.Errorf("player %q: %w", nickname, err)
 	}
-	c.rememberID(nickname, p.ID)
 	return &p, nil
 }
 
 type Stats struct {
 	Lifetime map[string]any `json:"lifetime"`
+	Segments []Segment      `json:"segments"`
+}
+
+// Segment — статистика по одной части игры. Нам нужны карты: type = "Map".
+type Segment struct {
+	Type  string         `json:"type"`
+	Mode  string         `json:"mode"`
+	Label string         `json:"label"` // название карты, например "Mirage"
+	Stats map[string]any `json:"stats"`
 }
 
 func (c *Client) GetStats(ctx context.Context, playerID string) (*Stats, error) {

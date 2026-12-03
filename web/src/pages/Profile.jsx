@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
-import { getJSON } from '../api'
-import { Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
-import { MATCH_WORDS, plural } from '../format'
+import { Fragment, useEffect, useState } from 'react'
+import { getJSON, request } from '../api'
+import { Avatar, Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
+import MapStats from '../components/MapStats'
+import MatchDetails from '../components/MatchDetails'
+import NickField from '../components/NickField'
+import { MATCH_WORDS, mapName, plural } from '../format'
 import { ROLES } from '../roles'
 
 
@@ -13,10 +16,12 @@ function trend(recent, all, digits) {
   return r > a ? 'up' : 'down'
 }
 
-// de_ancient → Ancient
-function mapName(map) {
-  const name = map.replace(/^de_/, '')
-  return name.charAt(0).toUpperCase() + name.slice(1)
+// Форма старше этого — предупреждаем: игрок давно не играл, цифры уже не про текущую игру.
+const STALE_DAYS = 30
+const DAY = 24 * 60 * 60 * 1000
+
+function formatDay(iso) {
+  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
 function formatDate(iso) {
@@ -24,21 +29,29 @@ function formatDate(iso) {
 }
 
 export default function Profile() {
-  const [query, setQuery] = useState('aeng1')
+  const [query, setQuery] = useState('')
   const [player, setPlayer] = useState(null)
   const [history, setHistory] = useState([])
   const [matches, setMatches] = useState(null)
   const [matchesError, setMatchesError] = useState(false)
   const [period, setPeriod] = useState('recent')
-  const [loading, setLoading] = useState(true) // при открытии сразу грузим aeng1
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // Какой ник искать. Каждый поиск — новый объект, поэтому повторный поиск
-  // того же ника тоже перезапускает загрузку.
-  const [search, setSearch] = useState({ nick: 'aeng1' })
+  // того же ника тоже перезапускает загрузку. null — ещё ничего не искали.
+  const [search, setSearch] = useState(null)
+  // Время открытия страницы — для «N дней назад». Берём один раз: в отрисовке Date.now() нельзя.
+  const [now] = useState(() => Date.now())
+  // Кнопка «Следить за ELO»: null — пока не нажимали (берём player.tracked), иначе результат нажатия.
+  const [tracking, setTracking] = useState({ state: null, error: '' })
+  // Раскрытый матч и уже загруженные таблицы матчей: { [id]: данные | 'loading' | { error } }.
+  const [openMatch, setOpenMatch] = useState(null)
+  const [details, setDetails] = useState({})
 
   // Эффект «синхронизирует» страницу с выбранным ником: ник сменился — загружаем заново.
   // Состояние меняем только в .then/.catch — то есть когда пришёл ответ сервера.
   useEffect(() => {
+    if (!search) return
     let ignore = false // станет true, если пользователь успел начать новый поиск
     const name = encodeURIComponent(search.nick)
 
@@ -67,12 +80,18 @@ export default function Profile() {
 
   function onSubmit(e) {
     e.preventDefault()
-    if (!query.trim()) return
+    startSearch(query.trim())
+  }
+
+  function startSearch(nick) {
+    if (!nick) return
     setLoading(true)
     setError('')
     setMatches(null)
     setMatchesError(false)
-    setSearch({ nick: query.trim() })
+    setTracking({ state: null, error: '' })
+    setOpenMatch(null)
+    setSearch({ nick })
   }
 
   const s = player?.stats
@@ -86,6 +105,35 @@ export default function Profile() {
   ] : []
   const cur = showRecent ? recent : s
 
+  const tracked = tracking.state === 'on' || (tracking.state === null && player?.tracked)
+  async function track() {
+    setTracking({ state: 'saving', error: '' })
+    try {
+      await request(`/api/track/${encodeURIComponent(player.nickname)}`, { method: 'POST' })
+      setTracking({ state: 'on', error: '' })
+    } catch (e) {
+      setTracking({ state: null, error: e.message })
+    }
+  }
+
+  // Раскрыть/свернуть матч. Таблицу грузим только при первом раскрытии, потом берём из details.
+  function toggleMatch(id) {
+    if (openMatch === id) {
+      setOpenMatch(null)
+      return
+    }
+    setOpenMatch(id)
+    if (details[id] && !details[id].error) return
+    setDetails(d => ({ ...d, [id]: 'loading' }))
+    getJSON(`/api/match/${encodeURIComponent(id)}`)
+      .then(m => setDetails(d => ({ ...d, [id]: m })))
+      .catch(e => setDetails(d => ({ ...d, [id]: { error: e.message } })))
+  }
+
+  // Сколько дней назад сыгран последний матч (null — матчей нет).
+  const lastDays = recent?.last_played ? Math.floor((now - new Date(recent.last_played)) / DAY) : null
+  const stale = lastDays !== null && lastDays > STALE_DAYS
+
   return (
     <div className="flex flex-col gap-7">
       <form onSubmit={onSubmit} className="flex flex-wrap gap-3">
@@ -95,7 +143,7 @@ export default function Profile() {
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <input type="search" value={query} onChange={e => setQuery(e.target.value)}
+          <NickField type="search" value={query} onChange={setQuery} onPick={startSearch}
             aria-label="Найти игрока по нику" placeholder="Ник на FACEIT"
             className="w-full bg-transparent text-sm outline-none placeholder:text-[#8A93A6]" />
         </label>
@@ -111,19 +159,34 @@ export default function Profile() {
         </Card>
       )}
 
+      {!player && !loading && !error && (
+        <Card className="px-6 py-10 text-center text-muted">
+          Введи ник на FACEIT, чтобы увидеть статистику игрока.
+        </Card>
+      )}
+
       {player && (
         <>
           <Card className="flex flex-wrap items-center justify-between gap-8 p-9">
             <div className="flex flex-wrap items-center gap-6">
-              <div className="flex h-22 w-22 items-center justify-center rounded-full border-2 border-accent bg-white/5 font-display text-4xl font-extrabold shadow-[0_0_32px_rgba(61,245,208,0.35)]">
-                {player.nickname[0]?.toUpperCase()}
-              </div>
+              <Avatar src={player.avatar} size={88} glow />
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="font-display text-4xl font-extrabold tracking-tight">{player.nickname}</h1>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1 text-sm font-semibold uppercase text-soft">
                     {player.country}
                   </span>
+                  {player.faceit_url && (
+                    <a href={player.faceit_url} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
+                      FACEIT
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                      </svg>
+                      <span className="sr-only">(открыть профиль на FACEIT в новой вкладке)</span>
+                    </a>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
@@ -149,7 +212,23 @@ export default function Profile() {
                 <Segmented label="Период статистики" options={periods} value={period} onChange={setPeriod} />
               )}
               {!showRecent && <span className="text-sm text-muted">Всё время — включая матчи CS:GO</span>}
+              {showRecent && lastDays !== null && !stale && (
+                <span className="text-sm text-muted">Последний матч — {formatDay(recent.last_played)}</span>
+              )}
             </div>
+            {showRecent && stale && (
+              <Card className="flex items-start gap-3 border-loss/30 px-5 py-4 text-sm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-loss)" strokeWidth="2"
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 flex-none">
+                  <path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                </svg>
+                <span className="text-soft">
+                  <span className="font-semibold text-loss">Форма устарела.</span>{' '}
+                  Последний матч сыгран {formatDay(recent.last_played)} — {lastDays} {plural(lastDays, ['день', 'дня', 'дней'])} назад.
+                  Эти цифры показывают, как игрок играл тогда, а не сейчас.
+                </span>
+              </Card>
+            )}
             <div className="flex flex-wrap gap-4">
               <StatCard label="Винрейт" value={`${Math.round(cur.win_rate)}%`}
                 trend={showRecent ? trend(recent.win_rate, s.win_rate, 0) : undefined} />
@@ -159,14 +238,31 @@ export default function Profile() {
                 trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
               <StatCard label="Хедшоты" value={`${Math.round(cur.headshots)}%`}
                 trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
-              <StatCard label="Матчей" value={cur.matches} />
             </div>
           </div>
 
           <div className="flex flex-wrap gap-5">
             <Card className="flex min-w-0 flex-[2_1_560px] flex-col gap-5 p-7">
-              <h2 className="font-display text-xl font-bold">История ELO</h2>
-              <EloChart points={history} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold">История ELO</h2>
+                {tracked ? (
+                  <span className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-accent">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                    ELO отслеживается
+                  </span>
+                ) : (
+                  <button type="button" onClick={track} disabled={tracking.state === 'saving'}
+                    className="h-11 rounded-xl border border-accent/40 px-4 text-sm font-semibold text-accent hover:bg-accent/10 disabled:opacity-60">
+                    {tracking.state === 'saving' ? 'Сохраняю…' : 'Следить за ELO'}
+                  </button>
+                )}
+              </div>
+              {tracking.error && <p className="text-sm text-loss">Не удалось: {tracking.error}</p>}
+              <EloChart points={history}
+                empty={tracked
+                  ? 'ELO записывается раз в час. График появится, когда ELO изменится — после следующих матчей.'
+                  : 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.'} />
             </Card>
 
             <Card className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 p-7">
@@ -178,6 +274,8 @@ export default function Profile() {
               <StyleBar label="Клатчи 1 на 1" value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
             </Card>
           </div>
+
+          <MapStats maps={player.maps} recentMaps={player.recent_maps} />
 
           <Card className="flex flex-col gap-5 p-7">
             <h2 className="font-display text-xl font-bold">Последние матчи</h2>
@@ -196,11 +294,13 @@ export default function Profile() {
                       <th scope="col" className="px-2 py-3 font-medium">K/D</th>
                       <th scope="col" className="px-2 py-3 font-medium">ADR</th>
                       <th scope="col" className="px-2 py-3 font-medium">Дата</th>
+                      <th scope="col" className="px-2 py-3"><span className="sr-only">Подробности</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {matches.map(m => (
-                      <tr key={m.id} className="border-t border-white/5">
+                      <Fragment key={m.id}>
+                      <tr className="border-t border-white/5">
                         <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
                         <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
                         <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</td>
@@ -208,7 +308,26 @@ export default function Profile() {
                         <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
                         <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at)}</td>
+                        <td className="px-2 py-1.5 text-right">
+                          <button type="button" onClick={() => toggleMatch(m.id)} aria-expanded={openMatch === m.id}
+                            aria-label={`Подробности матча на ${mapName(m.map)}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-white/5 hover:text-white">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                              className={`transition-transform ${openMatch === m.id ? 'rotate-180' : ''}`}>
+                              <path d="M6 9l6 6 6-6" />
+                            </svg>
+                          </button>
+                        </td>
                       </tr>
+                      {openMatch === m.id && (
+                        <tr>
+                          <td colSpan={8} className="px-0 pb-4">
+                            <MatchDetails data={details[m.id]} playerId={player.player_id} />
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

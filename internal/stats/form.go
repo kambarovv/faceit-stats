@@ -1,6 +1,10 @@
 package stats
 
-import "faceit-stats/internal/faceit"
+import (
+	"time"
+
+	"faceit-stats/internal/faceit"
+)
 
 // Form — средние показатели за последние матчи.
 type Form struct {
@@ -9,41 +13,50 @@ type Form struct {
 	KD        float64 `json:"kd"`
 	ADR       float64 `json:"adr"`
 	Headshots float64 `json:"headshots"`
-	AvgKills  float64 `json:"avg_kills"`
+	// LastPlayed — когда сыгран самый новый матч. Если давно — форма уже не «текущая».
+	LastPlayed time.Time `json:"last_played"`
 }
 
-// RecentForm считает форму по списку матчей.
-// K/D — сумма убийств / сумма смертей (а не среднее K/D матчей),
-// поэтому матч 30–10 весит больше, чем матч 3–1.
+// RecentForm считает форму по списку матчей — теми же формулами, что и статистика за всё время,
+// иначе сравнивать «последние матчи» и «всё время» было бы нечестно:
+//   - K/D — среднее K/D за матч (FACEIT считает «за всё время» именно так);
+//   - ADR — весь урон / все раунды (матч на 30 раундов весит больше, чем на 16);
+//   - HS% — среднее HS% за матч (как «за всё время»).
 func RecentForm(matches []faceit.Match) Form {
 	n := len(matches)
 	if n == 0 {
 		return Form{}
 	}
 
-	var wins, kills, deaths int
-	var adr, hs float64
+	var wins, damage, rounds int
+	var kd, adr, hs float64
+	var last time.Time
 	for _, m := range matches {
+		if m.PlayedAt.After(last) {
+			last = m.PlayedAt
+		}
 		if m.Result {
 			wins++
 		}
-		kills += m.Kills
-		deaths += m.Deaths
+		kd += m.KD
+		damage += m.Damage
+		rounds += m.Rounds
 		adr += m.ADR
 		hs += m.Headshots
 	}
 
-	kd := float64(kills)
-	if deaths > 0 {
-		kd = float64(kills) / float64(deaths)
+	// Урона и раундов может не быть (старые матчи) — тогда простое среднее ADR за матч.
+	avgADR := adr / float64(n)
+	if rounds > 0 {
+		avgADR = float64(damage) / float64(rounds)
 	}
 
 	return Form{
-		Matches:   n,
-		WinRate:   float64(wins) / float64(n) * 100,
-		KD:        kd,
-		ADR:       adr / float64(n),
-		Headshots: hs / float64(n),
-		AvgKills:  float64(kills) / float64(n),
+		Matches:    n,
+		WinRate:    float64(wins) / float64(n) * 100,
+		KD:         kd / float64(n),
+		ADR:        avgADR,
+		Headshots:  hs / float64(n),
+		LastPlayed: last,
 	}
 }

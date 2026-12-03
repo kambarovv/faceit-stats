@@ -6,8 +6,11 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"strconv"
+	"regexp"
+	"strings"
 	"sync"
+	"time"
+	"unicode/utf8"
 
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/stats"
@@ -19,9 +22,10 @@ import (
 // а в тестах — «поддельный» клиент, который отвечает заготовленными данными без сети.
 type FaceitAPI interface {
 	GetPlayer(ctx context.Context, nickname string) (*faceit.Player, error)
-	PlayerID(ctx context.Context, nickname string) (string, error)
 	GetStats(ctx context.Context, playerID string) (*faceit.Stats, error)
 	GetRecentMatches(ctx context.Context, playerID string, limit int) ([]faceit.Match, error)
+	GetMatchStats(ctx context.Context, matchID string) (*faceit.MatchDetail, error)
+	SearchPlayers(ctx context.Context, query string, limit int) ([]faceit.PlayerHit, error)
 }
 
 // Store — то, что обработчикам нужно от базы. В программе это *storage.Storage.
@@ -33,6 +37,8 @@ type Store interface {
 	ListFriends(ctx context.Context, userID int) ([]storage.Friend, error)
 	RemoveFriend(ctx context.Context, userID int, nickname string) (bool, error)
 	GetUserByID(ctx context.Context, id int) (storage.User, error)
+	IsTracked(ctx context.Context, playerID string) (bool, error)
+	EloBaselines(ctx context.Context, playerIDs []string, since time.Time) (map[string]storage.EloBaseline, error)
 }
 
 type Handler struct {
@@ -48,6 +54,8 @@ type PlayerResponse struct {
 	PlayerID string             `json:"player_id"`
 	Nickname string             `json:"nickname"`
 	Country  string             `json:"country"`
+	Avatar   string             `json:"avatar"`     // "" — нет аватарки, фронтенд покажет значок-инкогнито
+	URL      string             `json:"faceit_url"` // профиль игрока на FACEIT
 	Level    int                `json:"level"`
 	Elo      int                `json:"elo"`
 	Role     string             `json:"role"`
@@ -64,7 +72,18 @@ const recentLimit = 20
 // в сравнение и рейтинг друзей они не попадают.
 type ProfileResponse struct {
 	PlayerResponse
-	Matches []faceit.Match `json:"matches"` // null — не загрузились, [] — матчей нет
+	Matches []faceit.Match    `json:"matches"` // null — не загрузились, [] — матчей нет
+	Maps    []faceit.MapStats `json:"maps"`    // по картам за всё время, сначала самые сыгранные
+	// RecentMaps — по картам за последние 10 матчей; null, если матчи не загрузились.
+	RecentMaps []faceit.MapStats `json:"recent_maps"`
+	// Tracked — трекер записывает ELO игрока каждый час (кнопка «Следить за ELO»).
+	Tracked bool `json:"tracked"`
+}
+
+// MapSet — карты одного игрока за два периода (для сравнения).
+type MapSet struct {
+	All    []faceit.MapStats `json:"all"`
+	Recent []faceit.MapStats `json:"recent"` // null, если матчи не загрузились
 }
 
 type CompareResponse struct {
@@ -73,22 +92,27 @@ type CompareResponse struct {
 	Rows []stats.Row    `json:"rows"`
 	// RecentRows — сравнение за последние матчи; null, если у кого-то нет формы.
 	RecentRows []stats.Row `json:"recent_rows"`
+	Maps       struct {
+		A MapSet `json:"a"`
+		B MapSet `json:"b"`
+	} `json:"maps"`
 }
 
 func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, error) {
-	resp, _, err := h.loadWithMatches(ctx, nickname)
-	return resp, err
+	resp, err := h.loadProfile(ctx, nickname)
+	return resp.PlayerResponse, err
 }
 
-// loadWithMatches — как load, но ещё возвращает сами матчи (nil, если не загрузились).
-func (h *Handler) loadWithMatches(ctx context.Context, nickname string) (PlayerResponse, []faceit.Match, error) {
+// loadProfile — всё для страницы профиля: игрок, форма, матчи (nil, если не загрузились) и карты.
+// load берёт отсюда только PlayerResponse.
+func (h *Handler) loadProfile(ctx context.Context, nickname string) (ProfileResponse, error) {
 	p, err := h.client.GetPlayer(ctx, nickname)
 	if err != nil {
-		return PlayerResponse{}, nil, err
+		return ProfileResponse{}, err
 	}
 	raw, err := h.client.GetStats(ctx, p.ID)
 	if err != nil {
-		return PlayerResponse{}, nil, err
+		return ProfileResponse{}, err
 	}
 	ps := raw.Summary()
 
@@ -103,63 +127,86 @@ func (h *Handler) loadWithMatches(ctx context.Context, nickname string) (PlayerR
 		f := stats.RecentForm(matches)
 		recent = &f
 	}
+	var recentMaps []faceit.MapStats // nil → null: матчи не загрузились
+	if matches != nil {
+		recentMaps = stats.RecentMaps(matches)
+	}
 
 	if err := h.store.SaveElo(ctx, p.ID, p.Nickname, p.Games.CS2.Elo, p.Games.CS2.Level); err != nil {
 		log.Println("save elo:", err)
 	}
 
-	return PlayerResponse{
-		PlayerID: p.ID,
-		Nickname: p.Nickname,
-		Country:  p.Country,
-		Level:    p.Games.CS2.Level,
-		Elo:      p.Games.CS2.Elo,
-		Role:     stats.MainRole(ps),
-		Stats:    ps,
-		Recent:   recent,
-	}, matches, nil
+	return ProfileResponse{
+		PlayerResponse: PlayerResponse{
+			PlayerID: p.ID,
+			Nickname: p.Nickname,
+			Country:  p.Country,
+			Avatar:   safeURL(p.Avatar),
+			URL:      safeURL(strings.ReplaceAll(p.URL, "{lang}", "ru")),
+			Level:    p.Games.CS2.Level,
+			Elo:      p.Games.CS2.Elo,
+			Role:     stats.MainRole(ps),
+			Stats:    ps,
+			Recent:   recent,
+		},
+		Matches:    matches,
+		Maps:       raw.Maps(),
+		RecentMaps: recentMaps,
+	}, nil
 }
 
 // GET /api/player/{nick}
 func (h *Handler) Player(w http.ResponseWriter, r *http.Request) {
-	resp, matches, err := h.loadWithMatches(r.Context(), r.PathValue("nick"))
+	resp, err := h.loadProfile(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, ProfileResponse{PlayerResponse: resp, Matches: matches})
+	// Не получилось узнать — показываем кнопку «Следить» (повторное нажатие ничего не сломает).
+	if resp.Tracked, err = h.store.IsTracked(r.Context(), resp.PlayerID); err != nil {
+		log.Println("is tracked:", err)
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
-// GET /api/player/{nick}/matches?limit=20
-func (h *Handler) Matches(w http.ResponseWriter, r *http.Request) {
-	limit := recentLimit
-	if v := r.URL.Query().Get("limit"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 || n > faceit.MaxMatches {
-			writeJSON(w, http.StatusBadRequest, map[string]string{
-				"error": "limit must be a number from 1 to " + strconv.Itoa(faceit.MaxMatches),
-			})
-			return
-		}
-		limit = n
-	}
+// matchIDPattern — как выглядит id матча FACEIT ("1-3f2a...-..."). Проверяем, потому что id
+// попадает в адрес запроса к FACEIT. regexp.MustCompile один раз при запуске, а не на каждый запрос.
+var matchIDPattern = regexp.MustCompile(`^[0-9A-Za-z-]{1,64}$`)
 
-	// ELO здесь не нужен, поэтому берём id из кэша (ник → id) — без лишнего запроса к FACEIT.
-	nick := r.PathValue("nick")
-	id, err := h.client.PlayerID(r.Context(), nick)
+// GET /api/match/{id}
+func (h *Handler) Match(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !matchIDPattern.MatchString(id) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad match id"})
+		return
+	}
+	m, err := h.client.GetMatchStats(r.Context(), id)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	matches, err := h.client.GetRecentMatches(r.Context(), id, limit)
+	writeJSON(w, http.StatusOK, m)
+}
+
+// GET /api/search?q=aen — подсказки при вводе ника.
+// От 3 символов: по 1–2 буквам вариантов тысячи, а запрос к FACEIT всё равно тратится.
+func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if n := utf8.RuneCountInString(q); n < 3 || n > 32 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "q must be 3-32 characters"})
+		return
+	}
+	hits, err := h.client.SearchPlayers(r.Context(), q, 6)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"nickname": nick,
-		"matches":  matches,
-	})
+	players := make([]faceit.PlayerHit, 0, len(hits))
+	for _, p := range hits {
+		p.Avatar = safeURL(p.Avatar)
+		players = append(players, p)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"players": players})
 }
 
 // GET /api/player/{nick}/history
@@ -187,17 +234,18 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var wg sync.WaitGroup
-	var respA, respB PlayerResponse
+	// loadProfile, а не load: сравнению нужны ещё и карты. Матчи всё равно загружаются ради формы.
+	var respA, respB ProfileResponse
 	var errA, errB error
 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		respA, errA = h.load(r.Context(), a)
+		respA, errA = h.loadProfile(r.Context(), a)
 	}()
 	go func() {
 		defer wg.Done()
-		respB, errB = h.load(r.Context(), b)
+		respB, errB = h.loadProfile(r.Context(), b)
 	}()
 	wg.Wait()
 
@@ -211,10 +259,12 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := CompareResponse{
-		A:    respA,
-		B:    respB,
+		A:    respA.PlayerResponse,
+		B:    respB.PlayerResponse,
 		Rows: stats.Compare(respA.Stats, respB.Stats),
 	}
+	resp.Maps.A = MapSet{All: respA.Maps, Recent: respA.RecentMaps}
+	resp.Maps.B = MapSet{All: respB.Maps, Recent: respB.RecentMaps}
 	if respA.Recent != nil && respB.Recent != nil {
 		resp.RecentRows = stats.CompareForm(*respA.Recent, *respB.Recent)
 	}
@@ -251,4 +301,13 @@ func (h *Handler) Track(w http.ResponseWriter, r *http.Request) {
 		log.Println("track: save elo:", err)
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"tracking": p.Nickname})
+}
+
+// safeURL пропускает только https-ссылки: адрес приходит от FACEIT и попадёт в <img src> и <a href>.
+// Всё остальное (пусто, http, javascript:...) превращаем в "".
+func safeURL(u string) string {
+	if strings.HasPrefix(u, "https://") {
+		return u
+	}
+	return ""
 }

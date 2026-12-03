@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"time"
 
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/stats"
@@ -50,23 +51,6 @@ func (h *Handler) AddFriend(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{"added": p.Nickname})
-}
-
-// GET /api/friends
-func (h *Handler) ListFriends(w http.ResponseWriter, r *http.Request) {
-	userID, ok := userIDFrom(r.Context())
-	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-		return
-	}
-
-	friends, err := h.store.ListFriends(r.Context(), userID)
-	if err != nil {
-		log.Println("list friends:", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server error"})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"friends": friends})
 }
 
 // DELETE /api/friends/{nick}
@@ -175,15 +159,65 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 		return entries
 	}
 
+	eloWeek, eloWeekFrom := h.eloGrowth(r, players)
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"players": players,
+		// С какой даты считается рост ELO; null — есть полные 7 дней истории.
+		"elo_week_from": eloWeekFrom,
 		"rankings": map[string][]rankEntry{
-			"kd":            rank(func(s faceit.PlayerStats) float64 { return s.KD }),
-			"adr":           rank(func(s faceit.PlayerStats) float64 { return s.ADR }),
-			"entry_success": rank(func(s faceit.PlayerStats) float64 { return s.EntrySuccess * 100 }),
-			"sniper_rate":   rank(func(s faceit.PlayerStats) float64 { return s.SniperRate * 100 }),
-			"clutch_1v1":    rank(func(s faceit.PlayerStats) float64 { return s.Clutch1v1 * 100 }),
-			"kd_recent":     rankRecent(func(f stats.Form) float64 { return f.KD }),
+			"kd":             rank(func(s faceit.PlayerStats) float64 { return s.KD }),
+			"entry_success":  rank(func(s faceit.PlayerStats) float64 { return s.EntrySuccess * 100 }),
+			"sniper_rate":    rank(func(s faceit.PlayerStats) float64 { return s.SniperRate * 100 }),
+			"clutch_1v1":     rank(func(s faceit.PlayerStats) float64 { return s.Clutch1v1 * 100 }),
+			"utility_damage": rank(func(s faceit.PlayerStats) float64 { return s.UtilityDmg }),
+			"kd_recent":      rankRecent(func(f stats.Form) float64 { return f.KD }),
+			"elo_week":       eloWeek,
 		},
 	})
+}
+
+// eloGrowthPeriod — за какой срок считаем рост ELO.
+const eloGrowthPeriod = 7 * 24 * time.Hour
+
+// eloGrowth — рейтинг «кто больше всех вырос»: текущий ELO минус ELO неделю назад (из нашей истории).
+// Вторым значением возвращает дату начала расчёта, если истории меньше недели (иначе nil).
+// Если база не ответила — пишем в лог и отдаём пустой рейтинг: остальной ответ всё равно нужен.
+func (h *Handler) eloGrowth(r *http.Request, players []PlayerResponse) ([]rankEntry, *time.Time) {
+	entries := []rankEntry{}
+	ids := make([]string, 0, len(players))
+	for _, p := range players {
+		ids = append(ids, p.PlayerID)
+	}
+	if len(ids) == 0 {
+		return entries, nil
+	}
+
+	since := time.Now().Add(-eloGrowthPeriod)
+	base, err := h.store.EloBaselines(r.Context(), ids, since)
+	if err != nil {
+		log.Println("leaderboard: elo baselines:", err)
+		return entries, nil
+	}
+
+	var from *time.Time
+	for _, p := range players {
+		b, ok := base[p.PlayerID]
+		if !ok || p.Elo == 0 {
+			continue
+		}
+		entries = append(entries, rankEntry{Nickname: p.Nickname, Value: float64(p.Elo - b.Elo)})
+		if from == nil || b.RecordedAt.Before(*from) {
+			t := b.RecordedAt
+			from = &t
+		}
+	}
+	slices.SortFunc(entries, func(a, b rankEntry) int {
+		return cmp.Compare(b.Value, a.Value)
+	})
+	// Полная неделя истории есть — дату не отдаём, хватит подписи «за 7 дней».
+	if from != nil && !from.After(since) {
+		from = nil
+	}
+	return entries, from
 }

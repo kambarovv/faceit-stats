@@ -101,20 +101,6 @@ func TestRecentMatchesConcurrentMiss(t *testing.T) {
 	}
 }
 
-func TestPlayerIDCache(t *testing.T) {
-	c, calls := fakeFaceit(t, 0, http.StatusOK)
-	ctx := context.Background()
-	for range 3 {
-		id, err := c.PlayerID(ctx, "aeng1")
-		if err != nil || id != "id-1" {
-			t.Fatalf("PlayerID = %q, %v", id, err)
-		}
-	}
-	if got := calls.Load(); got != 1 {
-		t.Fatalf("id должен браться из кэша: обращений %d, ждали 1", got)
-	}
-}
-
 func TestOurScore(t *testing.T) {
 	tests := []struct{ score, ours, want string }{
 		{"13 / 9", "13", "13 / 9"},

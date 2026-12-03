@@ -73,7 +73,7 @@ export default function Login() {
           {mode === 'register' && (
             <label className="flex flex-col gap-2 text-sm text-muted">
               Твой ник на FACEIT
-              <input type="text" value={nickname} onChange={e => setNickname(e.target.value)}
+              <input type="text" autoComplete="off" spellCheck={false} value={nickname} onChange={e => setNickname(e.target.value)}
                 placeholder="чтобы видеть себя в рейтинге" className={`${inputClass} placeholder:text-[#8A93A6]`} />
             </label>
           )}

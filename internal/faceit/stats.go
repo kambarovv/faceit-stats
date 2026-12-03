@@ -35,18 +35,49 @@ func toFloat(val any) float64 {
 	return 0
 }
 
+// ratio делит одну итоговую сумму на другую: num / den.
+// FACEIT присылает готовые доли округлёнными ("Entry Success Rate": "0.5" вместо 0.498),
+// а округление может сменить роль игрока на пороге. Поэтому считаем точно из сумм,
+// а готовое поле fallback берём, только если сумм нет.
+func ratio(m map[string]any, num, den, fallback string) float64 {
+	n, hasNum := m[num] // «v, ok := map[key]» — ok = false, если такого ключа нет
+	if d := toFloat(m[den]); hasNum && d > 0 {
+		return toFloat(n) / d
+	}
+	return toFloat(m[fallback])
+}
+
+// winRate — процент побед: Wins / Matches * 100. "Win Rate %" приходит целым числом ("51").
+func winRate(m map[string]any) float64 {
+	_, hasWins := m["Wins"]
+	if matches := toFloat(m["Matches"]); hasWins && matches > 0 {
+		return toFloat(m["Wins"]) / matches * 100
+	}
+	return toFloat(m["Win Rate %"])
+}
+
+// Summary — статистика за всё время.
+//
+// Что на самом деле лежит в полях FACEIT (проверено по суммам):
+//   - "K/D Ratio" и "Total Headshots %" — СУММЫ по матчам; делим на "Matches" → среднее за матч.
+//     K/D везде (форма, карты) считаем так же — средним K/D за матч, иначе сравнивать нельзя.
+//   - "Sniper Kill Rate" — убийства с AWP на раунд, а не доля. Доля = Total Sniper Kills / все убийства.
+//   - Раундовые показатели (ADR, энтри, утилити) есть только для матчей с расширенной статистикой,
+//     поэтому делим на "Total Rounds with extended stats".
 func (s *Stats) Summary() PlayerStats {
+	lt := s.Lifetime
+	const rounds = "Total Rounds with extended stats"
 	return PlayerStats{
 		Matches:      int(s.num("Matches")),
-		WinRate:      s.num("Win Rate %"),
-		KD:           s.num("Average K/D Ratio"),
-		ADR:          s.num("ADR"),
-		Headshots:    s.num("Average Headshots %"),
-		EntryRate:    s.num("Entry Rate"),
-		EntrySuccess: s.num("Entry Success Rate"),
-		SniperRate:   s.num("Sniper Kill Rate"),
-		FlashSuccess: s.num("Flash Success Rate"),
-		UtilityDmg:   s.num("Utility Damage per Round"),
-		Clutch1v1:    s.num("1v1 Win Rate"),
+		WinRate:      winRate(lt),
+		KD:           ratio(lt, "K/D Ratio", "Matches", "Average K/D Ratio"),
+		ADR:          ratio(lt, "Total Damage", rounds, "ADR"),
+		Headshots:    ratio(lt, "Total Headshots %", "Matches", "Average Headshots %"),
+		EntryRate:    ratio(lt, "Total Entry Count", rounds, "Entry Rate"),
+		EntrySuccess: ratio(lt, "Total Entry Wins", "Total Entry Count", "Entry Success Rate"),
+		SniperRate:   ratio(lt, "Total Sniper Kills", "Total Kills with extended stats", "Sniper Kill Rate per Round"),
+		FlashSuccess: ratio(lt, "Total Flash Successes", "Total Flash Count", "Flash Success Rate"),
+		UtilityDmg:   ratio(lt, "Total Utility Damage", rounds, "Utility Damage per Round"),
+		Clutch1v1:    ratio(lt, "Total 1v1 Wins", "Total 1v1 Count", "1v1 Win Rate"),
 	}
 }

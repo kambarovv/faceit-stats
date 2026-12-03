@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { getJSON } from '../api'
-import { Card, Segmented } from '../components/ui'
+import CompareMaps from '../components/CompareMaps'
+import NickField from '../components/NickField'
+import { Avatar, Card, Segmented } from '../components/ui'
 import { ROLES } from '../roles'
 
 // Названия строк из API → как показать человеку
@@ -22,9 +24,7 @@ function PlayerCard({ player, color, align = 'left' }) {
   const right = align === 'right'
   return (
     <Card className={`flex flex-1 basis-72 items-center gap-4 p-6 ${right ? 'flex-row-reverse text-right' : ''}`}>
-      <div className={`flex h-16 w-16 flex-none items-center justify-center rounded-full border-2 font-display text-2xl font-extrabold ${color === 'accent' ? 'border-accent' : 'border-rival'}`}>
-        {player.nickname[0]?.toUpperCase()}
-      </div>
+      <Avatar src={player.avatar} size={64} ring={color} />
       <div className="flex flex-col gap-1.5">
         <span className="font-display text-2xl font-extrabold">{player.nickname}</span>
         <span className="text-sm text-muted">
@@ -36,8 +36,8 @@ function PlayerCard({ player, color, align = 'left' }) {
 }
 
 export default function Compare() {
-  const [a, setA] = useState('aeng1')
-  const [b, setB] = useState('911sm')
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -76,13 +76,13 @@ export default function Compare() {
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-1 basis-56 flex-col gap-2 text-sm text-muted">
           Первый игрок
-          <input value={a} onChange={e => setA(e.target.value)}
-            className="h-12 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none" />
+          <NickField value={a} placeholder="Ник на FACEIT" onChange={setA}
+            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
         </label>
         <label className="flex flex-1 basis-56 flex-col gap-2 text-sm text-muted">
           Второй игрок
-          <input value={b} onChange={e => setB(e.target.value)}
-            className="h-12 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none" />
+          <NickField value={b} placeholder="Ник на FACEIT" onChange={setB}
+            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
         </label>
         <button type="submit" disabled={loading}
           className="h-12 rounded-xl bg-accent px-7 text-[15px] font-semibold text-[#06110E] disabled:opacity-60">
@@ -146,6 +146,8 @@ export default function Compare() {
                 : `${winsA > winsB ? data.a.nickname : data.b.nickname} впереди по категориям: ${Math.max(winsA, winsB)} из ${rows.length}`}
             </p>
           </Card>
+
+          <CompareMaps maps={data.maps} nickA={data.a.nickname} nickB={data.b.nickname} />
         </>
       )}
     </div>
