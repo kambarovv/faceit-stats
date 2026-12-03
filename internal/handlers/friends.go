@@ -32,7 +32,7 @@ func (h *Handler) AddFriend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := h.client.GetPlayer(r.PathValue("nick"))
+	p, err := h.client.GetPlayer(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return

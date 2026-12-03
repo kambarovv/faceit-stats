@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
-import { Card, EloChart, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
+import { Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
+import { MATCH_WORDS, plural } from '../format'
 import { ROLES } from '../roles'
 
-const PERIODS = [
-  { value: 'recent', label: 'Последние 20 матчей' },
-  { value: 'all', label: 'Всё время' },
-]
 
 // Округляем так же, как показываем: если на экране цифры равны, стрелку не рисуем.
 function trend(recent, all, digits) {
@@ -53,10 +50,9 @@ export default function Profile() {
         if (ignore) return
         setPlayer(p)
         setHistory(h.history)
-        // Матчи грузим отдельно: если не загрузятся, профиль всё равно показываем.
-        getJSON(`/api/player/${name}/matches?limit=20`)
-          .then(m => { if (!ignore) setMatches(m.matches) })
-          .catch(() => { if (!ignore) setMatchesError(true) })
+        // Матчи приходят вместе с профилем. null — FACEIT их не отдал, профиль всё равно показываем.
+        setMatches(p.matches)
+        setMatchesError(p.matches === null)
       })
       .catch(e => {
         if (ignore) return
@@ -83,6 +79,11 @@ export default function Profile() {
   const recent = player?.recent
   // Если формы нет (recent = null), показываем «всё время» без переключателя.
   const showRecent = Boolean(recent) && period === 'recent'
+  // Подпись берём из реального числа матчей: у новичка их может быть меньше 20.
+  const periods = recent ? [
+    { value: 'recent', label: `Последние ${recent.matches} ${plural(recent.matches, MATCH_WORDS)}` },
+    { value: 'all', label: 'Всё время' },
+  ] : []
   const cur = showRecent ? recent : s
 
   return (
@@ -128,7 +129,8 @@ export default function Profile() {
                   <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
                     {ROLES[player.role] ?? player.role}
                   </span>
-                  <span className="text-sm text-muted">{s.matches} матчей на FACEIT</span>
+                  <span className="text-sm text-muted">{s.matches} {plural(s.matches, MATCH_WORDS)} на FACEIT</span>
+                  {matches?.length > 0 && <FormStreak results={matches.slice(0, 5).map(m => m.result)} />}
                 </div>
               </div>
             </div>
@@ -144,7 +146,7 @@ export default function Profile() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {recent && (
-                <Segmented label="Период статистики" options={PERIODS} value={period} onChange={setPeriod} />
+                <Segmented label="Период статистики" options={periods} value={period} onChange={setPeriod} />
               )}
               {!showRecent && <span className="text-sm text-muted">Всё время — включая матчи CS:GO</span>}
             </div>
@@ -156,7 +158,7 @@ export default function Profile() {
               <StatCard label="ADR" value={cur.adr.toFixed(1)}
                 trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
               <StatCard label="Хедшоты" value={`${Math.round(cur.headshots)}%`}
-                trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} />
+                trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
               <StatCard label="Матчей" value={cur.matches} />
             </div>
           </div>
@@ -201,7 +203,7 @@ export default function Profile() {
                       <tr key={m.id} className="border-t border-white/5">
                         <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
                         <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
-                        <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-muted'}`}>{m.score}</td>
+                        <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>

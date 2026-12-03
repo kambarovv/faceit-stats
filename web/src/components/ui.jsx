@@ -9,26 +9,29 @@ export function Card({ className = '', children }) {
   )
 }
 
-// trend: 'up' | 'down' | undefined — стрелка рядом с цифрой (сравнение с «всё время»)
-export function StatCard({ label, value, trend }) {
+// trend: 'up' | 'down' | undefined — стрелка рядом с цифрой (сравнение с «всё время»).
+// neutral: показать только «выше/ниже», без оценки «лучше/хуже» (например, для HS%).
+export function StatCard({ label, value, trend, neutral = false }) {
   return (
-    <Card className="flex flex-1 basis-44 flex-col gap-2 px-6 py-5">
+    <Card className="flex flex-1 basis-36 flex-col gap-2 px-5 py-5 sm:px-6">
       <span className="text-sm text-muted">{label}</span>
       <span className="flex items-center gap-2">
         <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
-        {trend && <TrendArrow up={trend === 'up'} />}
+        {trend && <TrendArrow up={trend === 'up'} neutral={neutral} />}
       </span>
     </Card>
   )
 }
 
-function TrendArrow({ up }) {
+function TrendArrow({ up, neutral }) {
+  const label = neutral
+    ? (up ? 'Выше, чем за всё время' : 'Ниже, чем за всё время')
+    : (up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время')
+  const color = neutral ? 'text-soft' : up ? 'text-accent' : 'text-muted'
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-      strokeLinecap="round" strokeLinejoin="round" role="img"
-      aria-label={up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время'}
-      className={up ? 'text-accent' : 'text-muted'}>
-      <title>{up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время'}</title>
+      strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={label} className={color}>
+      <title>{label}</title>
       {up ? <path d="M12 19V5M5 12l7-7 7 7" /> : <path d="M12 5v14M5 12l7 7 7-7" />}
     </svg>
   )
@@ -39,7 +42,7 @@ function TrendArrow({ up }) {
 export function Segmented({ label, options, value, onChange }) {
   return (
     <div role="group" aria-label={label}
-      className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1">
+      className="inline-flex self-start rounded-xl border border-white/10 bg-white/[0.04] p-1">
       {options.map(o => {
         const active = o.value === value
         return (
@@ -57,8 +60,27 @@ export function Segmented({ label, options, value, onChange }) {
 export function ResultBadge({ win }) {
   return (
     <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
-      win ? 'bg-accent/15 text-accent' : 'bg-white/5 text-muted'}`}>
+      win ? 'bg-accent/15 text-accent' : 'bg-loss/15 text-loss'}`}>
       {win ? 'Победа' : 'Поражение'}
+    </span>
+  )
+}
+
+// Серия последних матчей: W W W L L (слева — самый новый).
+// results — массив true/false, сначала самый новый матч.
+export function FormStreak({ results }) {
+  if (!results.length) return null
+  const text = results.map(win => (win ? 'победа' : 'поражение')).join(', ')
+  return (
+    <span role="img" aria-label={`Последние ${results.length}: ${text} (сначала самый новый)`}
+      title="Последние матчи, слева — самый новый" className="inline-flex gap-1">
+      {results.map((win, i) => (
+        <span key={i} aria-hidden="true"
+          className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
+            win ? 'bg-accent/15 text-accent' : 'bg-loss/15 text-loss'}`}>
+          {win ? 'W' : 'L'}
+        </span>
+      ))}
     </span>
   )
 }

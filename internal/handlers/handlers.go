@@ -14,12 +14,33 @@ import (
 	"faceit-stats/internal/storage"
 )
 
-type Handler struct {
-	client *faceit.Client
-	store  *storage.Storage
+// FaceitAPI — то, что обработчикам нужно от FACEIT.
+// Это интерфейс: подходит любой тип с такими методами. В программе это *faceit.Client,
+// а в тестах — «поддельный» клиент, который отвечает заготовленными данными без сети.
+type FaceitAPI interface {
+	GetPlayer(ctx context.Context, nickname string) (*faceit.Player, error)
+	PlayerID(ctx context.Context, nickname string) (string, error)
+	GetStats(ctx context.Context, playerID string) (*faceit.Stats, error)
+	GetRecentMatches(ctx context.Context, playerID string, limit int) ([]faceit.Match, error)
 }
 
-func New(client *faceit.Client, store *storage.Storage) *Handler {
+// Store — то, что обработчикам нужно от базы. В программе это *storage.Storage.
+type Store interface {
+	SaveElo(ctx context.Context, playerID, nickname string, elo, level int) error
+	History(ctx context.Context, nickname string) ([]storage.EloPoint, error)
+	AddTracked(ctx context.Context, playerID, nickname string) error
+	AddFriend(ctx context.Context, userID int, playerID, nickname string) error
+	ListFriends(ctx context.Context, userID int) ([]storage.Friend, error)
+	RemoveFriend(ctx context.Context, userID int, nickname string) (bool, error)
+	GetUserByID(ctx context.Context, id int) (storage.User, error)
+}
+
+type Handler struct {
+	client FaceitAPI
+	store  Store
+}
+
+func New(client FaceitAPI, store Store) *Handler {
 	return &Handler{client: client, store: store}
 }
 
@@ -37,6 +58,15 @@ type PlayerResponse struct {
 // recentLimit — сколько последних матчей берём для формы.
 const recentLimit = 20
 
+// ProfileResponse — ответ /api/player/{nick}: всё из PlayerResponse плюс список матчей.
+// PlayerResponse «встроен» (embedding): его поля попадают в JSON на тот же уровень,
+// как будто объявлены прямо здесь. Матчи нужны только странице профиля, поэтому
+// в сравнение и рейтинг друзей они не попадают.
+type ProfileResponse struct {
+	PlayerResponse
+	Matches []faceit.Match `json:"matches"` // null — не загрузились, [] — матчей нет
+}
+
 type CompareResponse struct {
 	A    PlayerResponse `json:"a"`
 	B    PlayerResponse `json:"b"`
@@ -46,23 +76,30 @@ type CompareResponse struct {
 }
 
 func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, error) {
-	p, err := h.client.GetPlayer(nickname)
+	resp, _, err := h.loadWithMatches(ctx, nickname)
+	return resp, err
+}
+
+// loadWithMatches — как load, но ещё возвращает сами матчи (nil, если не загрузились).
+func (h *Handler) loadWithMatches(ctx context.Context, nickname string) (PlayerResponse, []faceit.Match, error) {
+	p, err := h.client.GetPlayer(ctx, nickname)
 	if err != nil {
-		return PlayerResponse{}, err
+		return PlayerResponse{}, nil, err
 	}
-	raw, err := h.client.GetStats(p.ID)
+	raw, err := h.client.GetStats(ctx, p.ID)
 	if err != nil {
-		return PlayerResponse{}, err
+		return PlayerResponse{}, nil, err
 	}
 	ps := raw.Summary()
 
 	// Форма за последние матчи — дополнительная информация.
 	// Если FACEIT не отдал матчи, профиль всё равно показываем, recent = null.
+	// Если матчей CS2 нет вообще — тоже null: нулевая форма только запутает.
 	var recent *stats.Form
-	matches, err := h.client.GetRecentMatches(p.ID, recentLimit)
+	matches, err := h.client.GetRecentMatches(ctx, p.ID, recentLimit)
 	if err != nil {
 		log.Println("recent matches:", err)
-	} else {
+	} else if len(matches) > 0 {
 		f := stats.RecentForm(matches)
 		recent = &f
 	}
@@ -80,17 +117,17 @@ func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, er
 		Role:     stats.MainRole(ps),
 		Stats:    ps,
 		Recent:   recent,
-	}, nil
+	}, matches, nil
 }
 
 // GET /api/player/{nick}
 func (h *Handler) Player(w http.ResponseWriter, r *http.Request) {
-	resp, err := h.load(r.Context(), r.PathValue("nick"))
+	resp, matches, err := h.loadWithMatches(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, ProfileResponse{PlayerResponse: resp, Matches: matches})
 }
 
 // GET /api/player/{nick}/matches?limit=20
@@ -107,18 +144,20 @@ func (h *Handler) Matches(w http.ResponseWriter, r *http.Request) {
 		limit = n
 	}
 
-	p, err := h.client.GetPlayer(r.PathValue("nick"))
+	// ELO здесь не нужен, поэтому берём id из кэша (ник → id) — без лишнего запроса к FACEIT.
+	nick := r.PathValue("nick")
+	id, err := h.client.PlayerID(r.Context(), nick)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	matches, err := h.client.GetRecentMatches(p.ID, limit)
+	matches, err := h.client.GetRecentMatches(r.Context(), id, limit)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"nickname": p.Nickname,
+		"nickname": nick,
 		"matches":  matches,
 	})
 }
@@ -198,7 +237,7 @@ func writeError(w http.ResponseWriter, err error) {
 
 // POST /api/track/{nick}
 func (h *Handler) Track(w http.ResponseWriter, r *http.Request) {
-	p, err := h.client.GetPlayer(r.PathValue("nick"))
+	p, err := h.client.GetPlayer(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return

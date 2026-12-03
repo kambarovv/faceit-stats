@@ -6,6 +6,7 @@
   --color-ink: #0B0D12;
   --color-accent: #3DF5D0;
   --color-rival: #A99BFF;
+  --color-loss: #FF6B7A; /* поражение */
   --color-muted: #9BA3B4;
   --color-soft: #C9D0DC;
 }

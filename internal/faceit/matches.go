@@ -1,6 +1,8 @@
 package faceit
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -43,25 +45,63 @@ type matchesResponse struct {
 // limit приводится к диапазону 1..MaxMatches.
 // Ответ кэшируется на matchCacheTTL: повторный запрос того же игрока
 // с тем же limit в течение 5 минут не идёт в FACEIT.
-func (c *Client) GetRecentMatches(playerID string, limit int) ([]Match, error) {
+// Если такой же запрос уже выполняется (например, два друга открыли рейтинг
+// одновременно), второй вызов не идёт в FACEIT, а ждёт результат первого.
+func (c *Client) GetRecentMatches(ctx context.Context, playerID string, limit int) ([]Match, error) {
 	limit = min(max(limit, 1), MaxMatches)
 	key := playerID + ":" + strconv.Itoa(limit)
 
-	if m, ok := c.cachedMatches(key); ok {
+	c.mu.Lock()
+	if m, ok := c.lookupMatchesLocked(key); ok {
+		c.mu.Unlock()
 		return m, nil
 	}
-
-	m, err := c.fetchMatches(playerID, limit)
-	if err != nil {
-		return nil, err // ошибки не кэшируем — в следующий раз попробуем снова
+	if call, ok := c.inflight[key]; ok {
+		c.mu.Unlock()
+		return c.waitMatches(ctx, call, playerID, limit)
 	}
-	c.saveMatches(key, m)
-	return m, nil
+	call := &inflightCall{done: make(chan struct{})}
+	c.inflight[key] = call
+	c.mu.Unlock()
+
+	call.matches, call.err = c.fetchMatches(ctx, playerID, limit)
+
+	c.mu.Lock()
+	delete(c.inflight, key)
+	if call.err == nil { // ошибки не кэшируем — в следующий раз попробуем снова
+		c.storeMatchesLocked(key, call.matches)
+	}
+	c.mu.Unlock()
+	close(call.done) // закрытый канал «будит» всех, кто ждёт этот запрос
+
+	return call.matches, call.err
 }
 
-func (c *Client) cachedMatches(key string) ([]Match, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+// inflightCall — запрос в FACEIT, который сейчас выполняется.
+type inflightCall struct {
+	done    chan struct{} // закроется, когда запрос завершится
+	matches []Match
+	err     error
+}
+
+// waitMatches ждёт результат чужого запроса.
+func (c *Client) waitMatches(ctx context.Context, call *inflightCall, playerID string, limit int) ([]Match, error) {
+	// select ждёт то, что случится раньше: чужой запрос завершился или наш ctx отменён.
+	select {
+	case <-call.done:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	// Чужой запрос отменили (тот пользователь закрыл страницу), а наш ещё нужен —
+	// идём в FACEIT сами.
+	if errors.Is(call.err, context.Canceled) && ctx.Err() == nil {
+		return c.fetchMatches(ctx, playerID, limit)
+	}
+	return call.matches, call.err
+}
+
+// Функции с суффиксом Locked вызываются, когда c.mu уже захвачен.
+func (c *Client) lookupMatchesLocked(key string) ([]Match, bool) {
 	e, ok := c.matchCache[key]
 	if !ok || time.Now().After(e.expires) {
 		return nil, false
@@ -69,9 +109,7 @@ func (c *Client) cachedMatches(key string) ([]Match, bool) {
 	return e.matches, true
 }
 
-func (c *Client) saveMatches(key string, m []Match) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+func (c *Client) storeMatchesLocked(key string, m []Match) {
 	// Заодно выкидываем просроченные записи, чтобы map не рос бесконечно.
 	now := time.Now()
 	for k, e := range c.matchCache {
@@ -82,10 +120,10 @@ func (c *Client) saveMatches(key string, m []Match) {
 	c.matchCache[key] = cachedMatches{matches: m, expires: now.Add(matchCacheTTL)}
 }
 
-func (c *Client) fetchMatches(playerID string, limit int) ([]Match, error) {
+func (c *Client) fetchMatches(ctx context.Context, playerID string, limit int) ([]Match, error) {
 	var resp matchesResponse
 	path := "/players/" + playerID + "/games/cs2/stats?limit=" + strconv.Itoa(limit)
-	if err := c.get(path, &resp); err != nil {
+	if err := c.get(ctx, path, &resp); err != nil {
 		return nil, fmt.Errorf("matches: %w", err)
 	}
 

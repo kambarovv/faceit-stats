@@ -13,7 +13,7 @@ const BOARDS = [
 ]
 
 const PERIODS = [
-  { value: 'recent', label: 'Последние 20 матчей' },
+  { value: 'recent', label: 'Последние матчи' },
   { value: 'all', label: 'Всё время' },
 ]
 
@@ -120,7 +120,7 @@ export default function Friends() {
                 <div className="flex flex-col gap-1">
                   <h2 className="font-display text-lg font-bold">{board.title}</h2>
                   <span className="text-sm text-muted">
-                    {board.metric} · {useRecent ? 'последние 20 матчей' : 'за всё время'}
+                    {board.metric} · {useRecent ? 'последние матчи (до 20)' : 'за всё время'}
                   </span>
                 </div>
                 <ol className="flex flex-col gap-2">
@@ -158,7 +158,7 @@ export default function Friends() {
                     <th scope="col" className="px-2 py-3 font-medium">ELO</th>
                     <th scope="col" className="px-2 py-3 font-medium">Роль</th>
                     <th scope="col" className="px-2 py-3 font-medium">
-                      K/D <span className="font-normal">· {showRecent ? '20 матчей' : 'всё время'}</span>
+                      K/D <span className="font-normal">· {showRecent ? 'последние матчи' : 'всё время'}</span>
                     </th>
                     <th scope="col" className="px-2 py-3"><span className="sr-only">Действия</span></th>
                   </tr>

@@ -50,7 +50,7 @@ func (t *Tracker) checkAll(ctx context.Context) {
 			return
 		}
 
-		p, err := t.client.GetPlayerByID(tp.PlayerID)
+		p, err := t.client.GetPlayerByID(ctx, tp.PlayerID)
 		if err != nil {
 			log.Println("tracker:", err)
 			continue

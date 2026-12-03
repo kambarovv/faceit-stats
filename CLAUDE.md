@@ -46,14 +46,18 @@ go test ./...
 ```
 cmd/server/main.go           запуск: env, база, миграции, трекер, маршруты, graceful shutdown
 internal/faceit/
-  client.go                  Client, общий get(path, out), ErrNotFound, GetPlayer, GetStats, тип Player
-  stats.go                   PlayerStats (с json-тегами), Summary(), num() — достаёт число даже из строки
+  client.go                  Client, общий get(ctx, path, out), ErrNotFound, GetPlayer, GetStats, тип Player
+  stats.go                   PlayerStats (с json-тегами), Summary(), num()/toFloat() — число даже из строки
   byid.go                    GetPlayerByID
+  matches.go                 Match, GetRecentMatches (кэш 5 мин + защита от одновременных промахов)
+  playerid.go                PlayerID — кэш ник → id на 1 час (там, где свежий ELO не нужен)
 internal/stats/
   roles.go                   MainRole(ps) → "rifler" | "sniper" | "entry" | "support"
-  compare.go                 Compare(a, b) → []Row{name, a, b}
+  compare.go                 Compare(a, b), CompareForm(a, b) → []Row{name, a, b}
+  form.go                    Form, RecentForm(matches) — форма за последние матчи
 internal/handlers/
-  handlers.go                Handler{client, store}: load(), Player, History, Compare, Track, writeJSON, writeError
+  handlers.go                интерфейсы FaceitAPI и Store; Handler: load(), Player, Matches, History, Compare, Track
+                             (тесты — handlers_test.go с поддельными FACEIT и базой)
   auth.go                    Auth{store, secret}: Register, Login, makeToken (JWT HS256, 24 часа)
   authmw.go                  RequireAuth, parseToken, userIDFrom(ctx), Me
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
@@ -72,6 +76,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 |---|---|---|
 | GET | `/api/player/{nick}` | все |
 | GET | `/api/player/{nick}/history` | все |
+| GET | `/api/player/{nick}/matches?limit=20` | все |
 | GET | `/api/compare?a=&b=` | все |
 | POST | `/api/track/{nick}` | все |
 | POST | `/api/register`, `/api/login` | все |
@@ -89,6 +94,14 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Новые таблицы и изменения схемы — **только новой миграцией** со следующим номером (`006_...sql`). Уже применённые миграции не менять.
 - Функции возвращают данные, печатает/отвечает только вызывающий код.
 - Перед завершением задачи: `go build ./...`, `go vet ./...`, `go test ./...`.
+- Методы FACEIT-клиента принимают `ctx` первым аргументом (в обработчиках — `r.Context()`).
+- Кэшируются только последние матчи и соответствие ник → id. Профиль, ELO и lifetime-статистика — всегда свежие.
+
+## Форма за последние матчи
+
+- `/players/{id}/games/cs2/stats?limit=N` — статистика по матчам. В `Score` порядок «команда 1 / команда 2», наш счёт — `Final Score`.
+- В данных матчей нет энтри, AWP и клатчей — эти метрики есть только «за всё время».
+- `recent` в ответе = `null`, если матчи не загрузились или их 0. `/api/player/{nick}` также отдаёт `matches` (только профилю).
 
 ## Особенности данных FACEIT — важно
 
@@ -100,10 +113,10 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 
 ## Фронтенд (`web/`)
 
-- React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-muted`, `text-soft`, `font-display`.
+- React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-loss`, `text-muted`, `text-soft`, `font-display`.
 - `src/api.js` — `request(url, {method, body, token})`, `getJSON(url)`.
 - `src/auth.jsx` — `AuthProvider`, `useAuth()` → `{ token, me, login, register, logout, authed }`. Токен в localStorage.
 - `src/components/ui.jsx` — `Card`, `StatCard`, `LevelRing`, `StyleBar`, `EloChart`, `ROLES`.
 - `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`. Навигация вкладками в `App.jsx`.
 
-**Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на русском. Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.
+**Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`, поражение — красный `#FF6B7A`, всегда вместе с текстом). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на русском. Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.

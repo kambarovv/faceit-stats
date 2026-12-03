@@ -1,10 +1,13 @@
 package faceit
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
-func (c *Client) GetPlayerByID(id string) (*Player, error) {
+func (c *Client) GetPlayerByID(ctx context.Context, id string) (*Player, error) {
 	var p Player
-	if err := c.get("/players/"+id, &p); err != nil {
+	if err := c.get(ctx, "/players/"+id, &p); err != nil {
 		return nil, fmt.Errorf("player %s: %w", id, err)
 	}
 	return &p, nil

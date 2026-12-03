@@ -1,3 +1,10 @@
+// Понятные сообщения для ошибок, которые не зависят от страницы.
+// 404 и остальные оставляем как есть: страницы сами проверяют текст (например, 'not found').
+const STATUS_MESSAGES = {
+  429: 'Слишком много запросов. Подожди минуту и попробуй снова.',
+  502: 'FACEIT сейчас не отвечает. Попробуй чуть позже.',
+}
+
 export async function request(url, { method = 'GET', body, token } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
@@ -11,7 +18,7 @@ export async function request(url, { method = 'GET', body, token } = {}) {
   const data = await res.json().catch(() => ({}))
 
   if (!res.ok) {
-    const err = new Error(data.error || `Ошибка ${res.status}`)
+    const err = new Error(STATUS_MESSAGES[res.status] || data.error || `Ошибка ${res.status}`)
     err.status = res.status
     throw err
   }

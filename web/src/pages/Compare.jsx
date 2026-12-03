@@ -14,7 +14,7 @@ const LABELS = {
 }
 
 const PERIODS = [
-  { value: 'recent', label: 'Последние 20 матчей' },
+  { value: 'recent', label: 'Последние матчи' },
   { value: 'all', label: 'Всё время' },
 ]
 
@@ -109,7 +109,7 @@ export default function Compare() {
             )}
             <span className="text-sm text-muted">
               {showRecent
-                ? 'Первая дуэль и клатчи есть только за всё время'
+                ? 'До 20 последних матчей у каждого. Первая дуэль и клатчи — только за всё время'
                 : 'Всё время — включая матчи CS:GO'}
             </span>
           </div>
