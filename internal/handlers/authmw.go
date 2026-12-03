@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"faceit-stats/internal/storage"
 
@@ -78,5 +79,24 @@ func (a *Auth) Me(w http.ResponseWriter, r *http.Request) {
 		"id":              user.ID,
 		"email":           user.Email,
 		"faceit_nickname": user.FaceitNickname,
+		"avatar":          a.avatar(r.Context(), user.FaceitNickname),
 	})
+}
+
+// avatar — аватарка пользователя с FACEIT по его нику. "" — нет ника, нет аватарки или FACEIT не ответил:
+// тогда шапка покажет значок-инкогнито, а /api/me всё равно отвечает.
+func (a *Auth) avatar(ctx context.Context, nickname string) string {
+	if nickname == "" {
+		return ""
+	}
+	// context.WithTimeout: ждём FACEIT не дольше 3 секунд, чтобы медленный FACEIT не тормозил вход.
+	// cancel освобождает таймер, когда функция закончилась.
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	p, err := a.faceit.GetPlayer(ctx, nickname)
+	if err != nil {
+		log.Println("me: avatar:", err)
+		return ""
+	}
+	return safeURL(p.Avatar)
 }

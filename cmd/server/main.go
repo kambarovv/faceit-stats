@@ -52,7 +52,7 @@ func main() {
 	if len(secret) < 32 {
 		log.Fatal("JWT_SECRET must be at least 32 characters")
 	}
-	auth := handlers.NewAuth(store, []byte(secret))
+	auth := handlers.NewAuth(store, client, []byte(secret))
 
 	interval := time.Hour
 	if v := os.Getenv("TRACK_INTERVAL"); v != "" {

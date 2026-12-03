@@ -57,7 +57,7 @@ export default function App() {
         <div className="order-2 ml-auto md:order-3">
           {token ? (
             <div className="flex items-center gap-3">
-              <Avatar size={36} />
+              <Avatar src={me?.avatar} size={36} />
               <span className="hidden max-w-40 truncate text-sm font-semibold sm:inline">{name}</span>
               <button type="button" onClick={logout}
                 className="h-11 rounded-xl border border-white/10 px-4 text-sm text-soft hover:text-white">

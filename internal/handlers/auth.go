@@ -17,11 +17,12 @@ import (
 
 type Auth struct {
 	store  *storage.Storage
+	faceit FaceitAPI // только для аватарки в /api/me
 	secret []byte
 }
 
-func NewAuth(store *storage.Storage, secret []byte) *Auth {
-	return &Auth{store: store, secret: secret}
+func NewAuth(store *storage.Storage, faceit FaceitAPI, secret []byte) *Auth {
+	return &Auth{store: store, faceit: faceit, secret: secret}
 }
 
 type credentials struct {
