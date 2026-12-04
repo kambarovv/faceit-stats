@@ -22,6 +22,12 @@ export function AuthProvider({ children }) {
     request('/api/me', { token }).then(setMe).catch(err => { if (err.status === 401) logout() })
   }, [token, logout])
 
+  // Заново загрузить данные о себе (после смены ника в настройках — новый ник и аватарка в шапке).
+  const refreshMe = useCallback(() => {
+    if (!token) return Promise.resolve()
+    return request('/api/me', { token }).then(setMe)
+  }, [token])
+
   // Сохранить токен входа: после /api/login или после подтверждения почты (/api/verify-email).
   const signIn = useCallback(newToken => {
     localStorage.setItem(TOKEN_KEY, newToken)
@@ -53,7 +59,7 @@ export function AuthProvider({ children }) {
   }, [token, logout])
 
   return (
-    <AuthContext.Provider value={{ token, me, login, register, logout, authed, signIn }}>
+    <AuthContext.Provider value={{ token, me, login, register, logout, authed, signIn, refreshMe }}>
       {children}
     </AuthContext.Provider>
   )

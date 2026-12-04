@@ -3,6 +3,7 @@ import { useAuth } from '../useAuth'
 import { Card, Segmented } from '../components/ui'
 import { ROLES } from '../roles'
 import NickField from '../components/NickField'
+import { compareHref, playerHref } from '../route'
 
 // recentKey — рейтинг за последние матчи. У энтри, снайпера и клатчера его нет:
 // в данных матчей FACEIT этих показателей нет, поэтому они всегда «за всё время».
@@ -162,9 +163,10 @@ export default function Friends() {
                         <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-bold ${first ? 'bg-accent text-[#06110E]' : 'bg-white/5 text-soft'}`}>
                           {entry.value === null ? '—' : i + 1}
                         </span>
-                        <span className={`min-w-0 flex-1 truncate ${first ? 'font-bold' : 'font-medium'}`}>
+                        <a href={playerHref(entry.nickname)}
+                          className={`min-w-0 flex-1 truncate hover:text-accent ${first ? 'font-bold' : 'font-medium'}`}>
                           {entry.nickname}
-                        </span>
+                        </a>
                         <span className={`font-display font-bold tabular-nums ${
                           board.growth && entry.value < 0 ? 'text-loss' : first ? 'text-accent' : 'text-soft'}`}>
                           {entry.value === null
@@ -204,7 +206,7 @@ export default function Friends() {
                       <tr key={p.player_id} className="border-t border-white/5">
                         <td className="px-2 py-3.5">
                           <span className="inline-flex items-center gap-2.5">
-                            <span className="font-semibold">{p.nickname}</span>
+                            <a href={playerHref(p.nickname)} className="font-semibold hover:text-accent">{p.nickname}</a>
                             {isMe && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">вы</span>}
                           </span>
                         </td>
@@ -214,7 +216,18 @@ export default function Friends() {
                         <td className="px-2 py-3.5 tabular-nums">
                           {showRecent ? (p.recent ? p.recent.kd.toFixed(2) : '—') : p.stats.kd.toFixed(2)}
                         </td>
-                        <td className="px-2 py-2 text-right">
+                        <td className="px-2 py-2">
+                          <div className="flex justify-end gap-2">
+                          {!isMe && me?.faceit_nickname && (
+                            <a href={compareHref(me.faceit_nickname, p.nickname)}
+                              aria-label={`Сравнить себя с ${p.nickname}`} title="Сравнить со мной"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-muted hover:text-accent">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8" />
+                              </svg>
+                            </a>
+                          )}
                           {!isMe && (
                             <button type="button" onClick={() => removeFriend(p.nickname)}
                               aria-label={`Удалить ${p.nickname} из друзей`}
@@ -225,6 +238,7 @@ export default function Friends() {
                               </svg>
                             </button>
                           )}
+                          </div>
                         </td>
                       </tr>
                     )

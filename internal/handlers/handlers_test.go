@@ -216,3 +216,45 @@ func TestSearchHandler(t *testing.T) {
 		})
 	}
 }
+
+// trackStore — поддельная база для «Следить за ELO»: сколько уже отслеживается и добавили ли.
+type trackStore struct {
+	fakeStore
+	count   int
+	already bool
+	added   *bool
+}
+
+func (s trackStore) IsTracked(context.Context, string) (bool, error) { return s.already, nil }
+func (s trackStore) CountTracked(context.Context) (int, error)       { return s.count, nil }
+func (s trackStore) AddTracked(context.Context, string, string) error {
+	*s.added = true
+	return nil
+}
+
+func TestTrackLimit(t *testing.T) {
+	tests := []struct {
+		name      string
+		count     int
+		already   bool
+		wantCode  int
+		wantAdded bool
+	}{
+		{"есть место", 10, false, http.StatusCreated, true},
+		{"потолок", maxTracked, false, http.StatusServiceUnavailable, false},
+		{"уже отслеживается — потолок не мешает", maxTracked, true, http.StatusCreated, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			added := false
+			h := New(&fakeFaceit{}, trackStore{count: tt.count, already: tt.already, added: &added})
+			req := httptest.NewRequest("POST", "/api/track/aeng1", nil)
+			req.SetPathValue("nick", "aeng1")
+			rec := httptest.NewRecorder()
+			h.Track(rec, req)
+			if rec.Code != tt.wantCode || added != tt.wantAdded {
+				t.Fatalf("code %d added %v, want %d %v", rec.Code, added, tt.wantCode, tt.wantAdded)
+			}
+		})
+	}
+}

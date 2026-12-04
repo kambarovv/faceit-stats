@@ -1,0 +1,132 @@
+package handlers
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"faceit-stats/internal/faceit"
+	"faceit-stats/internal/storage"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+// Настройки аккаунта. Все три обработчика — за RequireAuth: кто это, берём из токена.
+
+// currentUser — пользователь из токена. false — ответ с ошибкой уже отправлен.
+func (a *Auth) currentUser(w http.ResponseWriter, r *http.Request) (storage.User, bool) {
+	id, ok := userIDFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return storage.User{}, false
+	}
+	user, err := a.store.GetUserByID(r.Context(), id)
+	if err != nil {
+		serverError(w, "account", err)
+		return storage.User{}, false
+	}
+	return user, true
+}
+
+// PUT /api/me/nickname {faceit_nickname} — сменить ник. Пустой — убрать ник.
+// Ник проверяем у FACEIT и сохраняем так, как он записан там (с правильными заглавными буквами).
+func (a *Auth) UpdateNickname(w http.ResponseWriter, r *http.Request) {
+	user, ok := a.currentUser(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Nickname string `json:"faceit_nickname"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	nick := strings.TrimSpace(req.Nickname)
+	if nick != "" {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		p, err := a.faceit.GetPlayer(ctx, nick)
+		if errors.Is(err, faceit.ErrNotFound) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "player not found"})
+			return
+		}
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		nick = p.Nickname
+	}
+	if err := a.store.UpdateNickname(r.Context(), user.ID, nick); err != nil {
+		serverError(w, "nickname", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"faceit_nickname": nick})
+}
+
+// POST /api/me/password {current_password, new_password} — сменить пароль, зная старый.
+// Старые входы на других устройствах завершаются (как после сброса), а этому устройству
+// отдаём новый токен, чтобы человек не вылетел из аккаунта.
+func (a *Auth) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	user, ok := a.currentUser(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Current)) != nil {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong password"})
+		return
+	}
+	if len(req.New) < 8 || len(req.New) > 72 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password must be 8-72 characters"})
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.New), bcrypt.DefaultCost)
+	if err != nil {
+		serverError(w, "change password: hash", err)
+		return
+	}
+	if err := a.store.ResetPassword(r.Context(), user.ID, string(hash)); err != nil {
+		serverError(w, "change password", err)
+		return
+	}
+	token, err := a.makeToken(user.ID)
+	if err != nil {
+		serverError(w, "change password: token", err)
+		return
+	}
+	a.sendInBackground(user.Email, "Пароль изменён — CS2 Form",
+		"Привет!\n\nПароль от твоего аккаунта на CS2 Form только что изменён в настройках. Все входы на других устройствах завершены.\n\nЕсли это был не ты — сразу восстанови пароль через «Забыли пароль?» на странице входа.")
+	writeJSON(w, http.StatusOK, map[string]string{"token": token})
+}
+
+// DELETE /api/me {password} — удалить аккаунт навсегда. Пароль спрашиваем ещё раз:
+// украденный токен не должен позволять стереть чужой аккаунт.
+func (a *Auth) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+	user, ok := a.currentUser(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)) != nil {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong password"})
+		return
+	}
+	if err := a.store.DeleteUser(r.Context(), user.ID); err != nil {
+		serverError(w, "delete account", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+}

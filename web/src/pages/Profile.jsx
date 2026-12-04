@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useState } from 'react'
-import { getJSON, request } from '../api'
+import { getJSON } from '../api'
 import { Avatar, Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
 import MapStats from '../components/MapStats'
 import MatchDetails from '../components/MatchDetails'
 import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
 import { ROLES } from '../roles'
+import { compareHref, go, playerHref } from '../route'
+import { drawPlayerCard } from '../shareCard'
+import { useAuth } from '../useAuth'
 
 
 // Округляем так же, как показываем: если на экране цифры равны, стрелку не рисуем.
@@ -28,18 +31,21 @@ function formatDate(iso) {
   return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-export default function Profile() {
+// nick — ник из адреса (#player/<ник>). Пустой — показываем только поиск.
+export default function Profile({ nick }) {
+  const { me, token, authed } = useAuth()
   const [query, setQuery] = useState('')
   const [player, setPlayer] = useState(null)
   const [history, setHistory] = useState([])
   const [matches, setMatches] = useState(null)
   const [matchesError, setMatchesError] = useState(false)
   const [period, setPeriod] = useState('recent')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(Boolean(nick))
   const [error, setError] = useState('')
   // Какой ник искать. Каждый поиск — новый объект, поэтому повторный поиск
   // того же ника тоже перезапускает загрузку. null — ещё ничего не искали.
-  const [search, setSearch] = useState(null)
+  // Если ник пришёл в адресе — сразу ищем его.
+  const [search, setSearch] = useState(() => (nick ? { nick } : null))
   // Время открытия страницы — для «N дней назад». Берём один раз: в отрисовке Date.now() нельзя.
   const [now] = useState(() => Date.now())
   // Кнопка «Следить за ELO»: null — пока не нажимали (берём player.tracked), иначе результат нажатия.
@@ -47,6 +53,8 @@ export default function Profile() {
   // Раскрытый матч и уже загруженные таблицы матчей: { [id]: данные | 'loading' | { error } }.
   const [openMatch, setOpenMatch] = useState(null)
   const [details, setDetails] = useState({})
+  // Подсказка после «Ссылка» / «Картинка»: '' — ничего не показываем.
+  const [shareMsg, setShareMsg] = useState('')
 
   // Эффект «синхронизирует» страницу с выбранным ником: ник сменился — загружаем заново.
   // Состояние меняем только в .then/.catch — то есть когда пришёл ответ сервера.
@@ -80,21 +88,35 @@ export default function Profile() {
 
   function onSubmit(e) {
     e.preventDefault()
-    startSearch(query.trim())
+    openPlayer(query.trim())
   }
 
-  function startSearch(nick) {
-    if (!nick) return
+  // Новый ник — меняем адрес (App пересоздаст страницу и загрузит игрока).
+  // Тот же ник, что в адресе, — адрес не меняется, поэтому просто загружаем заново.
+  function openPlayer(name) {
+    if (!name) return
+    if (name === nick) startSearch(name)
+    else go(playerHref(name))
+  }
+
+  function startSearch(name) {
     setLoading(true)
     setError('')
     setMatches(null)
     setMatchesError(false)
     setTracking({ state: null, error: '' })
     setOpenMatch(null)
-    setSearch({ nick })
+    setSearch({ nick: name })
   }
 
   const s = player?.stats
+
+  // Кнопка «Сравнить»: вошёл и указал ник — сравниваем себя с этим игроком (сразу, без ввода).
+  // Не вошёл — открываем сравнение, где первый игрок уже заполнен. На своём профиле кнопку не показываем.
+  const myNick = me?.faceit_nickname || ''
+  const isMe = player && myNick.toLowerCase() === player.nickname.toLowerCase()
+  const compareLink = !player || isMe ? null
+    : myNick ? compareHref(myNick, player.nickname) : compareHref(player.nickname, '')
   const recent = player?.recent
   // Если формы нет (recent = null), показываем «всё время» без переключателя.
   const showRecent = Boolean(recent) && period === 'recent'
@@ -109,11 +131,53 @@ export default function Profile() {
   async function track() {
     setTracking({ state: 'saving', error: '' })
     try {
-      await request(`/api/track/${encodeURIComponent(player.nickname)}`, { method: 'POST' })
+      await authed(`/api/track/${encodeURIComponent(player.nickname)}`, { method: 'POST' })
       setTracking({ state: 'on', error: '' })
     } catch (e) {
-      setTracking({ state: null, error: e.message })
+      setTracking({
+        state: null,
+        error: e.message === 'tracking limit reached'
+          ? 'сейчас отслеживается слишком много игроков, попробуй позже'
+          : e.message,
+      })
     }
+  }
+
+  function flash(text) {
+    setShareMsg(text)
+    setTimeout(() => setShareMsg(''), 2500)
+  }
+
+  const shareURL = player ? `${window.location.origin}/${playerHref(player.nickname)}` : ''
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareURL)
+      flash('Ссылка скопирована')
+    } catch {
+      flash('Не удалось скопировать — скопируй адрес из строки браузера')
+    }
+  }
+
+  // Картинка-карточка: на телефоне открываем меню «Поделиться», на компьютере — скачиваем файл.
+  async function shareImage() {
+    const label = showRecent ? periods[0].label : 'За всё время'
+    const blob = await drawPlayerCard(player, cur, label)
+    const file = new File([blob], `${player.nickname}-cs2form.png`, { type: 'image/png' })
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `${player.nickname} — CS2 Form`, url: shareURL })
+      } catch {
+        // человек закрыл меню «Поделиться» — это не ошибка
+      }
+      return
+    }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = file.name
+    a.click()
+    URL.revokeObjectURL(a.href)
+    flash('Картинка скачана')
   }
 
   // Раскрыть/свернуть матч. Таблицу грузим только при первом раскрытии, потом берём из details.
@@ -143,7 +207,7 @@ export default function Profile() {
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <NickField type="search" value={query} onChange={setQuery} onPick={startSearch}
+          <NickField type="search" value={query} onChange={setQuery} onPick={openPlayer}
             aria-label="Найти игрока по нику" placeholder="Ник на FACEIT"
             className="w-full bg-transparent text-sm outline-none placeholder:text-[#8A93A6]" />
         </label>
@@ -187,6 +251,33 @@ export default function Profile() {
                       <span className="sr-only">(открыть профиль на FACEIT в новой вкладке)</span>
                     </a>
                   )}
+                  {compareLink && (
+                    <a href={compareLink} aria-label={myNick ? `Сравнить с ${myNick}` : 'Сравнить с другим игроком'}
+                      title={myNick ? `Сравнить с ${myNick}` : 'Сравнить'}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-accent">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8" />
+                      </svg>
+                      Сравнить
+                    </a>
+                  )}
+                  <button type="button" onClick={copyLink} className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                    </svg>
+                    Ссылка
+                  </button>
+                  <button type="button" onClick={shareImage} className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" />
+                      <path d="M21 15l-5-5L5 21" />
+                    </svg>
+                    Картинка
+                  </button>
+                  {shareMsg && <span role="status" className="text-sm text-accent">{shareMsg}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
@@ -251,6 +342,11 @@ export default function Profile() {
                       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
                     ELO отслеживается
                   </span>
+                ) : !token ? (
+                  <a href="#friends"
+                    className="inline-flex h-11 items-center rounded-xl border border-white/10 px-4 text-sm font-semibold text-soft hover:text-white">
+                    Войди, чтобы следить за ELO
+                  </a>
                 ) : (
                   <button type="button" onClick={track} disabled={tracking.state === 'saving'}
                     className="h-11 rounded-xl border border-accent/40 px-4 text-sm font-semibold text-accent hover:bg-accent/10 disabled:opacity-60">
@@ -262,7 +358,9 @@ export default function Profile() {
               <EloChart points={history}
                 empty={tracked
                   ? 'ELO записывается раз в час. График появится, когда ELO изменится — после следующих матчей.'
-                  : 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.'} />
+                  : token
+                    ? 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.'
+                    : 'Войди в аккаунт и нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час.'} />
             </Card>
 
             <Card className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 p-7">

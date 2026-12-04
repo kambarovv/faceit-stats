@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
 import CompareMaps from '../components/CompareMaps'
 import NickField from '../components/NickField'
 import { Avatar, Card, Segmented } from '../components/ui'
 import { ROLES } from '../roles'
+import { compareHref, go } from '../route'
 
 // Названия строк из API → как показать человеку
 const LABELS = {
@@ -35,28 +36,46 @@ function PlayerCard({ player, color, align = 'left' }) {
   )
 }
 
-export default function Compare() {
-  const [a, setA] = useState('')
-  const [b, setB] = useState('')
+// initialA, initialB — ники из адреса (#compare/<a>/<b>). Есть оба — сравниваем сразу.
+export default function Compare({ initialA = '', initialB = '' }) {
+  const [a, setA] = useState(initialA)
+  const [b, setB] = useState(initialB)
   const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const ready = Boolean(initialA && initialB)
+  const [loading, setLoading] = useState(ready)
   const [error, setError] = useState('')
   const [period, setPeriod] = useState('recent')
+  // Какую пару сравнивать. Новый объект — новый запрос (даже для тех же ников).
+  const [pair, setPair] = useState(() => (ready ? { a: initialA, b: initialB } : null))
 
-  async function onSubmit(e) {
+  useEffect(() => {
+    if (!pair) return
+    let ignore = false
+    const q = `a=${encodeURIComponent(pair.a)}&b=${encodeURIComponent(pair.b)}`
+    getJSON(`/api/compare?${q}`)
+      .then(d => { if (!ignore) setData(d) })
+      .catch(err => {
+        if (ignore) return
+        setError(err.message.includes('not found') ? 'Один из игроков не найден. Проверь ники.' : err.message)
+        setData(null)
+      })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
+  }, [pair])
+
+  function onSubmit(e) {
     e.preventDefault()
-    if (!a.trim() || !b.trim()) return
+    const na = a.trim()
+    const nb = b.trim()
+    if (!na || !nb) return
+    // Другие ники — меняем адрес (ссылкой на сравнение можно поделиться). Те же — просто обновляем.
+    if (na !== initialA || nb !== initialB) {
+      go(compareHref(na, nb))
+      return
+    }
     setLoading(true)
     setError('')
-    try {
-      const q = `a=${encodeURIComponent(a.trim())}&b=${encodeURIComponent(b.trim())}`
-      setData(await getJSON(`/api/compare?${q}`))
-    } catch (err) {
-      setError(err.message.includes('not found') ? 'Один из игроков не найден. Проверь ники.' : err.message)
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
+    setPair({ a: na, b: nb })
   }
 
   // recent_rows = null, если у кого-то из игроков форма не загрузилась — тогда только «всё время».

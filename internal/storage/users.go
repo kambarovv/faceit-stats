@@ -57,3 +57,15 @@ func (s *Storage) GetUserByEmail(ctx context.Context, email string) (User, error
 func (s *Storage) GetUserByID(ctx context.Context, id int) (User, error) {
 	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE id = $1`, id))
 }
+
+// UpdateNickname меняет ник FACEIT пользователя ("" — без ника).
+func (s *Storage) UpdateNickname(ctx context.Context, userID int, nickname string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE users SET faceit_nickname = $2 WHERE id = $1`, userID, nickname)
+	return err
+}
+
+// DeleteUser удаляет аккаунт. Друзья и коды из писем удаляются вместе с ним (ON DELETE CASCADE).
+func (s *Storage) DeleteUser(ctx context.Context, userID int) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	return err
+}

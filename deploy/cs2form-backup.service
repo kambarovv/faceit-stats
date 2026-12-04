@@ -1,0 +1,6 @@
+[Unit]
+Description=cs2form: backup of faceit_stats database
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cs2form-backup

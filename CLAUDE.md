@@ -26,6 +26,11 @@
 - Не используй неофициальные/внутренние эндпоинты FACEIT. Только официальный Data API v4: `https://open.faceit.com/data/v4`.
 - Данные одного пользователя (друзья, профиль) определяются по `user_id` **из JWT-токена**, а не из запроса.
 
+## Сервер
+
+- Hetzner, `root@5.222.26.121`, ключ `~/.ssh/cs2form`. Выкладка: `./deploy/deploy.sh`. Секреты — `/etc/cs2form/env` (только root).
+- Резервные копии: таймер `cs2form-backup.timer`, каждую ночь в 04:00 UTC → `/var/backups/cs2form`, хранятся 14 дней. Восстановление — в начале `deploy/backup.sh`.
+
 ## Запуск
 
 ```bash
@@ -66,6 +71,7 @@ internal/handlers/
                              (тесты — handlers_test.go с поддельными FACEIT и базой)
   auth.go                    Auth{store, secret}: Register, Login, makeToken (JWT HS256, 24 часа)
   authmw.go                  RequireAuth, parseToken, userIDFrom(ctx), Me
+  account.go                 UpdateNickname, ChangePassword, DeleteAccount (настройки)
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
 internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
@@ -89,10 +95,13 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/match/{id}` | все |
 | GET | `/api/search?q=` (3–32 символа) | все |
 | GET | `/api/compare?a=&b=` | все |
-| POST | `/api/track/{nick}` | все |
+| GET | `/api/health` (база отвечает? для UptimeRobot) | все |
+| POST | `/api/track/{nick}` (потолок `maxTracked` = 1000 игроков) | с токеном |
 | POST | `/api/register`, `/api/login` | все |
 | POST | `/api/verify-email`, `/api/resend-verification`, `/api/forgot-password`, `/api/reset-password` | все |
-| GET | `/api/me` | с токеном |
+| GET / DELETE | `/api/me` (DELETE — удалить аккаунт, нужен пароль) | с токеном |
+| PUT | `/api/me/nickname` (ник проверяется у FACEIT) | с токеном |
+| POST | `/api/me/password` (старые входы гаснут, отдаёт новый токен) | с токеном |
 | POST / DELETE | `/api/friends/{nick}` | с токеном |
 | GET | `/api/friends/leaderboard` | с токеном |
 
@@ -148,6 +157,9 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`, `Info` (справка для новичков; пороги ролей там дублируют `roles.go` — меняй вместе).
 - `components/NickField.jsx` + `useSuggestions.js` — поле ника с подсказками (debounce 350 мс, от 3 символов). `Avatar` в `ui.jsx` — без картинки показывает значок-инкогнито. `MatchDetails.jsx` — раскрытый матч.
 - `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
-- Навигация вкладками в `App.jsx`: вкладка хранится в адресе (`#compare`, `#friends`, профиль — без `#`), вкладки — ссылки `<a href>`, переключение через `hashchange`. Поля ников при открытии пустые, без автозаполнения.
+- Адреса — в `src/route.js` (`parseRoute`, `playerHref`, `compareHref`, `go`): `#player/<ник>`, `#compare/<a>/<b>` (сравнение запускается сразу), `#friends`, `#info`, `#settings`, `#privacy`. Вкладки — ссылки `<a href>`, переключение через `hashchange`. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу. Без ника в адресе поля пустые.
+- Профиль: кнопки «Сравнить» (вошёл — себя с игроком), «Ссылка», «Картинка» (`src/shareCard.js`, canvas 1200×630, без аватарки — иначе canvas не сохранить). «Следить за ELO» — только после входа.
+- `Settings.jsx` — ник, пароль, удаление аккаунта; `Privacy.jsx` — что храним (меняешь данные в базе — обнови текст). Совет по вето — `vetoAdvice` в `maps.js`.
+- Название сайта — **CS2 Form** (cs2form.com). Ключ токена в localStorage остался `faceit-stats-token` — не менять, иначе всех разлогинит.
 
 **Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`, поражение — красный `#FF6B7A`, всегда вместе с текстом). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на русском. Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.

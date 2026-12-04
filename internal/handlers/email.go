@@ -81,11 +81,11 @@ func hashToken(token string) string {
 // медленный почтовый сервер не должен задерживать ответ. Ошибки отправки — только в лог,
 // человек может нажать «Отправить ещё раз».
 func (a *Auth) sendCode(ctx context.Context, user storage.User, purpose string) error {
-	ttl, path, subject, text := verifyTTL, "/#verify/", "Подтверди почту — FACEIT Stats",
-		"Привет!\n\nЧтобы закончить регистрацию на FACEIT Stats, открой ссылку:\n\n%s\n\nСсылка действует 24 часа. Если ты не регистрировался — просто удали это письмо."
+	ttl, path, subject, text := verifyTTL, "/#verify/", "Подтверди почту — CS2 Form",
+		"Привет!\n\nЧтобы закончить регистрацию на CS2 Form, открой ссылку:\n\n%s\n\nСсылка действует 24 часа. Если ты не регистрировался — просто удали это письмо."
 	if purpose == storage.PurposeReset {
-		ttl, path, subject, text = resetTTL, "/#reset/", "Сброс пароля — FACEIT Stats",
-			"Привет!\n\nКто-то (надеемся, ты) попросил сбросить пароль на FACEIT Stats. Чтобы задать новый, открой ссылку:\n\n%s\n\nСсылка действует 1 час и сработает один раз. Если это был не ты — ничего не делай, пароль останется прежним."
+		ttl, path, subject, text = resetTTL, "/#reset/", "Сброс пароля — CS2 Form",
+			"Привет!\n\nКто-то (надеемся, ты) попросил сбросить пароль на CS2 Form. Чтобы задать новый, открой ссылку:\n\n%s\n\nСсылка действует 1 час и сработает один раз. Если это был не ты — ничего не делай, пароль останется прежним."
 	}
 
 	token, hash := newEmailToken()
@@ -248,8 +248,8 @@ func (a *Auth) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	// Уведомление: если пароль менял не владелец, он хотя бы узнает об этом.
 	if user, err := a.store.GetUserByID(r.Context(), userID); err == nil {
-		a.sendInBackground(user.Email, "Пароль изменён — FACEIT Stats",
-			"Привет!\n\nПароль от твоего аккаунта на FACEIT Stats только что изменён. Все старые входы на других устройствах завершены.\n\nЕсли это был не ты — сразу восстанови пароль через «Забыли пароль?» на странице входа.")
+		a.sendInBackground(user.Email, "Пароль изменён — CS2 Form",
+			"Привет!\n\nПароль от твоего аккаунта на CS2 Form только что изменён. Все старые входы на других устройствах завершены.\n\nЕсли это был не ты — сразу восстанови пароль через «Забыли пароль?» на странице входа.")
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "password changed"})
 }

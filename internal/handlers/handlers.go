@@ -38,6 +38,8 @@ type Store interface {
 	RemoveFriend(ctx context.Context, userID int, nickname string) (bool, error)
 	GetUserByID(ctx context.Context, id int) (storage.User, error)
 	IsTracked(ctx context.Context, playerID string) (bool, error)
+	CountTracked(ctx context.Context) (int, error)
+	Ping(ctx context.Context) error
 	EloBaselines(ctx context.Context, playerIDs []string, since time.Time) (map[string]storage.EloBaseline, error)
 }
 
@@ -285,12 +287,45 @@ func writeError(w http.ResponseWriter, err error) {
 	writeJSON(w, status, map[string]string{"error": err.Error()})
 }
 
-// POST /api/track/{nick}
+// GET /api/health — жив ли сайт (для UptimeRobot). Проверяем и базу: без неё сайт не работает.
+// FACEIT не проверяем: если упал он, мы тут ни при чём, и будить тебя ночью незачем.
+func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := h.store.Ping(ctx); err != nil {
+		log.Println("health:", err)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "db down"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// maxTracked — сколько всего игроков может отслеживать трекер. Каждый — запрос к FACEIT раз в час,
+// поэтому без потолка кто-то мог бы добавить тысячи игроков и упереться в лимит FACEIT API.
+const maxTracked = 1000
+
+// POST /api/track/{nick} — только для вошедших (RequireAuth в main.go).
 func (h *Handler) Track(w http.ResponseWriter, r *http.Request) {
 	p, err := h.client.GetPlayer(r.Context(), r.PathValue("nick"))
 	if err != nil {
 		writeError(w, err)
 		return
+	}
+	already, err := h.store.IsTracked(r.Context(), p.ID)
+	if err != nil {
+		serverError(w, "track", err)
+		return
+	}
+	if !already {
+		n, err := h.store.CountTracked(r.Context())
+		if err != nil {
+			serverError(w, "track", err)
+			return
+		}
+		if n >= maxTracked {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "tracking limit reached"})
+			return
+		}
 	}
 	if err := h.store.AddTracked(r.Context(), p.ID, p.Nickname); err != nil {
 		log.Println("track:", err)

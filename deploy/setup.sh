@@ -65,8 +65,12 @@ fi
 echo "== 7. Сервис и Caddy"
 install -m 644 /tmp/cs2form-deploy/cs2form.service /etc/systemd/system/cs2form.service
 install -m 644 /tmp/cs2form-deploy/Caddyfile /etc/caddy/Caddyfile
+install -m 755 /tmp/cs2form-deploy/backup.sh /usr/local/bin/cs2form-backup
+install -m 644 /tmp/cs2form-deploy/cs2form-backup.service /etc/systemd/system/cs2form-backup.service
+install -m 644 /tmp/cs2form-deploy/cs2form-backup.timer /etc/systemd/system/cs2form-backup.timer
 systemctl daemon-reload
 systemctl enable cs2form
+systemctl enable --now cs2form-backup.timer
 systemctl reload caddy || systemctl restart caddy
 
 echo "Готово."

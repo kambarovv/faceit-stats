@@ -29,6 +29,11 @@ func (s *Storage) Close() {
 	s.pool.Close()
 }
 
+// Ping проверяет, что база отвечает (для /api/health).
+func (s *Storage) Ping(ctx context.Context) error {
+	return s.pool.Ping(ctx)
+}
+
 type EloPoint struct {
 	Elo        int       `json:"elo"`
 	Level      int       `json:"level"`

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MIN_MATCHES, recentLabel } from '../maps'
+import { MIN_MATCHES, recentLabel, vetoAdvice } from '../maps'
 import { Card, Segmented } from './ui'
 
 // Лучшая и худшая карта по винрейту (только если подходящих карт хотя бы две).
@@ -32,6 +32,8 @@ export default function MapStats({ maps: allMaps, recentMaps }) {
   const maps = showRecent ? recentMaps : allMaps
   const min = showRecent ? MIN_MATCHES.recent : MIN_MATCHES.all
   const { best, worst } = bestWorst(maps, min)
+  const veto = vetoAdvice(allMaps, recentMaps)
+  const pct = m => `${m.map} (${Math.round(m.win_rate)}%)`
 
   const periods = [
     { value: 'recent', label: hasRecent ? recentLabel(recentMaps) : '' },
@@ -47,6 +49,17 @@ export default function MapStats({ maps: allMaps, recentMaps }) {
           Лучшая и худшая — по винрейту, среди карт от {min} матчей
         </p>
       </div>
+      {veto && (
+        <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-2xl bg-white/[0.03] px-5 py-4 text-sm">
+          {veto.pick.length > 0 && (
+            <span><span className="font-semibold text-accent">Выбирать:</span> {veto.pick.map(pct).join(', ')}</span>
+          )}
+          {veto.ban && (
+            <span><span className="font-semibold text-loss">Банить:</span> {pct(veto.ban)}</span>
+          )}
+          <span className="text-muted">средний винрейт — {Math.round(veto.avg)}%, всё время</span>
+        </div>
+      )}
       {hasRecent && (
         <Segmented label="Период статистики по картам" options={periods} value={period} onChange={setPeriod} />
       )}

@@ -68,12 +68,13 @@ func main() {
 	go tracker.New(client, store, interval).Run(ctx)
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", h.Health)
 	mux.HandleFunc("GET /api/player/{nick}", h.Player)
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
 	mux.HandleFunc("GET /api/compare", h.Compare)
 	mux.HandleFunc("GET /api/match/{id}", h.Match)
 	mux.HandleFunc("GET /api/search", h.Search)
-	mux.HandleFunc("POST /api/track/{nick}", h.Track)
+	mux.Handle("POST /api/track/{nick}", auth.RequireAuth(http.HandlerFunc(h.Track)))
 	mux.HandleFunc("POST /api/register", auth.Register)
 	mux.HandleFunc("POST /api/login", auth.Login)
 	mux.HandleFunc("POST /api/verify-email", auth.VerifyEmail)
@@ -81,6 +82,9 @@ func main() {
 	mux.HandleFunc("POST /api/forgot-password", auth.ForgotPassword)
 	mux.HandleFunc("POST /api/reset-password", auth.ResetPassword)
 	mux.Handle("GET /api/me", auth.RequireAuth(http.HandlerFunc(auth.Me)))
+	mux.Handle("PUT /api/me/nickname", auth.RequireAuth(http.HandlerFunc(auth.UpdateNickname)))
+	mux.Handle("POST /api/me/password", auth.RequireAuth(http.HandlerFunc(auth.ChangePassword)))
+	mux.Handle("DELETE /api/me", auth.RequireAuth(http.HandlerFunc(auth.DeleteAccount)))
 	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
 	mux.Handle("GET /api/friends/leaderboard", auth.RequireAuth(http.HandlerFunc(h.FriendsLeaderboard)))
@@ -124,7 +128,7 @@ func newMailer() mail.Sender {
 	return mail.SMTP{
 		Host: host, Port: port,
 		User: os.Getenv("SMTP_USER"), Password: os.Getenv("SMTP_PASS"),
-		From: from, FromName: "FACEIT Stats",
+		From: from, FromName: "CS2 Form",
 	}
 }
 

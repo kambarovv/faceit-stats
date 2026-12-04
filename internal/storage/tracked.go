@@ -42,3 +42,10 @@ func (s *Storage) ListTracked(ctx context.Context) ([]TrackedPlayer, error) {
 	}
 	return list, rows.Err()
 }
+
+// CountTracked — сколько игроков сейчас отслеживает трекер.
+func (s *Storage) CountTracked(ctx context.Context) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM tracked_players`).Scan(&n)
+	return n, err
+}
