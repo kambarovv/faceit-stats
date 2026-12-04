@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"faceit-stats/internal/mail"
 	"faceit-stats/internal/storage"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -17,12 +18,14 @@ import (
 
 type Auth struct {
 	store  *storage.Storage
-	faceit FaceitAPI // только для аватарки в /api/me
+	faceit FaceitAPI   // только для аватарки в /api/me
+	mailer mail.Sender // письма: подтверждение почты и сброс пароля
+	appURL string      // адрес сайта для ссылок в письмах, без "/" в конце
 	secret []byte
 }
 
-func NewAuth(store *storage.Storage, faceit FaceitAPI, secret []byte) *Auth {
-	return &Auth{store: store, faceit: faceit, secret: secret}
+func NewAuth(store *storage.Storage, faceit FaceitAPI, mailer mail.Sender, appURL string, secret []byte) *Auth {
+	return &Auth{store: store, faceit: faceit, mailer: mailer, appURL: strings.TrimRight(appURL, "/"), secret: secret}
 }
 
 type credentials struct {
@@ -49,12 +52,12 @@ func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !strings.Contains(c.Email, "@") {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid email"})
-		return
-	}
 	if len(c.Password) < 8 || len(c.Password) > 72 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password must be 8-72 characters"})
+		return
+	}
+	if err := checkEmail(r.Context(), c.Email); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
@@ -76,7 +79,11 @@ func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "email": c.Email})
+	// Письмо с подтверждением. Не получилось — аккаунт уже есть, человек нажмёт «Отправить ещё раз».
+	if err := a.sendCode(r.Context(), storage.User{ID: id, Email: c.Email}, storage.PurposeVerify); err != nil {
+		log.Println("register: send code:", err)
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "email": c.Email, "verify_sent": true})
 }
 
 // POST /api/login
@@ -101,6 +108,11 @@ func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(c.Password)); err != nil {
 		writeJSON(w, http.StatusUnauthorized, invalid)
+		return
+	}
+	// Проверяем после пароля: иначе по ответу можно было бы узнать, что такая почта зарегистрирована.
+	if !user.EmailVerified {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "email not verified"})
 		return
 	}
 

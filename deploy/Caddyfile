@@ -1,0 +1,30 @@
+# Caddy сам получает и продлевает HTTPS-сертификат (Let's Encrypt).
+cs2form.com {
+	encode zstd gzip
+
+	# API — в нашу Go-программу (она слушает только 127.0.0.1:8080).
+	# Caddy сам пишет настоящий IP посетителя в X-Forwarded-For.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Всё остальное — собранный сайт (web/dist).
+	handle {
+		root * /var/www/cs2form
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# www.cs2form.com → cs2form.com
+www.cs2form.com {
+	redir https://cs2form.com{uri} permanent
+}

@@ -1,0 +1,26 @@
+# Автозапуск Go-программы. Настройки и секреты — в /etc/cs2form/env (читать может только root).
+[Unit]
+Description=CS2 Form backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=cs2form
+Group=cs2form
+EnvironmentFile=/etc/cs2form/env
+ExecStart=/opt/cs2form/server
+Restart=on-failure
+RestartSec=3
+
+# Защита: программа не может стать root, менять систему и читать домашние папки.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

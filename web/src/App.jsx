@@ -6,6 +6,7 @@ import Compare from './pages/Compare'
 import Friends from './pages/Friends'
 import Login from './pages/Login'
 import Info from './pages/Info'
+import { ResetPassword, VerifyEmail } from './pages/EmailLink'
 
 const TABS = [
   ['profile', 'Профиль'],
@@ -15,19 +16,24 @@ const TABS = [
 ]
 
 // Вкладка хранится в адресе (#compare, #friends), чтобы после обновления страницы остаться на ней.
-function tabFromHash() {
-  const id = window.location.hash.slice(1)
-  return TABS.some(([t]) => t === id) ? id : 'profile'
+// Ссылки из писем: #verify/<код> и #reset/<код> — отдельные экраны с кодом.
+function routeFromHash() {
+  const hash = window.location.hash.slice(1)
+  for (const kind of ['verify', 'reset']) {
+    if (hash.startsWith(kind + '/')) return { tab: kind, code: hash.slice(kind.length + 1) }
+  }
+  return { tab: TABS.some(([t]) => t === hash) ? hash : 'profile' }
 }
 
 export default function App() {
   const { token, me, logout } = useAuth()
-  const [tab, setTab] = useState(tabFromHash)
+  const [route, setRoute] = useState(routeFromHash)
+  const tab = route.tab
 
   // Вкладки — обычные ссылки: клик меняет адрес, как и кнопки «назад/вперёд».
   // Следим за адресом и переключаем вкладку.
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash())
+    const onHash = () => setRoute(routeFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -78,6 +84,8 @@ export default function App() {
         {tab === 'compare' && <Compare />}
         {tab === 'friends' && (token ? <Friends /> : <Login />)}
         {tab === 'info' && <Info />}
+        {tab === 'verify' && <VerifyEmail token={route.code} />}
+        {tab === 'reset' && <ResetPassword token={route.code} />}
       </main>
     </div>
   )

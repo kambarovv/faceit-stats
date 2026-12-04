@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -14,10 +15,24 @@ var (
 )
 
 type User struct {
-	ID             int
-	Email          string
-	PasswordHash   string
-	FaceitNickname string
+	ID                int
+	Email             string
+	PasswordHash      string
+	FaceitNickname    string
+	EmailVerified     bool
+	PasswordChangedAt *time.Time // nil — пароль не меняли
+}
+
+// userColumns — одни и те же поля для всех запросов пользователя (порядок как в scanUser).
+const userColumns = `id, email, password_hash, faceit_nickname, email_verified_at IS NOT NULL, password_changed_at`
+
+func scanUser(row pgx.Row) (User, error) {
+	var u User
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FaceitNickname, &u.EmailVerified, &u.PasswordChangedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrUserNotFound
+	}
+	return u, err
 }
 
 func (s *Storage) CreateUser(ctx context.Context, email, passwordHash, nickname string) (int, error) {
@@ -36,27 +51,9 @@ func (s *Storage) CreateUser(ctx context.Context, email, passwordHash, nickname 
 }
 
 func (s *Storage) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	var u User
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, email, password_hash, faceit_nickname FROM users WHERE email = $1`,
-		email,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FaceitNickname)
-
-	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrUserNotFound
-	}
-	return u, err
+	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE email = $1`, email))
 }
 
 func (s *Storage) GetUserByID(ctx context.Context, id int) (User, error) {
-	var u User
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, email, password_hash, faceit_nickname FROM users WHERE id = $1`,
-		id,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FaceitNickname)
-
-	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrUserNotFound
-	}
-	return u, err
+	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE id = $1`, id))
 }

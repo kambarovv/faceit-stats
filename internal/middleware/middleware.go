@@ -4,6 +4,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -43,10 +44,7 @@ func NewRateLimiter(limit int) *RateLimiter {
 
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			ip = r.RemoteAddr
-		}
+		ip := ClientIP(r)
 
 		rl.mu.Lock()
 		rl.counts[ip]++
@@ -62,4 +60,27 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// ClientIP — IP посетителя. На сервере перед программой стоит Caddy (HTTPS), и все запросы
+// приходят к нам с 127.0.0.1. Тогда настоящий адрес — в заголовке X-Forwarded-For.
+// Берём ПОСЛЕДНЕЕ значение: его дописывает сам Caddy, а всё, что левее, мог прислать кто угодно.
+// Заголовку верим, только если запрос пришёл с этого же компьютера (от Caddy), иначе его можно подделать.
+func ClientIP(r *http.Request) string {
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		ip = r.RemoteAddr
+	}
+	if peer := net.ParseIP(ip); peer == nil || !peer.IsLoopback() {
+		return ip
+	}
+	xff := r.Header.Get("X-Forwarded-For")
+	if xff == "" {
+		return ip
+	}
+	last := strings.TrimSpace(xff[strings.LastIndex(xff, ",")+1:])
+	if net.ParseIP(last) == nil {
+		return ip
+	}
+	return last
 }

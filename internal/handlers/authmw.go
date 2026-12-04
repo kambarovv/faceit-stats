@@ -28,8 +28,23 @@ func (a *Auth) RequireAuth(next http.Handler) http.Handler {
 			return
 		}
 
-		userID, err := a.parseToken(tokenStr)
+		userID, issued, err := a.parseToken(tokenStr)
 		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired token"})
+			return
+		}
+		// Токен, выданный до смены пароля, больше не действует: так «старые входы» завершаются.
+		// Время в токене — с точностью до секунды, поэтому и время смены округляем вниз до секунды.
+		user, err := a.store.GetUserByID(r.Context(), userID)
+		if errors.Is(err, storage.ErrUserNotFound) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired token"})
+			return
+		}
+		if err != nil {
+			serverError(w, "auth", err)
+			return
+		}
+		if user.PasswordChangedAt != nil && issued.Before(user.PasswordChangedAt.Truncate(time.Second)) {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired token"})
 			return
 		}
@@ -39,16 +54,19 @@ func (a *Auth) RequireAuth(next http.Handler) http.Handler {
 	})
 }
 
-func (a *Auth) parseToken(tokenStr string) (int, error) {
+// parseToken проверяет токен и возвращает id пользователя и время выдачи токена.
+func (a *Auth) parseToken(tokenStr string) (int, time.Time, error) {
 	claims := &jwt.RegisteredClaims{}
 	token, err := jwt.ParseWithClaims(tokenStr, claims,
 		func(t *jwt.Token) (any, error) { return a.secret, nil },
 		jwt.WithValidMethods([]string{"HS256"}),
+		jwt.WithIssuedAt(),
 	)
-	if err != nil || !token.Valid {
-		return 0, fmt.Errorf("invalid token")
+	if err != nil || !token.Valid || claims.IssuedAt == nil {
+		return 0, time.Time{}, fmt.Errorf("invalid token")
 	}
-	return strconv.Atoi(claims.Subject)
+	id, err := strconv.Atoi(claims.Subject)
+	return id, claims.IssuedAt.Time, err
 }
 
 func userIDFrom(ctx context.Context) (int, bool) {

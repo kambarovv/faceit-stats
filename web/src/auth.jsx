@@ -22,18 +22,23 @@ export function AuthProvider({ children }) {
     request('/api/me', { token }).then(setMe).catch(err => { if (err.status === 401) logout() })
   }, [token, logout])
 
+  // Сохранить токен входа: после /api/login или после подтверждения почты (/api/verify-email).
+  const signIn = useCallback(newToken => {
+    localStorage.setItem(TOKEN_KEY, newToken)
+    setToken(newToken)
+  }, [])
+
   async function login(email, password) {
     const data = await request('/api/login', { method: 'POST', body: { email, password } })
-    localStorage.setItem(TOKEN_KEY, data.token)
-    setToken(data.token)
+    signIn(data.token)
   }
 
+  // После регистрации сразу не входим: сначала нужно подтвердить почту по ссылке из письма.
   async function register(email, password, faceitNickname) {
     await request('/api/register', {
       method: 'POST',
       body: { email, password, faceit_nickname: faceitNickname },
     })
-    await login(email, password)
   }
 
   // запрос от имени вошедшего пользователя
@@ -48,7 +53,7 @@ export function AuthProvider({ children }) {
   }, [token, logout])
 
   return (
-    <AuthContext.Provider value={{ token, me, login, register, logout, authed }}>
+    <AuthContext.Provider value={{ token, me, login, register, logout, authed, signIn }}>
       {children}
     </AuthContext.Provider>
   )

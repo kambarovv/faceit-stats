@@ -12,6 +12,7 @@ import (
 
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/handlers"
+	"faceit-stats/internal/mail"
 	"faceit-stats/internal/middleware"
 	"faceit-stats/internal/storage"
 	"faceit-stats/internal/tracker"
@@ -20,8 +21,10 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Fatal("cannot read .env file")
+	// Локально настройки лежат в .env. На сервере .env нет — переменные передаёт systemd
+	// (файл /etc/cs2form/env), поэтому отсутствие .env — не ошибка.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Fatal("cannot read .env file: ", err)
 	}
 	apiKey := os.Getenv("FACEIT_API_KEY")
 	if apiKey == "" {
@@ -52,7 +55,7 @@ func main() {
 	if len(secret) < 32 {
 		log.Fatal("JWT_SECRET must be at least 32 characters")
 	}
-	auth := handlers.NewAuth(store, client, []byte(secret))
+	auth := handlers.NewAuth(store, client, newMailer(), appURL(), []byte(secret))
 
 	interval := time.Hour
 	if v := os.Getenv("TRACK_INTERVAL"); v != "" {
@@ -73,6 +76,10 @@ func main() {
 	mux.HandleFunc("POST /api/track/{nick}", h.Track)
 	mux.HandleFunc("POST /api/register", auth.Register)
 	mux.HandleFunc("POST /api/login", auth.Login)
+	mux.HandleFunc("POST /api/verify-email", auth.VerifyEmail)
+	mux.HandleFunc("POST /api/resend-verification", auth.ResendVerification)
+	mux.HandleFunc("POST /api/forgot-password", auth.ForgotPassword)
+	mux.HandleFunc("POST /api/reset-password", auth.ResetPassword)
 	mux.Handle("GET /api/me", auth.RequireAuth(http.HandlerFunc(auth.Me)))
 	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
@@ -80,12 +87,12 @@ func main() {
 
 	rl := middleware.NewRateLimiter(30)
 	srv := &http.Server{
-		Addr:    ":8080",
+		Addr:    listenAddr(),
 		Handler: middleware.Logger(rl.Middleware(mux)),
 	}
 
 	go func() {
-		log.Println("Server running: http://localhost:8080")
+		log.Println("Server running on", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}
@@ -97,4 +104,42 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	srv.Shutdown(shutdownCtx)
+}
+
+// newMailer: если SMTP_HOST задан — настоящие письма (Brevo), иначе письма пишутся в лог (разработка).
+func newMailer() mail.Sender {
+	host := os.Getenv("SMTP_HOST")
+	if host == "" {
+		log.Println("SMTP_HOST не задан: письма не отправляются, ссылки из них пишутся в лог (только для разработки)")
+		return mail.Log{}
+	}
+	port := os.Getenv("SMTP_PORT")
+	if port == "" {
+		port = "587"
+	}
+	from := os.Getenv("MAIL_FROM")
+	if from == "" {
+		log.Fatal("MAIL_FROM is required when SMTP_HOST is set")
+	}
+	return mail.SMTP{
+		Host: host, Port: port,
+		User: os.Getenv("SMTP_USER"), Password: os.Getenv("SMTP_PASS"),
+		From: from, FromName: "FACEIT Stats",
+	}
+}
+
+// appURL — адрес сайта для ссылок в письмах. На сервере это будет https://твой-домен.
+func appURL() string {
+	if v := os.Getenv("APP_URL"); v != "" {
+		return v
+	}
+	return "http://localhost:5173"
+}
+
+// listenAddr — где слушает сервер. На сервере ADDR=127.0.0.1:8080: снаружи доступ только через Caddy.
+func listenAddr() string {
+	if v := os.Getenv("ADDR"); v != "" {
+		return v
+	}
+	return ":8080"
 }

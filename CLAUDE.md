@@ -42,6 +42,7 @@ go test ./...
 ```
 
 Переменные в `.env` (корень): `FACEIT_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `TRACK_INTERVAL` (необязательно, по умолчанию `1h`).
+Почта: `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `APP_URL` (адрес сайта для ссылок в письмах, по умолчанию `http://localhost:5173`). **Без `SMTP_HOST` письма не отправляются, а пишутся в лог сервера** — только для разработки, на сервере `SMTP_HOST` обязателен.
 
 ## Структура бэкенда
 
@@ -71,8 +72,10 @@ internal/storage/
   migrate.go                 встроенные миграции через //go:embed, журнал schema_migrations
   migrations/001..005_*.sql  elo_history, индекс, tracked_players, users, friends
   tracked.go (AddTracked, IsTracked), users.go, friends.go
+  email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
   storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
   elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
+internal/mail/                Sender: SMTP (Brevo, STARTTLS) и Log (письмо в лог, для разработки)
 internal/middleware/         Logger, RateLimiter (30 запросов/мин на IP, с Mutex)
 internal/tracker/            фоновая горутина: раз в TRACK_INTERVAL записывает ELO отслеживаемых игроков
 ```
@@ -88,6 +91,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/compare?a=&b=` | все |
 | POST | `/api/track/{nick}` | все |
 | POST | `/api/register`, `/api/login` | все |
+| POST | `/api/verify-email`, `/api/resend-verification`, `/api/forgot-password`, `/api/reset-password` | все |
 | GET | `/api/me` | с токеном |
 | POST / DELETE | `/api/friends/{nick}` | с токеном |
 | GET | `/api/friends/leaderboard` | с токеном |
@@ -115,6 +119,13 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `recent` в ответе = `null`, если матчи не загрузились или их 0. `/api/player/{nick}` также отдаёт `matches`, `maps` (всё время) и `recent_maps` (последние 10; `null`, если матчи не загрузились) — через `loadProfile`.
 - `/api/compare` отдаёт `maps: {a: {all, recent}, b: {all, recent}}`. Победителя на карте выбираем, только если у обоих от 3 матчей (последние 10) или от 10 (всё время) — `MIN_MATCHES` в `web/src/maps.js`.
 - В рейтинге друзей `elo_week` — рост ELO за 7 дней по нашей `elo_history`; `elo_week_from` — дата начала, если истории меньше недели (иначе `null`). Записи с ELO 0 не учитываются.
+
+## Почта и вход
+
+- Регистрация: проверка адреса (`net/mail` + MX-запись домена, `checkEmail`), письмо со ссылкой `#verify/<код>` на 24 часа. **Без подтверждения войти нельзя** (`403 email not verified`, проверяется после пароля).
+- «Забыли пароль?»: ответ всегда одинаковый (не раскрываем, есть ли аккаунт), ссылка `#reset/<код>` на 1 час, одноразовая. После смены пароля токены входа, выданные раньше, отклоняются (`password_changed_at` в `RequireAuth`), уходит письмо «Пароль изменён».
+- Письма одного типа — не чаще раза в минуту на пользователя. Письма уходят в фоне (горутина со своим контекстом).
+- Фронтенд убирает код из адресной строки (`history.replaceState`); `VerifyEmail` защищён `useRef` от двойного запуска эффекта в StrictMode.
 
 ## Особенности данных FACEIT — важно
 
