@@ -1,13 +1,17 @@
 import { MATCH_WORDS, plural } from './format'
+import { enPlural } from './lang'
 
 // Карту с малым числом матчей не называем лучшей/худшей: 1 матч и 100% побед — это случайность.
 // За последние 10 матчей карт мало, поэтому порог ниже.
 export const MIN_MATCHES = { all: 10, recent: 3 }
 
 // Подпись «Последние 10 матчей» — по реальному числу матчей (у новичка их может быть меньше).
-export function recentLabel(recentMaps) {
+// lang — язык подписи: здесь не компонент, хук useT вызвать нельзя, поэтому язык передаёт вызывающий.
+export function recentLabel(recentMaps, lang = 'ru') {
   const n = recentMaps.reduce((sum, m) => sum + m.matches, 0)
-  return `Последние ${n} ${plural(n, MATCH_WORDS)}`
+  return lang === 'en'
+    ? `Last ${n} ${enPlural(n, 'match', 'matches')}`
+    : `Последние ${n} ${plural(n, MATCH_WORDS)}`
 }
 
 // Совет по вето: что выбирать и что банить. Сравниваем винрейт карты со средним винрейтом игрока.

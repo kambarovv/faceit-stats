@@ -4,14 +4,10 @@
 //   #compare           — сравнение, поля пустые
 //   #compare/<a>/<b>   — сравнение двух игроков, запускается сразу
 //   #friends, #info, #settings
-//   #verify/<код>, #reset/<код> — ссылки из писем
+//   #verify/<код>, #reset/<код>, #unsubscribe/<код> — ссылки из писем
 
-export const TABS = [
-  ['profile', 'Профиль'],
-  ['compare', 'Сравнение'],
-  ['friends', 'Друзья'],
-  ['info', 'Справка'],
-]
+// Вкладки меню. Подписи на двух языках — в App.jsx.
+export const TABS = ['profile', 'compare', 'friends', 'info']
 const OTHER = ['settings', 'privacy']
 
 function decode(part) {
@@ -24,10 +20,10 @@ function decode(part) {
 
 export function parseRoute(hash = window.location.hash) {
   const [tab, ...rest] = hash.replace(/^#/, '').split('/')
-  if (tab === 'verify' || tab === 'reset') return { tab, code: rest.join('/') }
+  if (tab === 'verify' || tab === 'reset' || tab === 'unsubscribe') return { tab, code: rest.join('/') }
   if (tab === 'player') return { tab: 'profile', nick: decode(rest[0] ?? '') }
   if (tab === 'compare') return { tab, a: decode(rest[0] ?? ''), b: decode(rest[1] ?? '') }
-  if (TABS.some(([t]) => t === tab) || OTHER.includes(tab)) return { tab }
+  if (TABS.includes(tab) || OTHER.includes(tab)) return { tab }
   return { tab: 'profile' }
 }
 

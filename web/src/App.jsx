@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from './useAuth'
+import { LANGS, useLang, useT } from './lang'
 import { Avatar } from './components/ui'
 import Profile from './pages/Profile'
 import Compare from './pages/Compare'
@@ -8,11 +9,68 @@ import Login from './pages/Login'
 import Info from './pages/Info'
 import Settings from './pages/Settings'
 import Privacy from './pages/Privacy'
+import Unsubscribe from './pages/Unsubscribe'
 import { ResetPassword, VerifyEmail } from './pages/EmailLink'
 import { TABS, parseRoute } from './route'
 
+const T = {
+  ru: {
+    tabs: { profile: 'Профиль', compare: 'Сравнение', friends: 'Друзья', info: 'Справка' },
+    menu: 'Главное меню',
+    settings: 'Настройки аккаунта',
+    settingsShort: 'Настройки',
+    logout: 'Выйти',
+    login: 'Войти',
+    language: 'Язык сайта',
+    footer: 'CS2 Form — неофициальный сайт, не связан с FACEIT. Данные — FACEIT Data API.',
+    privacy: 'Конфиденциальность',
+  },
+  en: {
+    tabs: { profile: 'Profile', compare: 'Compare', friends: 'Friends', info: 'Guide' },
+    menu: 'Main menu',
+    settings: 'Account settings',
+    settingsShort: 'Settings',
+    logout: 'Sign out',
+    login: 'Sign in',
+    language: 'Site language',
+    footer: 'CS2 Form is an unofficial site, not affiliated with FACEIT. Data: FACEIT Data API.',
+    privacy: 'Privacy',
+  },
+}
+
+// Переключатель RU / EN. Вошёл — сохраняем язык и на сервере: на нём будут приходить письма.
+function LangSwitch() {
+  const { lang, setLang } = useLang()
+  const { token, authed } = useAuth()
+  const t = useT(T)
+
+  function choose(next) {
+    if (next === lang) return
+    setLang(next)
+    if (token) {
+      authed('/api/me/lang', { method: 'PUT', body: { lang: next } }).catch(() => {
+        // не сохранилось на сервере — сайт всё равно переключён, письма придут на прежнем языке
+      })
+    }
+  }
+
+  return (
+    <div role="group" aria-label={t.language} className="flex rounded-xl border border-white/10 p-0.5">
+      {LANGS.map(l => (
+        <button key={l} type="button" onClick={() => choose(l)} aria-pressed={lang === l}
+          className={`h-10 min-w-10 rounded-[10px] px-2 text-xs font-bold uppercase ${
+            lang === l ? 'bg-white/10 text-white' : 'text-muted hover:text-white'
+          }`}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function App() {
   const { token, me, logout } = useAuth()
+  const t = useT(T)
   const [route, setRoute] = useState(() => parseRoute())
   const tab = route.tab
 
@@ -34,35 +92,36 @@ export default function App() {
           <span className="h-7 w-7 rounded-lg bg-accent shadow-[0_0_24px_rgba(61,245,208,0.35)]" />
           <span className="font-display text-[17px] font-extrabold">CS2 Form</span>
         </div>
-        <nav aria-label="Главное меню"
+        <nav aria-label={t.menu}
           className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto md:order-2 md:mx-0 md:w-auto">
-          {TABS.map(([id, label]) => (
+          {TABS.map(id => (
             <a key={id} href={`#${id === 'profile' ? '' : id}`} aria-current={tab === id ? 'page' : undefined}
               className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3.5 text-sm font-medium ${
                 tab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
               }`}>
-              {label}
+              {t.tabs[id]}
             </a>
           ))}
         </nav>
 
-        <div className="order-2 ml-auto md:order-3">
+        <div className="order-2 ml-auto flex items-center gap-3 md:order-3">
+          <LangSwitch />
           {token ? (
-            <div className="flex items-center gap-3">
-              <a href="#settings" aria-label="Настройки аккаунта" title="Настройки"
+            <>
+              <a href="#settings" aria-label={t.settings} title={t.settingsShort}
                 className="flex h-11 items-center gap-3 rounded-xl pr-1 hover:text-accent">
                 <Avatar src={me?.avatar} size={36} />
                 <span className="hidden max-w-40 truncate text-sm font-semibold sm:inline">{name}</span>
               </a>
               <button type="button" onClick={logout}
                 className="h-11 rounded-xl border border-white/10 px-4 text-sm text-soft hover:text-white">
-                Выйти
+                {t.logout}
               </button>
-            </div>
+            </>
           ) : (
             <a href="#friends"
               className="flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E]">
-              Войти
+              {t.login}
             </a>
           )}
         </div>
@@ -79,11 +138,12 @@ export default function App() {
         {tab === 'privacy' && <Privacy />}
         {tab === 'verify' && <VerifyEmail token={route.code} />}
         {tab === 'reset' && <ResetPassword token={route.code} />}
+        {tab === 'unsubscribe' && <Unsubscribe token={route.code} />}
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/5 px-4 py-8 text-sm text-muted sm:px-8">
-        <span>CS2 Form — неофициальный сайт, не связан с FACEIT. Данные — FACEIT Data API.</span>
-        <a href="#privacy" className="inline-flex h-11 items-center hover:text-white">Конфиденциальность</a>
+        <span>{t.footer}</span>
+        <a href="#privacy" className="inline-flex h-11 items-center hover:text-white">{t.privacy}</a>
       </footer>
     </div>
   )

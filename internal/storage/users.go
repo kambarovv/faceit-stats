@@ -21,14 +21,16 @@ type User struct {
 	FaceitNickname    string
 	EmailVerified     bool
 	PasswordChangedAt *time.Time // nil — пароль не меняли
+	WeeklyDigest      bool       // получать еженедельное письмо
+	Lang              string     // язык писем: "ru" или "en"
 }
 
 // userColumns — одни и те же поля для всех запросов пользователя (порядок как в scanUser).
-const userColumns = `id, email, password_hash, faceit_nickname, email_verified_at IS NOT NULL, password_changed_at`
+const userColumns = `id, email, password_hash, faceit_nickname, email_verified_at IS NOT NULL, password_changed_at, weekly_digest, lang`
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FaceitNickname, &u.EmailVerified, &u.PasswordChangedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FaceitNickname, &u.EmailVerified, &u.PasswordChangedAt, &u.WeeklyDigest, &u.Lang)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrUserNotFound
 	}
@@ -67,5 +69,11 @@ func (s *Storage) UpdateNickname(ctx context.Context, userID int, nickname strin
 // DeleteUser удаляет аккаунт. Друзья и коды из писем удаляются вместе с ним (ON DELETE CASCADE).
 func (s *Storage) DeleteUser(ctx context.Context, userID int) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	return err
+}
+
+// SetLang меняет язык писем ("ru" или "en" — остальное база не примет).
+func (s *Storage) SetLang(ctx context.Context, userID int, lang string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE users SET lang = $2 WHERE id = $1`, userID, lang)
 	return err
 }

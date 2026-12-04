@@ -97,6 +97,8 @@ func (a *Auth) Me(w http.ResponseWriter, r *http.Request) {
 		"id":              user.ID,
 		"email":           user.Email,
 		"faceit_nickname": user.FaceitNickname,
+		"weekly_digest":   user.WeeklyDigest,
+		"lang":            user.Lang,
 		"avatar":          a.avatar(r.Context(), user.FaceitNickname),
 	})
 }

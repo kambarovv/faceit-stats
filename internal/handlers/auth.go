@@ -32,6 +32,7 @@ type credentials struct {
 	Email          string `json:"email"`
 	Password       string `json:"password"`
 	FaceitNickname string `json:"faceit_nickname"`
+	Lang           string `json:"lang"` // язык писем; только при регистрации
 }
 
 func readCredentials(w http.ResponseWriter, r *http.Request) (credentials, bool) {
@@ -79,8 +80,15 @@ func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	lang := normLang(c.Lang)
+	if lang != "ru" { // "ru" в базе по умолчанию
+		if err := a.store.SetLang(r.Context(), id, lang); err != nil {
+			log.Println("register: lang:", err) // не страшно: письма будут на русском
+		}
+	}
+
 	// Письмо с подтверждением. Не получилось — аккаунт уже есть, человек нажмёт «Отправить ещё раз».
-	if err := a.sendCode(r.Context(), storage.User{ID: id, Email: c.Email}, storage.PurposeVerify); err != nil {
+	if err := a.sendCode(r.Context(), storage.User{ID: id, Email: c.Email, Lang: lang}, storage.PurposeVerify); err != nil {
 		log.Println("register: send code:", err)
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "email": c.Email, "verify_sent": true})

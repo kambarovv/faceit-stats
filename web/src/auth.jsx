@@ -40,10 +40,11 @@ export function AuthProvider({ children }) {
   }
 
   // После регистрации сразу не входим: сначала нужно подтвердить почту по ссылке из письма.
-  async function register(email, password, faceitNickname) {
+  // lang — язык писем ('ru' или 'en'), берём текущий язык сайта.
+  async function register(email, password, faceitNickname, lang) {
     await request('/api/register', {
       method: 'POST',
-      body: { email, password, faceit_nickname: faceitNickname },
+      body: { email, password, faceit_nickname: faceitNickname, lang },
     })
   }
 

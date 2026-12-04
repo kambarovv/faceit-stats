@@ -1,10 +1,39 @@
+import { enPlural, useT } from '../lang'
 import { mapName } from '../format'
+
+const T = {
+  ru: {
+    loading: 'Загружаю матч…',
+    loadError: err => `Не удалось загрузить матч: ${err}`,
+    noTable: 'FACEIT не отдал таблицу этого матча.',
+    rounds: n => `${n} раундов`,
+    win: 'Победа',
+    loss: 'Поражение',
+    player: 'Игрок',
+    kills: 'Убийства',
+    deaths: 'Смерти',
+    assists: 'Помощь в убийстве',
+  },
+  en: {
+    loading: 'Loading match…',
+    loadError: err => `Couldn't load the match: ${err}`,
+    noTable: "FACEIT didn't return the scoreboard for this match.",
+    rounds: n => `${n} ${enPlural(n, 'round', 'rounds')}`,
+    win: 'Win',
+    loss: 'Loss',
+    player: 'Player',
+    kills: 'Kills',
+    deaths: 'Deaths',
+    assists: 'Assists',
+  },
+}
 
 // Таблицы обеих команд одного матча. playerId — чью строку подсветить.
 export default function MatchDetails({ data, playerId }) {
-  if (data === 'loading') return <p className="px-2 py-4 text-sm text-muted">Загружаю матч…</p>
-  if (data?.error) return <p className="px-2 py-4 text-sm text-loss">Не удалось загрузить матч: {data.error}</p>
-  if (!data?.teams?.length) return <p className="px-2 py-4 text-sm text-muted">FACEIT не отдал таблицу этого матча.</p>
+  const t = useT(T)
+  if (data === 'loading') return <p className="px-2 py-4 text-sm text-muted">{t.loading}</p>
+  if (data?.error) return <p className="px-2 py-4 text-sm text-loss">{t.loadError(data.error)}</p>
+  if (!data?.teams?.length) return <p className="px-2 py-4 text-sm text-muted">{t.noTable}</p>
 
   // Команда игрока — первой.
   const teams = [...data.teams].sort((a, b) =>
@@ -12,22 +41,22 @@ export default function MatchDetails({ data, playerId }) {
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-white/[0.03] p-4">
-      <p className="text-sm text-muted">{mapName(data.map)} · {data.rounds} раундов</p>
+      <p className="text-sm text-muted">{mapName(data.map)} · {t.rounds(data.rounds)}</p>
       {teams.map(team => (
         <div key={team.name} className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <span className="font-semibold">{team.name.replace(/^team_/, '')}</span>
             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${team.win ? 'bg-accent/15 text-accent' : 'bg-loss/15 text-loss'}`}>
-              {team.win ? 'Победа' : 'Поражение'} · {team.score}
+              {team.win ? t.win : t.loss} · {team.score}
             </span>
           </div>
           <table className="w-full min-w-140 border-collapse text-sm">
             <thead>
               <tr className="text-left text-muted">
-                <th scope="col" className="px-2 py-2 font-medium">Игрок</th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title="Убийства" className="no-underline">K</abbr></th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title="Смерти" className="no-underline">D</abbr></th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title="Помощь в убийстве" className="no-underline">A</abbr></th>
+                <th scope="col" className="px-2 py-2 font-medium">{t.player}</th>
+                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.kills} className="no-underline">K</abbr></th>
+                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.deaths} className="no-underline">D</abbr></th>
+                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.assists} className="no-underline">A</abbr></th>
                 <th scope="col" className="px-2 py-2 font-medium">K/D</th>
                 <th scope="col" className="px-2 py-2 font-medium">ADR</th>
                 <th scope="col" className="px-2 py-2 font-medium">HS%</th>

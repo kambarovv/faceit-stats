@@ -1,4 +1,52 @@
 import { useState } from 'react'
+import { enPlural, useT } from '../lang'
+
+const T = {
+  ru: {
+    higher: 'Выше, чем за всё время',
+    lower: 'Ниже, чем за всё время',
+    better: 'Лучше, чем за всё время',
+    worse: 'Хуже, чем за всё время',
+    win: 'Победа',
+    loss: 'Поражение',
+    winLower: 'победа',
+    lossLower: 'поражение',
+    streakLabel: (n, text) => `Последние ${n}: ${text} (сначала самый новый)`,
+    streakTitle: 'Последние матчи, слева — самый новый',
+    levelMaxAria: level => `Уровень ${level}, максимальный`,
+    levelAria: (level, toNext) => `Уровень ${level}, до следующего ${toNext} ELO`,
+    level: 'Уровень',
+    max: 'Максимальный',
+    toNext: (next, toNext) => `до ${next}-го: ${toNext} ELO`,
+    buffer: n => `запас: ${n} ELO`,
+    nearDerank: ' — близко к понижению',
+    chartEmpty: 'История появится, когда трекер запишет несколько изменений ELO',
+    chartAria: (from, to) => `График ELO: от ${from} до ${to}`,
+    chartDiff: n => `ELO за ${n} записей`,
+  },
+  en: {
+    higher: 'Higher than all time',
+    lower: 'Lower than all time',
+    better: 'Better than all time',
+    worse: 'Worse than all time',
+    win: 'Win',
+    loss: 'Loss',
+    winLower: 'win',
+    lossLower: 'loss',
+    streakLabel: (n, text) => `Last ${n}: ${text} (newest first)`,
+    streakTitle: 'Recent matches, newest on the left',
+    levelMaxAria: level => `Level ${level}, max`,
+    levelAria: (level, toNext) => `Level ${level}, ${toNext} ELO to next`,
+    level: 'Level',
+    max: 'Max level',
+    toNext: (next, toNext) => `to level ${next}: ${toNext} ELO`,
+    buffer: n => `buffer: ${n} ELO`,
+    nearDerank: ' — close to derank',
+    chartEmpty: 'History will appear once the tracker records a few ELO changes',
+    chartAria: (from, to) => `ELO chart: from ${from} to ${to}`,
+    chartDiff: n => `ELO over ${n} ${enPlural(n, 'record', 'records')}`,
+  },
+}
 
 // Пороги уровней FACEIT для CS2: минимальный ELO каждого уровня
 const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
@@ -61,9 +109,10 @@ export function StatCard({ label, value, trend, neutral = false }) {
 }
 
 function TrendArrow({ up, neutral }) {
+  const t = useT(T)
   const label = neutral
-    ? (up ? 'Выше, чем за всё время' : 'Ниже, чем за всё время')
-    : (up ? 'Лучше, чем за всё время' : 'Хуже, чем за всё время')
+    ? (up ? t.higher : t.lower)
+    : (up ? t.better : t.worse)
   const color = neutral ? 'text-soft' : up ? 'text-accent' : 'text-muted'
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
@@ -95,10 +144,11 @@ export function Segmented({ label, options, value, onChange }) {
 }
 
 export function ResultBadge({ win }) {
+  const t = useT(T)
   return (
     <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
       win ? 'bg-accent/15 text-accent' : 'bg-loss/15 text-loss'}`}>
-      {win ? 'Победа' : 'Поражение'}
+      {win ? t.win : t.loss}
     </span>
   )
 }
@@ -106,11 +156,12 @@ export function ResultBadge({ win }) {
 // Серия последних матчей: W W W L L (слева — самый новый).
 // results — массив true/false, сначала самый новый матч.
 export function FormStreak({ results }) {
+  const t = useT(T)
   if (!results.length) return null
-  const text = results.map(win => (win ? 'победа' : 'поражение')).join(', ')
+  const text = results.map(win => (win ? t.winLower : t.lossLower)).join(', ')
   return (
-    <span role="img" aria-label={`Последние ${results.length}: ${text} (сначала самый новый)`}
-      title="Последние матчи, слева — самый новый" className="inline-flex gap-1">
+    <span role="img" aria-label={t.streakLabel(results.length, text)}
+      title={t.streakTitle} className="inline-flex gap-1">
       {results.map((win, i) => (
         <span key={i} aria-hidden="true"
           className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
@@ -123,6 +174,7 @@ export function FormStreak({ results }) {
 }
 
 export function LevelRing({ level, elo }) {
+  const t = useT(T)
   const r = 34
   const length = 2 * Math.PI * r
   const isMax = level >= 10
@@ -137,7 +189,7 @@ export function LevelRing({ level, elo }) {
     <div className="flex items-center gap-4">
       <div className="relative h-[84px] w-[84px]">
         <svg width="84" height="84" viewBox="0 0 84 84" role="img"
-          aria-label={isMax ? `Уровень ${level}, максимальный` : `Уровень ${level}, до следующего ${toNext} ELO`}>
+          aria-label={isMax ? t.levelMaxAria(level) : t.levelAria(level, toNext)}>
           <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
           <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-accent)" strokeWidth="6"
             strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - progress)}
@@ -148,13 +200,13 @@ export function LevelRing({ level, elo }) {
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Уровень</span>
+        <span className="text-sm text-muted">{t.level}</span>
         <span className="text-sm text-soft">
-          {isMax ? 'Максимальный' : `до ${level + 1}-го: ${toNext} ELO`}
+          {isMax ? t.max : t.toNext(level + 1, toNext)}
         </span>
         {buffer !== null && buffer > 0 && (
           <span className={`text-sm ${buffer <= 25 ? 'text-loss' : 'text-muted'}`}>
-            запас: {buffer} ELO{buffer <= 25 ? ' — близко к понижению' : ''}
+            {t.buffer(buffer)}{buffer <= 25 ? t.nearDerank : ''}
           </span>
         )}
       </div>
@@ -177,11 +229,12 @@ export function StyleBar({ label, value, percent }) {
 }
 
 // empty — текст, когда точек меньше двух (линию рисовать не из чего).
-export function EloChart({ points, empty = 'История появится, когда трекер запишет несколько изменений ELO' }) {
+export function EloChart({ points, empty }) {
+  const t = useT(T)
   if (points.length < 2) {
     return (
       <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-white/10 px-6 text-center text-sm text-muted">
-        {empty}
+        {empty ?? t.chartEmpty}
       </div>
     )
   }
@@ -202,7 +255,7 @@ export function EloChart({ points, empty = 'История появится, к�
   return (
     <>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="220" preserveAspectRatio="none" role="img"
-        aria-label={`График ELO: от ${values[0]} до ${values[values.length - 1]}`}>
+        aria-label={t.chartAria(values[0], values[values.length - 1])}>
         {[50, 100, 150].map(y => (
           <line key={y} x1="0" y1={y} x2={w} y2={y} stroke="rgba(255,255,255,0.06)" />
         ))}
@@ -212,7 +265,7 @@ export function EloChart({ points, empty = 'История появится, к�
         <circle cx={lastX} cy={lastY} r="5" fill="var(--color-ink)" stroke="var(--color-accent)" strokeWidth="3" />
       </svg>
       <span className="text-sm text-muted">
-        {diff >= 0 ? '+' : ''}{diff} ELO за {points.length} записей
+        {diff >= 0 ? '+' : ''}{diff} {t.chartDiff(points.length)}
       </span>
     </>
   )

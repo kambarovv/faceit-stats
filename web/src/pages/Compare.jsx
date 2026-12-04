@@ -3,25 +3,79 @@ import { getJSON } from '../api'
 import CompareMaps from '../components/CompareMaps'
 import NickField from '../components/NickField'
 import { Avatar, Card, Segmented } from '../components/ui'
+import { useT } from '../lang'
 import { ROLES } from '../roles'
 import { compareHref, go } from '../route'
 
-// Названия строк из API → как показать человеку
-const LABELS = {
-  'K/D': { label: 'K/D', fmt: v => v.toFixed(2) },
-  'ADR': { label: 'ADR', fmt: v => v.toFixed(1) },
-  'HS %': { label: 'Хедшоты', fmt: v => `${Math.round(v)}%` },
-  'Win rate %': { label: 'Винрейт', fmt: v => `${Math.round(v)}%` },
-  'Entry success %': { label: 'Первая дуэль', fmt: v => `${Math.round(v)}%` },
-  'Clutch 1v1 %': { label: 'Клатчи 1 на 1', fmt: v => `${Math.round(v)}%` },
+const T = {
+  ru: {
+    // Названия строк из API → как показать человеку
+    labels: {
+      'HS %': 'Хедшоты',
+      'Win rate %': 'Винрейт',
+      'Entry success %': 'Первая дуэль',
+      'Clutch 1v1 %': 'Клатчи 1 на 1',
+    },
+    periods: [
+      { value: 'recent', label: 'Последние матчи' },
+      { value: 'all', label: 'Всё время' },
+    ],
+    player: (level, elo, role) => `Уровень ${level} · ${elo} ELO · ${role}`,
+    title: 'Сравнение игроков',
+    subtitle: 'Кто сильнее и в чём — в последних матчах и за всё время',
+    first: 'Первый игрок',
+    second: 'Второй игрок',
+    nickPlaceholder: 'Ник на FACEIT',
+    loading: 'Загрузка…',
+    submit: 'Сравнить',
+    notFound: 'Один из игроков не найден. Проверь ники.',
+    periodLabel: 'Период сравнения',
+    recentNote: 'До 20 последних матчей у каждого. Первая дуэль и клатчи — только за всё время',
+    allNote: 'Всё время — включая матчи CS:GO',
+    tie: (a, b) => `Равенство по категориям: ${a} — ${b}`,
+    ahead: (nick, wins, total) => `${nick} впереди по категориям: ${wins} из ${total}`,
+  },
+  en: {
+    labels: {
+      'HS %': 'Headshots',
+      'Win rate %': 'Win rate',
+      'Entry success %': 'Opening duels',
+      'Clutch 1v1 %': '1v1 clutches',
+    },
+    periods: [
+      { value: 'recent', label: 'Recent matches' },
+      { value: 'all', label: 'All time' },
+    ],
+    player: (level, elo, role) => `Level ${level} · ${elo} ELO · ${role}`,
+    title: 'Compare players',
+    subtitle: 'Who\'s stronger and where — in recent matches and over all time',
+    first: 'First player',
+    second: 'Second player',
+    nickPlaceholder: 'FACEIT nickname',
+    loading: 'Loading…',
+    submit: 'Compare',
+    notFound: 'One of the players wasn\'t found. Check the nicknames.',
+    periodLabel: 'Comparison period',
+    recentNote: 'Up to the last 20 matches each. Opening duels and clutches — all time only',
+    allNote: 'All time — including CS:GO matches',
+    tie: (a, b) => `Tied on categories: ${a} — ${b}`,
+    ahead: (nick, wins, total) => `${nick} leads on categories: ${wins} of ${total}`,
+  },
 }
 
-const PERIODS = [
-  { value: 'recent', label: 'Последние матчи' },
-  { value: 'all', label: 'Всё время' },
-]
+// Как форматировать каждую строку из API. Название берём из T.labels (нет — как пришло).
+const FORMATS = {
+  'K/D': v => v.toFixed(2),
+  'ADR': v => v.toFixed(1),
+  'HS %': v => `${Math.round(v)}%`,
+  'Win rate %': v => `${Math.round(v)}%`,
+  'Entry success %': v => `${Math.round(v)}%`,
+  'Clutch 1v1 %': v => `${Math.round(v)}%`,
+}
 
 function PlayerCard({ player, color, align = 'left' }) {
+  const t = useT(T)
+  const roles = useT(ROLES)
   const right = align === 'right'
   return (
     <Card className={`flex flex-1 basis-72 items-center gap-4 p-6 ${right ? 'flex-row-reverse text-right' : ''}`}>
@@ -29,7 +83,7 @@ function PlayerCard({ player, color, align = 'left' }) {
       <div className="flex flex-col gap-1.5">
         <span className="font-display text-2xl font-extrabold">{player.nickname}</span>
         <span className="text-sm text-muted">
-          Уровень {player.level} · {player.elo} ELO · {ROLES[player.role] ?? player.role}
+          {t.player(player.level, player.elo, roles[player.role] ?? player.role)}
         </span>
       </div>
     </Card>
@@ -38,6 +92,7 @@ function PlayerCard({ player, color, align = 'left' }) {
 
 // initialA, initialB — ники из адреса (#compare/<a>/<b>). Есть оба — сравниваем сразу.
 export default function Compare({ initialA = '', initialB = '' }) {
+  const t = useT(T)
   const [a, setA] = useState(initialA)
   const [b, setB] = useState(initialB)
   const [data, setData] = useState(null)
@@ -56,7 +111,7 @@ export default function Compare({ initialA = '', initialB = '' }) {
       .then(d => { if (!ignore) setData(d) })
       .catch(err => {
         if (ignore) return
-        setError(err.message.includes('not found') ? 'Один из игроков не найден. Проверь ники.' : err.message)
+        setError(err.message.includes('not found') ? 'notFound' : err.message)
         setData(null)
       })
       .finally(() => { if (!ignore) setLoading(false) })
@@ -88,28 +143,28 @@ export default function Compare({ initialA = '', initialB = '' }) {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">Сравнение игроков</h1>
-        <p className="text-muted">Кто сильнее и в чём — в последних матчах и за всё время</p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
+        <p className="text-muted">{t.subtitle}</p>
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-1 basis-56 flex-col gap-2 text-sm text-muted">
-          Первый игрок
-          <NickField value={a} placeholder="Ник на FACEIT" onChange={setA}
+          {t.first}
+          <NickField value={a} placeholder={t.nickPlaceholder} onChange={setA}
             className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
         </label>
         <label className="flex flex-1 basis-56 flex-col gap-2 text-sm text-muted">
-          Второй игрок
-          <NickField value={b} placeholder="Ник на FACEIT" onChange={setB}
+          {t.second}
+          <NickField value={b} placeholder={t.nickPlaceholder} onChange={setB}
             className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-[#8A93A6]" />
         </label>
         <button type="submit" disabled={loading}
           className="h-12 rounded-xl bg-accent px-7 text-[15px] font-semibold text-[#06110E] disabled:opacity-60">
-          {loading ? 'Загрузка…' : 'Сравнить'}
+          {loading ? t.loading : t.submit}
         </button>
       </form>
 
-      {error && <Card className="px-6 py-5 text-soft">{error}</Card>}
+      {error && <Card className="px-6 py-5 text-soft">{error === 'notFound' ? t.notFound : error}</Card>}
 
       {data && (
         <>
@@ -124,18 +179,18 @@ export default function Compare({ initialA = '', initialB = '' }) {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {hasRecent && (
-              <Segmented label="Период сравнения" options={PERIODS} value={period} onChange={setPeriod} />
+              <Segmented label={t.periodLabel} options={t.periods} value={period} onChange={setPeriod} />
             )}
             <span className="text-sm text-muted">
               {showRecent
-                ? 'До 20 последних матчей у каждого. Первая дуэль и клатчи — только за всё время'
-                : 'Всё время — включая матчи CS:GO'}
+                ? t.recentNote
+                : t.allNote}
             </span>
           </div>
 
           <Card className="flex flex-col p-7">
             {rows.map(row => {
-              const meta = LABELS[row.name] ?? { label: row.name, fmt: v => v }
+              const meta = { label: t.labels[row.name] ?? row.name, fmt: FORMATS[row.name] ?? (v => v) }
               const top = Math.max(row.a, row.b) || 1
               const aWins = row.a > row.b
               const bWins = row.b > row.a
@@ -161,8 +216,8 @@ export default function Compare({ initialA = '', initialB = '' }) {
             })}
             <p className="pt-4 text-sm text-muted">
               {winsA === winsB
-                ? `Равенство по категориям: ${winsA} — ${winsB}`
-                : `${winsA > winsB ? data.a.nickname : data.b.nickname} впереди по категориям: ${Math.max(winsA, winsB)} из ${rows.length}`}
+                ? t.tie(winsA, winsB)
+                : t.ahead(winsA > winsB ? data.a.nickname : data.b.nickname, Math.max(winsA, winsB), rows.length)}
             </p>
           </Card>
 

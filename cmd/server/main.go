@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"faceit-stats/internal/digest"
 	"faceit-stats/internal/faceit"
 	"faceit-stats/internal/handlers"
 	"faceit-stats/internal/mail"
@@ -55,7 +56,8 @@ func main() {
 	if len(secret) < 32 {
 		log.Fatal("JWT_SECRET must be at least 32 characters")
 	}
-	auth := handlers.NewAuth(store, client, newMailer(), appURL(), []byte(secret))
+	mailer := newMailer()
+	auth := handlers.NewAuth(store, client, mailer, appURL(), []byte(secret))
 
 	interval := time.Hour
 	if v := os.Getenv("TRACK_INTERVAL"); v != "" {
@@ -66,6 +68,7 @@ func main() {
 		interval = d
 	}
 	go tracker.New(client, store, interval).Run(ctx)
+	go digest.New(store, client, mailer, appURL(), []byte(secret)).Run(ctx)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", h.Health)
@@ -85,6 +88,9 @@ func main() {
 	mux.Handle("PUT /api/me/nickname", auth.RequireAuth(http.HandlerFunc(auth.UpdateNickname)))
 	mux.Handle("POST /api/me/password", auth.RequireAuth(http.HandlerFunc(auth.ChangePassword)))
 	mux.Handle("DELETE /api/me", auth.RequireAuth(http.HandlerFunc(auth.DeleteAccount)))
+	mux.Handle("PUT /api/me/digest", auth.RequireAuth(http.HandlerFunc(auth.SetDigest)))
+	mux.Handle("PUT /api/me/lang", auth.RequireAuth(http.HandlerFunc(auth.SetLang)))
+	mux.HandleFunc("POST /api/unsubscribe", auth.Unsubscribe)
 	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
 	mux.Handle("GET /api/friends/leaderboard", auth.RequireAuth(http.HandlerFunc(h.FriendsLeaderboard)))

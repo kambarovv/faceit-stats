@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { useSuggestions } from '../useSuggestions'
+import { useT } from '../lang'
 import { Avatar } from './ui'
+
+const T = {
+  ru: { suggestions: 'Подсказки' },
+  en: { suggestions: 'Suggestions' },
+}
 
 // Поле ника с подсказками от FACEIT. onPick(nick) — выбрали вариант из списка.
 // Остальные свойства (aria-label, placeholder, className...) уходят в сам <input>.
 export default function NickField({ value, onChange, onPick, className = '', wrapperClassName = 'w-full', ...inputProps }) {
+  const t = useT(T)
   const [open, setOpen] = useState(false)
   const players = useSuggestions(value, open)
 
@@ -24,7 +31,7 @@ export default function NickField({ value, onChange, onPick, className = '', wra
         onBlur={() => setOpen(false)}
         className={className} />
       {players.length > 0 && (
-        <ul aria-label="Подсказки" className="absolute left-0 right-0 top-full z-20 mt-2 flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-[#12151C] p-1.5 shadow-2xl">
+        <ul aria-label={t.suggestions} className="absolute left-0 right-0 top-full z-20 mt-2 flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-[#12151C] p-1.5 shadow-2xl">
           {players.map(p => (
             <li key={p.nickname}>
               {/* onMouseDown + preventDefault: иначе поле потеряет фокус и список закроется раньше клика */}

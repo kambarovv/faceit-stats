@@ -230,3 +230,20 @@ func deleteUser(t *testing.T, dsn string, id int) {
 		t.Log(err)
 	}
 }
+
+// У каждого письма должны быть оба языка, а в письмах со ссылкой — место для неё.
+func TestLettersComplete(t *testing.T) {
+	for kind, ru := range letters["ru"] {
+		en, ok := letters["en"][kind]
+		if !ok {
+			t.Errorf("нет английского письма %q", kind)
+			continue
+		}
+		if strings.Contains(ru.body, "%s") != strings.Contains(en.body, "%s") {
+			t.Errorf("письмо %q: ссылка есть только в одном языке", kind)
+		}
+	}
+	if l := letterFor("de", letterVerify, "LINK"); !strings.Contains(l.body, "LINK") || !strings.Contains(l.subject, "Подтверди") {
+		t.Errorf("неизвестный язык должен давать русское письмо со ссылкой: %+v", l)
+	}
+}

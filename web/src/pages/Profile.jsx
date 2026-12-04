@@ -5,10 +5,124 @@ import MapStats from '../components/MapStats'
 import MatchDetails from '../components/MatchDetails'
 import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
+import { enPlural, locale, useLang, useT } from '../lang'
 import { ROLES } from '../roles'
 import { compareHref, go, playerHref } from '../route'
 import { drawPlayerCard } from '../shareCard'
 import { useAuth } from '../useAuth'
+
+const T = {
+  ru: {
+    recent: n => `Последние ${n} ${plural(n, MATCH_WORDS)}`,
+    allTime: 'Всё время',
+    allTimeCard: 'За всё время',
+    trackLimit: 'сейчас отслеживается слишком много игроков, попробуй позже',
+    linkCopied: 'Ссылка скопирована',
+    copyFailed: 'Не удалось скопировать — скопируй адрес из строки браузера',
+    imageSaved: 'Картинка скачана',
+    searchAria: 'Найти игрока по нику',
+    nickPlaceholder: 'Ник на FACEIT',
+    loading: 'Загрузка…',
+    find: 'Найти',
+    notFound: 'Игрок не найден. Проверь ник.',
+    intro: 'Введи ник на FACEIT, чтобы увидеть статистику игрока.',
+    faceitSr: '(открыть профиль на FACEIT в новой вкладке)',
+    compareWith: nick => `Сравнить с ${nick}`,
+    compareOther: 'Сравнить с другим игроком',
+    compare: 'Сравнить',
+    link: 'Ссылка',
+    image: 'Картинка',
+    matchesOnFaceit: n => `${n} ${plural(n, MATCH_WORDS)} на FACEIT`,
+    periodLabel: 'Период статистики',
+    allTimeNote: 'Всё время — включая матчи CS:GO',
+    lastMatch: date => `Последний матч — ${date}`,
+    staleTitle: 'Форма устарела.',
+    staleText: (date, days) => `Последний матч сыгран ${date} — ${days} ${plural(days, ['день', 'дня', 'дней'])} назад.`,
+    staleNote: 'Эти цифры показывают, как игрок играл тогда, а не сейчас.',
+    winRate: 'Винрейт',
+    headshots: 'Хедшоты',
+    eloHistory: 'История ELO',
+    tracked: 'ELO отслеживается',
+    loginToTrack: 'Войди, чтобы следить за ELO',
+    saving: 'Сохраняю…',
+    track: 'Следить за ELO',
+    failed: err => `Не удалось: ${err}`,
+    chartTracked: 'ELO записывается раз в час. График появится, когда ELO изменится — после следующих матчей.',
+    chartAuthed: 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.',
+    chartGuest: 'Войди в аккаунт и нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час.',
+    playStyle: 'Стиль игры',
+    awpKills: 'Убийства с AWP',
+    entry: 'Первым в бой',
+    entryValue: n => `${n}% раундов`,
+    entrySuccess: 'Выигрывает первую дуэль',
+    flashes: 'Флешки срабатывают',
+    clutch: 'Клатчи 1 на 1',
+    recentMatches: 'Последние матчи',
+    matchesError: 'Не удалось загрузить матчи. Попробуй позже.',
+    noMatches: 'Матчей CS2 пока нет.',
+    map: 'Карта',
+    result: 'Результат',
+    score: 'Счёт',
+    date: 'Дата',
+    details: 'Подробности',
+    detailsAria: map => `Подробности матча на ${map}`,
+  },
+  en: {
+    recent: n => `Last ${n} ${enPlural(n, 'match', 'matches')}`,
+    allTime: 'All time',
+    allTimeCard: 'All time',
+    trackLimit: 'too many players are being tracked right now, try again later',
+    linkCopied: 'Link copied',
+    copyFailed: "Couldn't copy — copy the address from the browser bar",
+    imageSaved: 'Image downloaded',
+    searchAria: 'Find a player by nickname',
+    nickPlaceholder: 'FACEIT nickname',
+    loading: 'Loading…',
+    find: 'Search',
+    notFound: 'Player not found. Check the nickname.',
+    intro: 'Enter a FACEIT nickname to see the player’s stats.',
+    faceitSr: '(open FACEIT profile in a new tab)',
+    compareWith: nick => `Compare with ${nick}`,
+    compareOther: 'Compare with another player',
+    compare: 'Compare',
+    link: 'Link',
+    image: 'Image',
+    matchesOnFaceit: n => `${n} ${enPlural(n, 'match', 'matches')} on FACEIT`,
+    periodLabel: 'Stats period',
+    allTimeNote: 'All time — including CS:GO matches',
+    lastMatch: date => `Last match — ${date}`,
+    staleTitle: 'Form is outdated.',
+    staleText: (date, days) => `Last match played on ${date} — ${days} ${enPlural(days, 'day', 'days')} ago.`,
+    staleNote: 'These numbers show how the player played back then, not now.',
+    winRate: 'Win rate',
+    headshots: 'Headshots',
+    eloHistory: 'ELO history',
+    tracked: 'ELO is tracked',
+    loginToTrack: 'Sign in to track ELO',
+    saving: 'Saving…',
+    track: 'Track ELO',
+    failed: err => `Failed: ${err}`,
+    chartTracked: 'ELO is recorded every hour. The chart will appear once ELO changes — after the next matches.',
+    chartAuthed: 'Click “Track ELO” — the site will record this player’s ELO every hour and draw a chart.',
+    chartGuest: 'Sign in and click “Track ELO” — the site will record this player’s ELO every hour.',
+    playStyle: 'Play style',
+    awpKills: 'AWP kills',
+    entry: 'Opens the round',
+    entryValue: n => `${n}% of rounds`,
+    entrySuccess: 'Wins the opening duel',
+    flashes: 'Successful flashes',
+    clutch: '1v1 clutches',
+    recentMatches: 'Recent matches',
+    matchesError: "Couldn't load matches. Try again later.",
+    noMatches: 'No CS2 matches yet.',
+    map: 'Map',
+    result: 'Result',
+    score: 'Score',
+    date: 'Date',
+    details: 'Details',
+    detailsAria: map => `Match details on ${map}`,
+  },
+}
 
 
 // Округляем так же, как показываем: если на экране цифры равны, стрелку не рисуем.
@@ -23,16 +137,19 @@ function trend(recent, all, digits) {
 const STALE_DAYS = 30
 const DAY = 24 * 60 * 60 * 1000
 
-function formatDay(iso) {
-  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+function formatDay(iso, lang) {
+  return new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'long' })
 }
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+function formatDate(iso, lang) {
+  return new Date(iso).toLocaleString(locale(lang), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 // nick — ник из адреса (#player/<ник>). Пустой — показываем только поиск.
 export default function Profile({ nick }) {
+  const t = useT(T)
+  const roles = useT(ROLES)
+  const { lang } = useLang()
   const { me, token, authed } = useAuth()
   const [query, setQuery] = useState('')
   const [player, setPlayer] = useState(null)
@@ -122,8 +239,8 @@ export default function Profile({ nick }) {
   const showRecent = Boolean(recent) && period === 'recent'
   // Подпись берём из реального числа матчей: у новичка их может быть меньше 20.
   const periods = recent ? [
-    { value: 'recent', label: `Последние ${recent.matches} ${plural(recent.matches, MATCH_WORDS)}` },
-    { value: 'all', label: 'Всё время' },
+    { value: 'recent', label: t.recent(recent.matches) },
+    { value: 'all', label: t.allTime },
   ] : []
   const cur = showRecent ? recent : s
 
@@ -137,7 +254,7 @@ export default function Profile({ nick }) {
       setTracking({
         state: null,
         error: e.message === 'tracking limit reached'
-          ? 'сейчас отслеживается слишком много игроков, попробуй позже'
+          ? t.trackLimit
           : e.message,
       })
     }
@@ -153,16 +270,16 @@ export default function Profile({ nick }) {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(shareURL)
-      flash('Ссылка скопирована')
+      flash(t.linkCopied)
     } catch {
-      flash('Не удалось скопировать — скопируй адрес из строки браузера')
+      flash(t.copyFailed)
     }
   }
 
   // Картинка-карточка: на телефоне открываем меню «Поделиться», на компьютере — скачиваем файл.
   async function shareImage() {
-    const label = showRecent ? periods[0].label : 'За всё время'
-    const blob = await drawPlayerCard(player, cur, label)
+    const label = showRecent ? periods[0].label : t.allTimeCard
+    const blob = await drawPlayerCard(player, cur, label, lang)
     const file = new File([blob], `${player.nickname}-cs2form.png`, { type: 'image/png' })
     if (navigator.canShare?.({ files: [file] })) {
       try {
@@ -177,7 +294,7 @@ export default function Profile({ nick }) {
     a.download = file.name
     a.click()
     URL.revokeObjectURL(a.href)
-    flash('Картинка скачана')
+    flash(t.imageSaved)
   }
 
   // Раскрыть/свернуть матч. Таблицу грузим только при первом раскрытии, потом берём из details.
@@ -208,24 +325,24 @@ export default function Profile({ nick }) {
             <path d="M20 20l-3.5-3.5" />
           </svg>
           <NickField type="search" value={query} onChange={setQuery} onPick={openPlayer}
-            aria-label="Найти игрока по нику" placeholder="Ник на FACEIT"
+            aria-label={t.searchAria} placeholder={t.nickPlaceholder}
             className="w-full bg-transparent text-sm outline-none placeholder:text-[#8A93A6]" />
         </label>
         <button type="submit" disabled={loading}
           className="h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E] disabled:opacity-60">
-          {loading ? 'Загрузка…' : 'Найти'}
+          {loading ? t.loading : t.find}
         </button>
       </form>
 
       {error && (
         <Card className="px-6 py-5 text-soft">
-          {error.includes('not found') ? 'Игрок не найден. Проверь ник.' : error}
+          {error.includes('not found') ? t.notFound : error}
         </Card>
       )}
 
       {!player && !loading && !error && (
         <Card className="px-6 py-10 text-center text-muted">
-          Введи ник на FACEIT, чтобы увидеть статистику игрока.
+          {t.intro}
         </Card>
       )}
 
@@ -248,18 +365,18 @@ export default function Profile({ nick }) {
                         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                       </svg>
-                      <span className="sr-only">(открыть профиль на FACEIT в новой вкладке)</span>
+                      <span className="sr-only">{t.faceitSr}</span>
                     </a>
                   )}
                   {compareLink && (
-                    <a href={compareLink} aria-label={myNick ? `Сравнить с ${myNick}` : 'Сравнить с другим игроком'}
-                      title={myNick ? `Сравнить с ${myNick}` : 'Сравнить'}
+                    <a href={compareLink} aria-label={myNick ? t.compareWith(myNick) : t.compareOther}
+                      title={myNick ? t.compareWith(myNick) : t.compare}
                       className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-accent">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8" />
                       </svg>
-                      Сравнить
+                      {t.compare}
                     </a>
                   )}
                   <button type="button" onClick={copyLink} className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
@@ -267,7 +384,7 @@ export default function Profile({ nick }) {
                       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
                     </svg>
-                    Ссылка
+                    {t.link}
                   </button>
                   <button type="button" onClick={shareImage} className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -275,15 +392,15 @@ export default function Profile({ nick }) {
                       <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" />
                       <path d="M21 15l-5-5L5 21" />
                     </svg>
-                    Картинка
+                    {t.image}
                   </button>
                   {shareMsg && <span role="status" className="text-sm text-accent">{shareMsg}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
-                    {ROLES[player.role] ?? player.role}
+                    {roles[player.role] ?? player.role}
                   </span>
-                  <span className="text-sm text-muted">{s.matches} {plural(s.matches, MATCH_WORDS)} на FACEIT</span>
+                  <span className="text-sm text-muted">{t.matchesOnFaceit(s.matches)}</span>
                   {matches?.length > 0 && <FormStreak results={matches.slice(0, 5).map(m => m.result)} />}
                 </div>
               </div>
@@ -300,11 +417,11 @@ export default function Profile({ nick }) {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {recent && (
-                <Segmented label="Период статистики" options={periods} value={period} onChange={setPeriod} />
+                <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
               )}
-              {!showRecent && <span className="text-sm text-muted">Всё время — включая матчи CS:GO</span>}
+              {!showRecent && <span className="text-sm text-muted">{t.allTimeNote}</span>}
               {showRecent && lastDays !== null && !stale && (
-                <span className="text-sm text-muted">Последний матч — {formatDay(recent.last_played)}</span>
+                <span className="text-sm text-muted">{t.lastMatch(formatDay(recent.last_played, lang))}</span>
               )}
             </div>
             {showRecent && stale && (
@@ -314,20 +431,20 @@ export default function Profile({ nick }) {
                   <path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                 </svg>
                 <span className="text-soft">
-                  <span className="font-semibold text-loss">Форма устарела.</span>{' '}
-                  Последний матч сыгран {formatDay(recent.last_played)} — {lastDays} {plural(lastDays, ['день', 'дня', 'дней'])} назад.
-                  Эти цифры показывают, как игрок играл тогда, а не сейчас.
+                  <span className="font-semibold text-loss">{t.staleTitle}</span>{' '}
+                  {t.staleText(formatDay(recent.last_played, lang), lastDays)}{' '}
+                  {t.staleNote}
                 </span>
               </Card>
             )}
             <div className="flex flex-wrap gap-4">
-              <StatCard label="Винрейт" value={`${Math.round(cur.win_rate)}%`}
+              <StatCard label={t.winRate} value={`${Math.round(cur.win_rate)}%`}
                 trend={showRecent ? trend(recent.win_rate, s.win_rate, 0) : undefined} />
               <StatCard label="K/D" value={cur.kd.toFixed(2)}
                 trend={showRecent ? trend(recent.kd, s.kd, 2) : undefined} />
               <StatCard label="ADR" value={cur.adr.toFixed(1)}
                 trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
-              <StatCard label="Хедшоты" value={`${Math.round(cur.headshots)}%`}
+              <StatCard label={t.headshots} value={`${Math.round(cur.headshots)}%`}
                 trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
             </div>
           </div>
@@ -335,64 +452,64 @@ export default function Profile({ nick }) {
           <div className="flex flex-wrap gap-5">
             <Card className="flex min-w-0 flex-[2_1_560px] flex-col gap-5 p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-xl font-bold">История ELO</h2>
+                <h2 className="font-display text-xl font-bold">{t.eloHistory}</h2>
                 {tracked ? (
                   <span className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-accent">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
-                    ELO отслеживается
+                    {t.tracked}
                   </span>
                 ) : !token ? (
                   <a href="#friends"
                     className="inline-flex h-11 items-center rounded-xl border border-white/10 px-4 text-sm font-semibold text-soft hover:text-white">
-                    Войди, чтобы следить за ELO
+                    {t.loginToTrack}
                   </a>
                 ) : (
                   <button type="button" onClick={track} disabled={tracking.state === 'saving'}
                     className="h-11 rounded-xl border border-accent/40 px-4 text-sm font-semibold text-accent hover:bg-accent/10 disabled:opacity-60">
-                    {tracking.state === 'saving' ? 'Сохраняю…' : 'Следить за ELO'}
+                    {tracking.state === 'saving' ? t.saving : t.track}
                   </button>
                 )}
               </div>
-              {tracking.error && <p className="text-sm text-loss">Не удалось: {tracking.error}</p>}
+              {tracking.error && <p className="text-sm text-loss">{t.failed(tracking.error)}</p>}
               <EloChart points={history}
                 empty={tracked
-                  ? 'ELO записывается раз в час. График появится, когда ELO изменится — после следующих матчей.'
+                  ? t.chartTracked
                   : token
-                    ? 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.'
-                    : 'Войди в аккаунт и нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час.'} />
+                    ? t.chartAuthed
+                    : t.chartGuest} />
             </Card>
 
             <Card className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 p-7">
-              <h2 className="font-display text-xl font-bold">Стиль игры</h2>
-              <StyleBar label="Убийства с AWP" value={`${Math.round(s.sniper_rate * 100)}%`} percent={s.sniper_rate * 100} />
-              <StyleBar label="Первым в бой" value={`${Math.round(s.entry_rate * 100)}% раундов`} percent={s.entry_rate * 100} />
-              <StyleBar label="Выигрывает первую дуэль" value={`${Math.round(s.entry_success * 100)}%`} percent={s.entry_success * 100} />
-              <StyleBar label="Флешки срабатывают" value={`${Math.round(s.flash_success * 100)}%`} percent={s.flash_success * 100} />
-              <StyleBar label="Клатчи 1 на 1" value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
+              <h2 className="font-display text-xl font-bold">{t.playStyle}</h2>
+              <StyleBar label={t.awpKills} value={`${Math.round(s.sniper_rate * 100)}%`} percent={s.sniper_rate * 100} />
+              <StyleBar label={t.entry} value={t.entryValue(Math.round(s.entry_rate * 100))} percent={s.entry_rate * 100} />
+              <StyleBar label={t.entrySuccess} value={`${Math.round(s.entry_success * 100)}%`} percent={s.entry_success * 100} />
+              <StyleBar label={t.flashes} value={`${Math.round(s.flash_success * 100)}%`} percent={s.flash_success * 100} />
+              <StyleBar label={t.clutch} value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
             </Card>
           </div>
 
           <MapStats maps={player.maps} recentMaps={player.recent_maps} />
 
           <Card className="flex flex-col gap-5 p-7">
-            <h2 className="font-display text-xl font-bold">Последние матчи</h2>
-            {matchesError && <p className="text-sm text-muted">Не удалось загрузить матчи. Попробуй позже.</p>}
-            {!matchesError && !matches && <p className="text-sm text-muted">Загрузка…</p>}
-            {matches?.length === 0 && <p className="text-sm text-muted">Матчей CS2 пока нет.</p>}
+            <h2 className="font-display text-xl font-bold">{t.recentMatches}</h2>
+            {matchesError && <p className="text-sm text-muted">{t.matchesError}</p>}
+            {!matchesError && !matches && <p className="text-sm text-muted">{t.loading}</p>}
+            {matches?.length === 0 && <p className="text-sm text-muted">{t.noMatches}</p>}
             {matches?.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-sm">
                   <thead>
                     <tr className="text-left text-muted">
-                      <th scope="col" className="px-2 py-3 font-medium">Карта</th>
-                      <th scope="col" className="px-2 py-3 font-medium">Результат</th>
-                      <th scope="col" className="px-2 py-3 font-medium">Счёт</th>
+                      <th scope="col" className="px-2 py-3 font-medium">{t.map}</th>
+                      <th scope="col" className="px-2 py-3 font-medium">{t.result}</th>
+                      <th scope="col" className="px-2 py-3 font-medium">{t.score}</th>
                       <th scope="col" className="px-2 py-3 font-medium">K–D</th>
                       <th scope="col" className="px-2 py-3 font-medium">K/D</th>
                       <th scope="col" className="px-2 py-3 font-medium">ADR</th>
-                      <th scope="col" className="px-2 py-3 font-medium">Дата</th>
-                      <th scope="col" className="px-2 py-3"><span className="sr-only">Подробности</span></th>
+                      <th scope="col" className="px-2 py-3 font-medium">{t.date}</th>
+                      <th scope="col" className="px-2 py-3"><span className="sr-only">{t.details}</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -405,10 +522,10 @@ export default function Profile({ nick }) {
                         <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
                         <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
-                        <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at)}</td>
+                        <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at, lang)}</td>
                         <td className="px-2 py-1.5 text-right">
                           <button type="button" onClick={() => toggleMatch(m.id)} aria-expanded={openMatch === m.id}
-                            aria-label={`Подробности матча на ${mapName(m.map)}`}
+                            aria-label={t.detailsAria(mapName(m.map))}
                             className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-white/5 hover:text-white">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"

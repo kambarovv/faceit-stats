@@ -72,6 +72,7 @@ internal/handlers/
   auth.go                    Auth{store, secret}: Register, Login, makeToken (JWT HS256, 24 часа)
   authmw.go                  RequireAuth, parseToken, userIDFrom(ctx), Me
   account.go                 UpdateNickname, ChangePassword, DeleteAccount (настройки)
+  letters.go                 тексты писем ru/en, letterFor(lang, kind, link), normLang
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
 internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
@@ -81,6 +82,8 @@ internal/storage/
   email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
   storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
   elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
+internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (ru/en),
+                             ссылка отписки — id + HMAC от JWT_SECRET (UnsubscribeToken / ParseUnsubscribe)
 internal/mail/                Sender: SMTP (Brevo, STARTTLS) и Log (письмо в лог, для разработки)
 internal/middleware/         Logger, RateLimiter (30 запросов/мин на IP, с Mutex)
 internal/tracker/            фоновая горутина: раз в TRACK_INTERVAL записывает ELO отслеживаемых игроков
@@ -101,6 +104,8 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | POST | `/api/verify-email`, `/api/resend-verification`, `/api/forgot-password`, `/api/reset-password` | все |
 | GET / DELETE | `/api/me` (DELETE — удалить аккаунт, нужен пароль) | с токеном |
 | PUT | `/api/me/nickname` (ник проверяется у FACEIT) | с токеном |
+| PUT | `/api/me/digest` `{enabled}` (нужен ник), `/api/me/lang` `{lang}` | с токеном |
+| POST | `/api/unsubscribe` `{token}` — отписка из письма без входа | все |
 | POST | `/api/me/password` (старые входы гаснут, отдаёт новый токен) | с токеном |
 | POST / DELETE | `/api/friends/{nick}` | с токеном |
 | GET | `/api/friends/leaderboard` | с токеном |
@@ -148,6 +153,9 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Пороги уровней CS2 (минимальный ELO): 1:100, 2:501, 3:751, 4:901, 5:1051, 6:1201, 7:1351, 8:1531, 9:1751, 10:2001.
 
 ## Фронтенд (`web/`)
+
+- **Два языка: ru и en.** `src/lang.js`: `useT(T)`, `useLang()`, `locale(lang)`, `enPlural`. Тексты каждого файла — в нём же, в `const T = { ru: {...}, en: {...} }`; в компоненте `const t = useT(T)`. **Новый текст — сразу в оба языка, ключи одинаковые.** Роли — `useT(ROLES)`. Язык хранится в localStorage `lang`, по умолчанию — по языку браузера (СНГ → ru). Переключатель RU/EN в шапке; у вошедшего язык сохраняется и на сервере (`users.lang`) — на нём приходят письма.
+- Еженедельное письмо выключено по умолчанию, включается в настройках; `#unsubscribe/<код>` — страница отписки.
 
 - React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-loss`, `text-muted`, `text-soft`, `font-display`.
 - `src/api.js` — `request(url, {method, body, token})`, `getJSON(url)`.

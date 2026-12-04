@@ -142,3 +142,52 @@ func TestFriendsAndTracking(t *testing.T) {
 		t.Errorf("IsTracked = %v, %v; ждали true", ok, err)
 	}
 }
+
+func TestDigestRecipients(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+
+	// isIn — есть ли пользователь среди получателей (в тестовой базе могут быть и другие).
+	isIn := func(id int) bool {
+		t.Helper()
+		users, err := s.DigestRecipients(ctx, time.Now().Add(-6*24*time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range users {
+			if u.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+
+	id, err := s.CreateUser(ctx, uniq("digest")+"@x.test", "hash", "nick")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.DeleteUser(ctx, id) })
+
+	if err := s.SetWeeklyDigest(ctx, id, true); err != nil {
+		t.Fatal(err)
+	}
+	if isIn(id) {
+		t.Error("почта не подтверждена, а письмо собираемся отправить")
+	}
+	if err := s.MarkEmailVerified(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if !isIn(id) {
+		t.Fatal("подтвердил почту и включил письмо — должен быть в списке")
+	}
+	if err := s.MarkDigestSent(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if isIn(id) {
+		t.Error("письмо уже ушло на этой неделе — второй раз не отправляем")
+	}
+	u, err := s.GetUserByID(ctx, id)
+	if err != nil || !u.WeeklyDigest {
+		t.Errorf("WeeklyDigest не прочитался: %v %v", u.WeeklyDigest, err)
+	}
+}
