@@ -3,6 +3,7 @@ import { getJSON } from '../api'
 import { Avatar, Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, StatCard, StyleBar } from '../components/ui'
 import MapStats from '../components/MapStats'
 import MatchDetails from '../components/MatchDetails'
+import Teammates from '../components/Teammates'
 import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
 import { enPlural, locale, useLang, useT } from '../lang'
@@ -495,6 +496,8 @@ export default function Profile({ nick }) {
           </div>
 
           <MapStats maps={player.maps} recentMaps={player.recent_maps} />
+          {/* Тиммейты грузятся отдельно: профиль не ждёт ещё один запрос к FACEIT. */}
+          <Teammates key={player.nickname} nickname={player.nickname} />
 
           <Card className="flex flex-col gap-5 p-7">
             <h2 className="font-display text-xl font-bold">{t.recentMatches}</h2>

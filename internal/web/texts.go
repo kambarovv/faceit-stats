@@ -10,6 +10,8 @@ type seoTexts struct {
 	playerLine1, playerLine2                                   string
 	compareTitle, compareH1, compareDesc, compareDescShort     string
 	guidesTitle, guidesDesc                                    string
+	topTitle, topDesc                                          string
+	regions                                                    map[string]string
 	roles                                                      map[string]string
 }
 
@@ -31,6 +33,9 @@ var texts = map[string]seoTexts{
 		compareDescShort: "Сравнение статистики FACEIT CS2: %s против %s. K/D, ADR, винрейт, первые дуэли и карты.",
 		guidesTitle:      "Статьи о FACEIT и CS2 — CS2 Form",
 		guidesDesc:       "Как определить свою роль в CS2, что значат K/D, ADR и HS% и как поднять ELO на FACEIT.",
+		topTitle:         "ТОП-100 игроков FACEIT CS2 — %s",
+		topDesc:          "Лучшие игроки FACEIT CS2 по ELO — %s. Рейтинг по странам: Узбекистан, Казахстан, Россия, Украина и другие.",
+		regions:          map[string]string{"eu": "Европа", "na": "Северная Америка", "sa": "Южная Америка", "sea": "Юго-Восточная Азия", "oce": "Океания"},
 		roles:            map[string]string{"rifler": "райфлер", "sniper": "снайпер", "entry": "энтри", "support": "саппорт"},
 	},
 	"en": {
@@ -50,16 +55,21 @@ var texts = map[string]seoTexts{
 		compareDescShort: "FACEIT CS2 stats comparison: %s vs %s. K/D, ADR, win rate, opening duels and maps.",
 		guidesTitle:      "FACEIT and CS2 guides — CS2 Form",
 		guidesDesc:       "How to find your CS2 role, what K/D, ADR and HS% mean, and how to gain ELO on FACEIT. Guides are in Russian.",
+		topTitle:         "FACEIT CS2 top 100 players — %s",
+		topDesc:          "Best FACEIT CS2 players by ELO — %s. Filter by country.",
+		regions:          map[string]string{"eu": "Europe", "na": "North America", "sa": "South America", "sea": "Southeast Asia", "oce": "Oceania"},
 		roles:            map[string]string{"rifler": "rifler", "sniper": "sniper", "entry": "entry", "support": "support"},
 	},
 }
 
 // staticPages — страницы без данных из FACEIT: /compare, /info, ...
-// NoIndex — страницы, которым нечего делать в поиске (нужен вход).
+// NoIndex — страницы, которым нечего делать в поиске (нужен вход) или спрятанные (пик карт).
 var staticPages = map[string]map[string]page{
 	"ru": {
 		"compare":  {Title: "Сравнить статистику FACEIT с другом — CS2 Form", Description: "Сравни статистику двух игроков FACEIT CS2: K/D, ADR, винрейт, первые дуэли, клатчи и карты. Узнай, кто из вас сильнее и в чём."},
 		"info":     {Title: "Справка: роли, K/D, ADR и уровни FACEIT — CS2 Form", Description: "Что значат показатели FACEIT CS2: K/D, ADR, хедшоты, винрейт, уровни и ELO. Как сайт определяет роль: райфлер, снайпер, энтри, саппорт."},
+		"picker":   {Title: "Пик карт FACEIT по матчу: что банить и что брать — CS2 Form", Description: "Вставь ссылку на комнату FACEIT — увидишь винрейт обеих команд на каждой карте и готовый совет, какие карты брать и какие банить.", NoIndex: true},
+		"pros":     {Title: "Про-игроки CS2 на FACEIT: аккаунты и ELO — CS2 Form", Description: "FACEIT-аккаунты игроков топовых команд CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 и других. ELO, уровень и сравнение с собой."},
 		"privacy":  {Title: "Конфиденциальность — CS2 Form", Description: "Какие данные хранит CS2 Form, зачем и как их удалить."},
 		"friends":  {Title: "Друзья — CS2 Form", Description: texts["ru"].homeDesc, NoIndex: true},
 		"settings": {Title: "Настройки — CS2 Form", Description: texts["ru"].homeDesc, NoIndex: true},
@@ -67,6 +77,8 @@ var staticPages = map[string]map[string]page{
 	"en": {
 		"compare":  {Title: "Compare FACEIT stats with a friend — CS2 Form", Description: "Compare two FACEIT CS2 players: K/D, ADR, win rate, opening duels, clutches and maps. Find out who is better and at what."},
 		"info":     {Title: "Guide: roles, K/D, ADR and FACEIT levels — CS2 Form", Description: "What FACEIT CS2 stats mean: K/D, ADR, headshots, win rate, levels and ELO. How the site detects your role: rifler, sniper, entry, support."},
+		"picker":   {Title: "FACEIT map picker: what to ban and pick — CS2 Form", Description: "Paste a FACEIT match room link to see both teams' win rate on every map and get a clear pick and ban suggestion.", NoIndex: true},
+		"pros":     {Title: "CS2 pro players on FACEIT: accounts and ELO — CS2 Form", Description: "FACEIT accounts of top CS2 team players: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 and more. ELO, level and comparison with you."},
 		"privacy":  {Title: "Privacy — CS2 Form", Description: "What data CS2 Form stores, why, and how to delete it."},
 		"friends":  {Title: "Friends — CS2 Form", Description: texts["en"].homeDesc, NoIndex: true},
 		"settings": {Title: "Settings — CS2 Form", Description: texts["en"].homeDesc, NoIndex: true},

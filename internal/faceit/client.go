@@ -67,6 +67,7 @@ type Player struct {
 	Country  string `json:"country"`
 	Avatar   string `json:"avatar"`     // пустая строка, если аватарки нет
 	URL      string `json:"faceit_url"` // с шаблоном: https://www.faceit.com/{lang}/players/911
+	Verified bool   `json:"verified"`   // галочка FACEIT: подтверждённый аккаунт (у про-игроков)
 	Games    struct {
 		CS2 struct {
 			Level int `json:"skill_level"`

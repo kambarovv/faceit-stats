@@ -15,3 +15,7 @@ export function mapName(map) {
   const name = map.replace(/^de_/, '')
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
+
+// Падежи: «в последних 100 матчах» (предложный), «по последним 100 матчам» (дательный).
+export const MATCH_WORDS_IN = ['матче', 'матчах', 'матчах']
+export const MATCH_WORDS_BY = ['матчу', 'матчам', 'матчам']

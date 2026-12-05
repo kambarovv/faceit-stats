@@ -11,12 +11,15 @@ import Settings from './pages/Settings'
 import Privacy from './pages/Privacy'
 import Unsubscribe from './pages/Unsubscribe'
 import { Guide, Guides } from './pages/Guides'
+import Picker from './pages/Picker'
+import Top from './pages/Top'
+import Pros from './pages/Pros'
 import { ResetPassword, VerifyEmail } from './pages/EmailLink'
 import { TABS, go, pageHref, parseRoute } from './route'
 
 const T = {
   ru: {
-    tabs: { profile: 'Профиль', compare: 'Сравнение', friends: 'Друзья', info: 'Справка' },
+    tabs: { profile: 'Профиль', compare: 'Сравнение', picker: 'Пик карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзья', info: 'Справка' },
     menu: 'Главное меню',
     settings: 'Настройки аккаунта',
     settingsShort: 'Настройки',
@@ -26,11 +29,11 @@ const T = {
     footer: 'CS2 Form — неофициальный сайт, не связан с FACEIT. Данные — FACEIT Data API.',
     privacy: 'Конфиденциальность',
     guides: 'Статьи',
-    titles: { profile: 'Статистика FACEIT CS2', compare: 'Сравнение игроков', friends: 'Друзья', info: 'Справка',
+    titles: { profile: 'Статистика FACEIT CS2', compare: 'Сравнение игроков', picker: 'Пик карт', top: 'ТОП-100 FACEIT', pros: 'Про-игроки', friends: 'Друзья', info: 'Справка',
       settings: 'Настройки', privacy: 'Конфиденциальность', guides: 'Статьи' },
   },
   en: {
-    tabs: { profile: 'Profile', compare: 'Compare', friends: 'Friends', info: 'Guide' },
+    tabs: { profile: 'Profile', compare: 'Compare', picker: 'Map picker', top: 'Top 100', pros: 'Pros', friends: 'Friends', info: 'Guide' },
     menu: 'Main menu',
     settings: 'Account settings',
     settingsShort: 'Settings',
@@ -40,7 +43,7 @@ const T = {
     footer: 'CS2 Form is an unofficial site, not affiliated with FACEIT. Data: FACEIT Data API.',
     privacy: 'Privacy',
     guides: 'Guides (RU)',
-    titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', friends: 'Friends', info: 'Guide',
+    titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', picker: 'Map picker', top: 'FACEIT Top 100', pros: 'Pro players', friends: 'Friends', info: 'Guide',
       settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
 }
@@ -165,6 +168,9 @@ export default function App() {
         {/* key: другой ник в адресе — страница создаётся заново и сама загружает игрока. */}
         {tab === 'profile' && <Profile key={route.nick ?? ''} nick={route.nick ?? ''} />}
         {tab === 'compare' && <Compare key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
+        {tab === 'picker' && <Picker key={route.match} initialMatch={route.match} />}
+        {tab === 'top' && <Top key={`${route.region}/${route.country}`} region={route.region} country={route.country} />}
+        {tab === 'pros' && <Pros />}
         {tab === 'friends' && (token ? <Friends /> : <Login />)}
         {tab === 'info' && <Info />}
         {/* key: пока /api/me не ответил, me = null; когда ответит — форма создастся заново с ником. */}

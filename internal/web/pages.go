@@ -112,6 +112,8 @@ func (p *Pages) Serve(w http.ResponseWriter, r *http.Request) {
 		pg = p.player(r.Context(), lang, parts[1])
 	case len(parts) == 2 && parts[0] == "compare":
 		pg = p.compare(r.Context(), lang, parts[1])
+	case parts[0] == "top" && len(parts) <= 2:
+		pg = topPage(lang, parts)
 	case len(parts) == 2 && parts[0] == "guides":
 		pg = guidePage(lang, parts[1])
 	default:
@@ -287,6 +289,22 @@ func (p *Pages) compare(ctx context.Context, lang, pair string) page {
 	pg.Description = fmt.Sprintf(t.compareDesc,
 		pa.Nickname, pa.Games.CS2.Level, pa.Games.CS2.Elo, pb.Nickname, pb.Games.CS2.Level, pb.Games.CS2.Elo)
 	pg.Body = render(fmt.Sprintf(t.compareH1, pa.Nickname, pb.Nickname), pg.Description)
+	return pg
+}
+
+// topPage — /top и /top/<регион>. Сам список рисует React (данные из /api/top).
+func topPage(lang string, parts []string) page {
+	t := texts[lang]
+	region := "eu"
+	if len(parts) == 2 {
+		region = parts[1]
+	}
+	name, ok := t.regions[region]
+	if !ok {
+		return notFound(lang, "/top/"+region)
+	}
+	pg := page{Path: "/top/" + region, Title: fmt.Sprintf(t.topTitle, name), Description: fmt.Sprintf(t.topDesc, name)}
+	pg.Body = render(pg.Title, pg.Description)
 	return pg
 }
 

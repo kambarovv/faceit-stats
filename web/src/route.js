@@ -5,13 +5,19 @@
 //   /compare                 — сравнение, поля пустые
 //   /compare/<a>-vs-<b>      — сравнение двух игроков, запускается сразу
 //   /friends, /info, /settings, /privacy
+//   /picker?match=<ссылка>   — пик карт по комнате матча
+//   /top/<регион>?country=uz — ТОП-100 региона (eu, na, sa, sea, oce), можно по стране
+//   /pros                    — про-команды и аккаунты игроков
 //   /guides, /guides/<slug>  — статьи (только на русском, /en/guides сервер перенаправляет)
 // Ссылки из писем остаются на главной после #: /#verify/<код>, /#reset/<код>, /#unsubscribe/<код>.
 // Сервер (internal/web) отдаёт на эти адреса index.html с заголовками для поисковиков.
 
 // Вкладки меню. Подписи на двух языках — в App.jsx.
-export const TABS = ['profile', 'compare', 'friends', 'info']
-const PAGES = ['compare', 'friends', 'info', 'settings', 'privacy', 'guides']
+// 'picker' (пик карт) пока спрятан: страница работает по прямой ссылке /picker, но в меню её нет.
+// Вернуть — добавить 'picker' сюда, в sitemap и убрать NoIndex в internal/web/texts.go.
+export const TABS = ['profile', 'compare', 'top', 'pros', 'friends', 'info']
+const PAGES = ['compare', 'picker', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
+export const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 const EMAIL_LINKS = ['verify', 'reset', 'unsubscribe']
 
 function decode(part) {
@@ -44,6 +50,13 @@ export function parseRoute(loc = window.location) {
     return i < 0 ? { lang, tab, a: pair, b: '' } : { lang, tab, a: pair.slice(0, i), b: pair.slice(i + 4) }
   }
   if (tab === 'guides' && rest[0]) return { lang, tab: 'guide', slug: rest[0] }
+  const query = new URLSearchParams(loc.search)
+  if (tab === 'picker') return { lang, tab, match: query.get('match') ?? '' }
+  if (tab === 'top') {
+    const region = REGIONS.includes(rest[0]) ? rest[0] : 'eu'
+    const country = /^[a-z]{2}$/.test(query.get('country') ?? '') ? query.get('country') : ''
+    return { lang, tab, region, country }
+  }
   if (PAGES.includes(tab)) return { lang, tab }
   return { lang, tab: 'profile' }
 }

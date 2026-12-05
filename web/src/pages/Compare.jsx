@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
 import CompareMaps from '../components/CompareMaps'
+import MetTogether from '../components/MetTogether'
 import NickField from '../components/NickField'
 import { Avatar, Card, Segmented } from '../components/ui'
 import { useT } from '../lang'
@@ -220,6 +221,8 @@ export default function Compare({ initialA = '', initialB = '' }) {
                 : t.ahead(winsA > winsB ? data.a.nickname : data.b.nickname, Math.max(winsA, winsB), rows.length)}
             </p>
           </Card>
+
+          <MetTogether key={`${data.a.nickname}/${data.b.nickname}`} a={data.a.nickname} b={data.b.nickname} />
 
           <CompareMaps maps={data.maps} nickA={data.a.nickname} nickB={data.b.nickname} />
         </>

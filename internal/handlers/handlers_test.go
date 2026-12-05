@@ -20,13 +20,18 @@ type fakeFaceit struct {
 	statsErr   error
 	matches    []faceit.Match
 	matchesErr error
+
+	verified     bool // GetPlayer отдаёт аккаунт с галочкой FACEIT
+	history      []faceit.HistoryMatch
+	room         *faceit.Room
+	rankingCalls int
 }
 
 func (f *fakeFaceit) GetPlayer(_ context.Context, nick string) (*faceit.Player, error) {
 	if f.playerErr != nil {
 		return nil, f.playerErr
 	}
-	p := &faceit.Player{ID: "id-1", Nickname: nick}
+	p := &faceit.Player{ID: "id-1", Nickname: nick, Verified: f.verified}
 	p.Games.CS2.Elo = 1141
 	return p, nil
 }
@@ -256,5 +261,99 @@ func TestTrackLimit(t *testing.T) {
 				t.Fatalf("code %d added %v, want %d %v", rec.Code, added, tt.wantCode, tt.wantAdded)
 			}
 		})
+	}
+}
+
+func (f *fakeFaceit) GetHistory(context.Context, string, int) ([]faceit.HistoryMatch, error) {
+	return f.history, nil
+}
+
+func (f *fakeFaceit) GetRoom(_ context.Context, id string) (*faceit.Room, error) {
+	if f.room == nil {
+		return nil, faceit.ErrNotFound
+	}
+	return f.room, nil
+}
+
+func (f *fakeFaceit) GetRanking(context.Context, string, string, int) ([]faceit.RankedPlayer, error) {
+	f.rankingCalls++
+	return []faceit.RankedPlayer{{Position: 1, Nickname: "top1", Elo: 4000}}, nil
+}
+
+func TestPickerHandler(t *testing.T) {
+	team := func(prefix string) faceit.RoomTeam {
+		var ps []faceit.TeamPlayer
+		for i := 0; i < 5; i++ {
+			ps = append(ps, faceit.TeamPlayer{ID: prefix + string(rune('0'+i)), Nickname: prefix, Avatar: "http://bad"})
+		}
+		return faceit.RoomTeam{Name: "team_" + prefix, Players: ps}
+	}
+	fake := &fakeFaceit{room: &faceit.Room{ID: "1-x", Teams: map[string]faceit.RoomTeam{"faction1": team("a"), "faction2": team("b")},
+		Maps: []faceit.RoomMap{{ID: "de_mirage", Name: "Mirage"}, {ID: "de_nuke", Name: "Nuke"}, {ID: "de_anubis", Name: "Anubis"}}}}
+	h := New(fake, fakeStore{})
+
+	tests := []struct {
+		match string
+		code  int
+	}{
+		{"https://www.faceit.com/ru/cs2/room/1-0b3c5f2a-1111-2222-3333-444455556666/scoreboard", 200},
+		{"1-0b3c5f2a-1111-2222-3333-444455556666", 200},
+		{"https://evil.test/../matches", 400},
+		{"", 400},
+	}
+	for _, tt := range tests {
+		rec := httptest.NewRecorder()
+		h.Picker(rec, httptest.NewRequest("GET", "/api/picker?match="+url.QueryEscape(tt.match), nil))
+		if rec.Code != tt.code {
+			t.Errorf("%q: %d, ждали %d", tt.match, rec.Code, tt.code)
+		}
+		if tt.code == 200 {
+			var out PickerResponse
+			json.Unmarshal(rec.Body.Bytes(), &out)
+			if len(out.A.Players) != 5 || out.A.Players[0].Avatar != "" || len(out.Maps) != 3 || !out.MatchPool {
+				t.Errorf("ответ: %+v", out)
+			}
+		}
+	}
+}
+
+func TestTopHandlerCacheAndValidation(t *testing.T) {
+	fake := &fakeFaceit{}
+	h := New(fake, fakeStore{})
+	for _, q := range []string{"region=eu", "region=EU", "region=eu&country=uz", "region=eu&country=uz"} {
+		rec := httptest.NewRecorder()
+		h.Top(rec, httptest.NewRequest("GET", "/api/top?"+q, nil))
+		if rec.Code != 200 {
+			t.Fatalf("%s: %d", q, rec.Code)
+		}
+	}
+	if fake.rankingCalls != 2 { // EU и EU+uz; повторы — из кэша
+		t.Errorf("запросов к FACEIT %d, ждали 2", fake.rankingCalls)
+	}
+	for _, q := range []string{"region=XX", "region=eu&country=uzb", "region=eu&country=../x"} {
+		rec := httptest.NewRecorder()
+		h.Top(rec, httptest.NewRequest("GET", "/api/top?"+q, nil))
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: %d, ждали 400", q, rec.Code)
+		}
+	}
+}
+
+func TestProsOnlyVerified(t *testing.T) {
+	if len(proTeams) == 0 {
+		t.Fatal("pros.json пустой")
+	}
+	for _, verified := range []bool{true, false} {
+		h := New(&fakeFaceit{verified: verified}, fakeStore{})
+		rec := httptest.NewRecorder()
+		h.Pros(rec, httptest.NewRequest("GET", "/api/pros", nil))
+		var out struct{ Teams []ProTeam }
+		json.Unmarshal(rec.Body.Bytes(), &out)
+		if verified && (len(out.Teams) != len(proTeams) || out.Teams[0].AvgElo != 1141) {
+			t.Errorf("подтверждённые: %d команд, ждали %d: %+v", len(out.Teams), len(proTeams), out.Teams)
+		}
+		if !verified && len(out.Teams) != 0 {
+			t.Errorf("неподтверждённые аккаунты показаны: %+v", out.Teams)
+		}
 	}
 }

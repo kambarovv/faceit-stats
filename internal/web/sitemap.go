@@ -30,7 +30,8 @@ func (p *Pages) Sitemap(w http.ResponseWriter, r *http.Request) {
 		set.URLs = append(set.URLs, sitemapURL{Loc: p.url("ru", path), LastMod: lastmod})
 		set.URLs = append(set.URLs, sitemapURL{Loc: p.url("en", path), LastMod: lastmod})
 	}
-	for _, path := range []string{"/", "/compare", "/info", "/privacy"} {
+	for _, path := range []string{"/", "/compare", "/pros", "/info", "/privacy",
+		"/top/eu", "/top/na", "/top/sa", "/top/sea", "/top/oce"} {
 		add(path, "")
 	}
 	for _, g := range guideList() { // статьи — только русские
