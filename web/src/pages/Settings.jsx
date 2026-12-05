@@ -3,7 +3,7 @@ import { useAuth } from '../useAuth'
 import { useT } from '../lang'
 import { Card } from '../components/ui'
 import NickField from '../components/NickField'
-import { go } from '../route'
+import { go, pageHref } from '../route'
 
 const T = {
   ru: {
@@ -153,7 +153,7 @@ export default function Settings() {
     deleteForm.run(async () => {
       await authed('/api/me', { method: 'DELETE', body: { password: deletePass } })
       logout()
-      go('') // на главную
+      go(pageHref('profile')) // на главную
     })
   }
 

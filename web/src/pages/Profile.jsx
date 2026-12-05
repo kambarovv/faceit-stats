@@ -7,7 +7,7 @@ import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
 import { enPlural, locale, useLang, useT } from '../lang'
 import { ROLES } from '../roles'
-import { compareHref, go, playerHref } from '../route'
+import { compareHref, go, pageHref, playerHref } from '../route'
 import { drawPlayerCard } from '../shareCard'
 import { useAuth } from '../useAuth'
 
@@ -265,7 +265,7 @@ export default function Profile({ nick }) {
     setTimeout(() => setShareMsg(''), 2500)
   }
 
-  const shareURL = player ? `${window.location.origin}/${playerHref(player.nickname)}` : ''
+  const shareURL = player ? `${window.location.origin}${playerHref(player.nickname)}` : ''
 
   async function copyLink() {
     try {
@@ -349,14 +349,18 @@ export default function Profile({ nick }) {
       {player && (
         <>
           <Card className="flex flex-wrap items-center justify-between gap-8 p-9">
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-6">
               <Avatar src={player.avatar} size={88} glow />
-              <div className="flex flex-col gap-2.5">
+              <div className="flex min-w-0 flex-1 basis-60 flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="font-display text-4xl font-extrabold tracking-tight">{player.nickname}</h1>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1 text-sm font-semibold uppercase text-soft">
                     {player.country}
                   </span>
+                </div>
+                {/* Кнопки — отдельной строкой: так они не теснят блок с ELO справа.
+                    -ml-2.5: текст первой кнопки встаёт ровно под ником (у кнопок свой отступ px-2.5). */}
+                <div className="-ml-2.5 flex flex-wrap items-center gap-x-1">
                   {player.faceit_url && (
                     <a href={player.faceit_url} target="_blank" rel="noopener noreferrer"
                       className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
@@ -405,7 +409,7 @@ export default function Profile({ nick }) {
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-9">
+            <div className="flex flex-none flex-wrap items-center gap-9">
               <LevelRing level={player.level} elo={player.elo} />
               <div className="flex flex-col">
                 <span className="text-sm text-muted">ELO</span>
@@ -460,7 +464,7 @@ export default function Profile({ nick }) {
                     {t.tracked}
                   </span>
                 ) : !token ? (
-                  <a href="#friends"
+                  <a href={pageHref('friends')}
                     className="inline-flex h-11 items-center rounded-xl border border-white/10 px-4 text-sm font-semibold text-soft hover:text-white">
                     {t.loginToTrack}
                   </a>

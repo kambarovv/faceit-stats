@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../api'
 import { Card } from '../components/ui'
+import { pageHref } from '../route'
 import { useAuth } from '../useAuth'
 import { useT } from '../lang'
 
@@ -65,7 +66,7 @@ function Done({ title, text, action, failed = false }) {
       <Card className="flex flex-col items-center gap-4 p-8 text-center">
         <h1 className={`font-display text-2xl font-extrabold ${failed ? 'text-loss' : ''}`}>{title}</h1>
         <p className="text-soft">{text}</p>
-        <a href="#friends" className="flex h-12 items-center rounded-xl bg-accent px-6 text-[15px] font-semibold text-[#06110E]">
+        <a href={pageHref('friends')} className="flex h-12 items-center rounded-xl bg-accent px-6 text-[15px] font-semibold text-[#06110E]">
           {action}
         </a>
       </Card>

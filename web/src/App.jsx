@@ -10,8 +10,9 @@ import Info from './pages/Info'
 import Settings from './pages/Settings'
 import Privacy from './pages/Privacy'
 import Unsubscribe from './pages/Unsubscribe'
+import { Guide, Guides } from './pages/Guides'
 import { ResetPassword, VerifyEmail } from './pages/EmailLink'
-import { TABS, parseRoute } from './route'
+import { TABS, go, pageHref, parseRoute } from './route'
 
 const T = {
   ru: {
@@ -24,6 +25,9 @@ const T = {
     language: 'Язык сайта',
     footer: 'CS2 Form — неофициальный сайт, не связан с FACEIT. Данные — FACEIT Data API.',
     privacy: 'Конфиденциальность',
+    guides: 'Статьи',
+    titles: { profile: 'Статистика FACEIT CS2', compare: 'Сравнение игроков', friends: 'Друзья', info: 'Справка',
+      settings: 'Настройки', privacy: 'Конфиденциальность', guides: 'Статьи' },
   },
   en: {
     tabs: { profile: 'Profile', compare: 'Compare', friends: 'Friends', info: 'Guide' },
@@ -35,6 +39,9 @@ const T = {
     language: 'Site language',
     footer: 'CS2 Form is an unofficial site, not affiliated with FACEIT. Data: FACEIT Data API.',
     privacy: 'Privacy',
+    guides: 'Guides (RU)',
+    titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', friends: 'Friends', info: 'Guide',
+      settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
 }
 
@@ -70,17 +77,44 @@ function LangSwitch() {
 
 export default function App() {
   const { token, me, logout } = useAuth()
+  const { lang } = useLang()
   const t = useT(T)
   const [route, setRoute] = useState(() => parseRoute())
   const tab = route.tab
 
-  // Вкладки — обычные ссылки: клик меняет адрес, как и кнопки «назад/вперёд».
-  // Следим за адресом и переключаем вкладку.
+  // Следим за адресом: переход внутри сайта (go → locationchange) и кнопки «назад/вперёд» (popstate).
   useEffect(() => {
-    const onHash = () => setRoute(parseRoute())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    const sync = () => setRoute(parseRoute())
+    window.addEventListener('locationchange', sync)
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('locationchange', sync)
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
   }, [])
+
+  // Все ссылки на сайте — обычные <a href="/player/...">: их видят поисковики, их можно открыть
+  // в новой вкладке. Обычный клик перехватываем и переходим без перезагрузки страницы.
+  useEffect(() => {
+    function onClick(e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = e.target.closest('a[href]')
+      if (!a || a.target || a.hasAttribute('download') || a.origin !== window.location.origin) return
+      if (a.pathname.startsWith('/api/') || /\.\w+$/.test(a.pathname)) return // файлы (sitemap.xml...) — как есть
+      e.preventDefault()
+      go(a.pathname + a.search + a.hash)
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
+  // Заголовок вкладки браузера. Для поисковиков его ставит сервер, а здесь — при переходах внутри сайта.
+  useEffect(() => {
+    const name = route.nick || (route.a && route.b ? `${route.a} vs ${route.b}` : t.titles[route.tab])
+    if (name) document.title = `${name} — CS2 Form`
+  }, [route, t])
 
   const name = me?.faceit_nickname || me?.email || ''
 
@@ -95,7 +129,7 @@ export default function App() {
         <nav aria-label={t.menu}
           className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto md:order-2 md:mx-0 md:w-auto">
           {TABS.map(id => (
-            <a key={id} href={`#${id === 'profile' ? '' : id}`} aria-current={tab === id ? 'page' : undefined}
+            <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
               className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3.5 text-sm font-medium ${
                 tab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
               }`}>
@@ -108,7 +142,7 @@ export default function App() {
           <LangSwitch />
           {token ? (
             <>
-              <a href="#settings" aria-label={t.settings} title={t.settingsShort}
+              <a href={pageHref('settings', lang)} aria-label={t.settings} title={t.settingsShort}
                 className="flex h-11 items-center gap-3 rounded-xl pr-1 hover:text-accent">
                 <Avatar src={me?.avatar} size={36} />
                 <span className="hidden max-w-40 truncate text-sm font-semibold sm:inline">{name}</span>
@@ -119,7 +153,7 @@ export default function App() {
               </button>
             </>
           ) : (
-            <a href="#friends"
+            <a href={pageHref('friends', lang)}
               className="flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E]">
               {t.login}
             </a>
@@ -136,6 +170,8 @@ export default function App() {
         {/* key: пока /api/me не ответил, me = null; когда ответит — форма создастся заново с ником. */}
         {tab === 'settings' && (token ? <Settings key={me ? 'ready' : 'loading'} /> : <Login />)}
         {tab === 'privacy' && <Privacy />}
+        {tab === 'guides' && <Guides />}
+        {tab === 'guide' && <Guide key={route.slug} slug={route.slug} />}
         {tab === 'verify' && <VerifyEmail token={route.code} />}
         {tab === 'reset' && <ResetPassword token={route.code} />}
         {tab === 'unsubscribe' && <Unsubscribe token={route.code} />}
@@ -143,7 +179,8 @@ export default function App() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/5 px-4 py-8 text-sm text-muted sm:px-8">
         <span>{t.footer}</span>
-        <a href="#privacy" className="inline-flex h-11 items-center hover:text-white">{t.privacy}</a>
+        <a href="/guides" className="inline-flex h-11 items-center hover:text-white">{t.guides}</a>
+        <a href={pageHref('privacy', lang)} className="inline-flex h-11 items-center hover:text-white">{t.privacy}</a>
       </footer>
     </div>
   )

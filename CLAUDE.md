@@ -28,7 +28,7 @@
 
 ## Сервер
 
-- Hetzner, `root@5.222.26.121`, ключ `~/.ssh/cs2form`. Выкладка: `./deploy/deploy.sh`. Секреты — `/etc/cs2form/env` (только root).
+- Hetzner, `root@5.222.26.121`, ключ `~/.ssh/cs2form`. Выкладка: `./deploy/deploy.sh` (ставит и `deploy/Caddyfile` и `deploy/cs2form.service` — **правь их в репозитории, не на сервере**). Caddy отдаёт файлы из `/var/www/cs2form`, всё остальное — в Go (страницы с заголовками). Секреты — `/etc/cs2form/env` (только root).
 - Резервные копии: таймер `cs2form-backup.timer`, каждую ночь в 04:00 UTC → `/var/backups/cs2form`, хранятся 14 дней. Восстановление — в начале `deploy/backup.sh`.
 
 ## Запуск
@@ -82,6 +82,7 @@ internal/storage/
   email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
   storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
   elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
+internal/web/                HTML-страницы для поисковиков: берёт собранный index.html (STATIC_DIR, по умолчанию web/dist), между <!--seo--> и <!--/seo--> вставляет title/description/canonical/hreflang/og, в #root — короткий текст (React его заменит). Профиль и сравнение — данные от FACEIT, 404 для несуществующих. sitemap.xml (игроки из elo_history), robots.txt. Статьи — guides/*.html (go:embed, в начале комментарий title/description/h1), /api/guides. Тексты SEO — texts.go (ru/en)
 internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (ru/en),
                              ссылка отписки — id + HMAC от JWT_SECRET (UnsubscribeToken / ParseUnsubscribe)
 internal/mail/                Sender: SMTP (Brevo, STARTTLS) и Log (письмо в лог, для разработки)
@@ -155,7 +156,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 ## Фронтенд (`web/`)
 
 - **Два языка: ru и en.** `src/lang.js`: `useT(T)`, `useLang()`, `locale(lang)`, `enPlural`. Тексты каждого файла — в нём же, в `const T = { ru: {...}, en: {...} }`; в компоненте `const t = useT(T)`. **Новый текст — сразу в оба языка, ключи одинаковые.** Роли — `useT(ROLES)`. Язык хранится в localStorage `lang`, по умолчанию — по языку браузера (СНГ → ru). Переключатель RU/EN в шапке; у вошедшего язык сохраняется и на сервере (`users.lang`) — на нём приходят письма.
-- Еженедельное письмо выключено по умолчанию, включается в настройках; `#unsubscribe/<код>` — страница отписки.
+- Еженедельное письмо выключено по умолчанию, включается в настройках; `/#unsubscribe/<код>` — страница отписки.
 
 - React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-loss`, `text-muted`, `text-soft`, `font-display`.
 - `src/api.js` — `request(url, {method, body, token})`, `getJSON(url)`.
@@ -165,7 +166,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`, `Info` (справка для новичков; пороги ролей там дублируют `roles.go` — меняй вместе).
 - `components/NickField.jsx` + `useSuggestions.js` — поле ника с подсказками (debounce 350 мс, от 3 символов). `Avatar` в `ui.jsx` — без картинки показывает значок-инкогнито. `MatchDetails.jsx` — раскрытый матч.
 - `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
-- Адреса — в `src/route.js` (`parseRoute`, `playerHref`, `compareHref`, `go`): `#player/<ник>`, `#compare/<a>/<b>` (сравнение запускается сразу), `#friends`, `#info`, `#settings`, `#privacy`. Вкладки — ссылки `<a href>`, переключение через `hashchange`. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу. Без ника в адресе поля пустые.
+- **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английская версия — те же пути с `/en` впереди (статьи только на русском, `/en/guides` → 301). Ссылки из писем остаются после `#` на главной: `/#verify/`, `/#reset/`, `/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
 - Профиль: кнопки «Сравнить» (вошёл — себя с игроком), «Ссылка», «Картинка» (`src/shareCard.js`, canvas 1200×630, без аватарки — иначе canvas не сохранить). «Следить за ELO» — только после входа.
 - `Settings.jsx` — ник, пароль, удаление аккаунта; `Privacy.jsx` — что храним (меняешь данные в базе — обнови текст). Совет по вето — `vetoAdvice` в `maps.js`.
 - Название сайта — **CS2 Form** (cs2form.com). Ключ токена в localStorage остался `faceit-stats-token` — не менять, иначе всех разлогинит.

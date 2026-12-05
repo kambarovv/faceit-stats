@@ -17,6 +17,7 @@ import (
 	"faceit-stats/internal/middleware"
 	"faceit-stats/internal/storage"
 	"faceit-stats/internal/tracker"
+	"faceit-stats/internal/web"
 
 	"github.com/joho/godotenv"
 )
@@ -95,6 +96,20 @@ func main() {
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
 	mux.Handle("GET /api/friends/leaderboard", auth.RequireAuth(http.HandlerFunc(h.FriendsLeaderboard)))
 
+	mux.HandleFunc("GET /api/guides", web.GuidesAPI)
+	mux.HandleFunc("GET /api/guides/{slug}", web.GuideAPI)
+
+	// HTML-страницы с заголовками для поисковиков: /player/..., /compare/..., /guides/...
+	// Нужен собранный сайт (npm run build). Нет его — страницы отдаёт Vite (разработка).
+	if pages, err := web.New(staticDir()+"/index.html", appURL(), client, store); err != nil {
+		log.Println("pages off:", err)
+	} else {
+		mux.HandleFunc("GET /sitemap.xml", pages.Sitemap)
+		mux.HandleFunc("GET /robots.txt", pages.Robots)
+		mux.HandleFunc("GET /api/", notFoundAPI) // неизвестный /api/... — не HTML-страница, а 404
+		mux.HandleFunc("GET /", pages.Serve)
+	}
+
 	rl := middleware.NewRateLimiter(30)
 	srv := &http.Server{
 		Addr:    listenAddr(),
@@ -152,4 +167,18 @@ func listenAddr() string {
 		return v
 	}
 	return ":8080"
+}
+
+// staticDir — папка собранного сайта (index.html). На сервере STATIC_DIR=/var/www/cs2form.
+func staticDir() string {
+	if v := os.Getenv("STATIC_DIR"); v != "" {
+		return v
+	}
+	return "web/dist"
+}
+
+func notFoundAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusNotFound)
+	w.Write([]byte(`{"error":"not found"}`))
 }

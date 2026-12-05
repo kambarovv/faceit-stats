@@ -31,7 +31,7 @@ func TestCompose(t *testing.T) {
 		"ELO: 2136 (+45 за неделю)",
 		"Матчей: 3, побед: 2 (67%)",
 		"Лучшая карта недели: Mirage — побед 100% (2 матча)",
-		"https://cs2form.com/#player/911",
+		"https://cs2form.com/player/911",
 		"Отписаться в один клик: https://cs2form.com/#unsubscribe/1.x",
 	} {
 		if !strings.Contains(body, want) {
@@ -43,7 +43,7 @@ func TestCompose(t *testing.T) {
 	if !strings.Contains(body, "Матчей на этой неделе не было") || strings.Contains(body, "за неделю)") {
 		t.Errorf("неделя без матчей и без истории ELO:\n%s", body)
 	}
-	if !strings.Contains(body, "#player/a%20b") {
+	if !strings.Contains(body, "/player/a%20b") {
 		t.Errorf("ник с пробелом в ссылке не закодирован:\n%s", body)
 	}
 }
@@ -140,7 +140,7 @@ func TestComposeEnglish(t *testing.T) {
 	if subject != "ELO this week: -50 — CS2 Form" {
 		t.Errorf("тема: %q", subject)
 	}
-	for _, want := range []string{"Hi, s1mple!", "ELO: 1550 (-50 this week)", "No matches this week.", "Unsubscribe in one click: u"} {
+	for _, want := range []string{"Hi, s1mple!", "https://x/en/player/s1mple", "ELO: 1550 (-50 this week)", "No matches this week.", "Unsubscribe in one click: u"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("нет %q:\n%s", want, body)
 		}

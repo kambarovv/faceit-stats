@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { langFromPath } from './route'
 
 // Языки сайта. Тексты каждой страницы лежат в её же файле, в объекте T = { ru: {...}, en: {...} }:
 //   const t = useT(T)   →   t.title, t.matches(5)
@@ -6,18 +7,19 @@ import { createContext, useContext } from 'react'
 // Добавляешь текст — добавь его в оба языка, иначе на английском будет undefined.
 export const LANGS = ['ru', 'en']
 
-// Языки, для которых по умолчанию показываем русский: в СНГ русский чаще понятнее английского.
-const RU_FIRST = ['ru', 'uk', 'be', 'kk', 'uz', 'ky', 'tg', 'az', 'hy', 'ka']
-
+// Язык задаёт адрес: /en/... — английский, остальное — русский (так у каждой версии свой адрес в поиске).
+// Выбор в переключателе запоминаем: зашёл потом по русской ссылке — вернём на английскую (и наоборот).
 export function detectLang() {
+  return langFromPath()
+}
+
+export function savedLang() {
   try {
     const saved = localStorage.getItem('lang')
-    if (LANGS.includes(saved)) return saved
+    return LANGS.includes(saved) ? saved : null
   } catch {
-    // localStorage может быть недоступен (приватный режим) — просто берём язык браузера
+    return null // localStorage может быть недоступен (приватный режим)
   }
-  const browser = (navigator.language || '').slice(0, 2).toLowerCase()
-  return RU_FIRST.includes(browser) ? 'ru' : 'en'
 }
 
 export const LangContext = createContext({ lang: 'ru', setLang: () => {} })

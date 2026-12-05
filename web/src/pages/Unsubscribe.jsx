@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { request } from '../api'
 import { useT } from '../lang'
 import { Card } from '../components/ui'
+import { pageHref } from '../route'
 
 const T = {
   ru: {
@@ -47,7 +48,7 @@ export default function Unsubscribe({ token }) {
     <Card className="mx-auto flex max-w-md flex-col items-center gap-4 px-8 py-10 text-center">
       <h1 className={`font-display text-2xl font-extrabold ${ok ? '' : 'text-loss'}`}>{ok ? t.done : t.failed}</h1>
       <p className="text-soft">{ok ? t.doneText : t.failedText}</p>
-      <a href="#settings" className="inline-flex h-11 items-center text-sm font-semibold text-accent hover:underline">
+      <a href={pageHref('settings')} className="inline-flex h-11 items-center text-sm font-semibold text-accent hover:underline">
         {t.settings}
       </a>
     </Card>

@@ -8,12 +8,28 @@ cs2form.com {
 		reverse_proxy 127.0.0.1:8080
 	}
 
-	# Всё остальное — собранный сайт (web/dist).
-	handle {
+	# Готовые файлы сайта (js, css, картинки) — прямо с диска.
+	# «/» — не файл: главную тоже собирает Go (там заголовки для поисковиков).
+	@static {
+		file {
+			root /var/www/cs2form
+		}
+		not path /
+	}
+	handle @static {
 		root * /var/www/cs2form
-		try_files {path} /index.html
 		file_server
 	}
+
+	# Остальное (/player/..., /compare/..., /guides/..., sitemap.xml, robots.txt) — в Go:
+	# он вставляет в index.html заголовок и описание страницы для Google и Яндекса.
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Файлы из /assets в имени содержат хеш (index-DUX60Ggs.js) и никогда не меняются —
+	# браузер может хранить их год. Так сайт открывается быстрее (Google это учитывает).
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

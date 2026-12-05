@@ -8,6 +8,8 @@ Wants=network-online.target
 User=cs2form
 Group=cs2form
 EnvironmentFile=/etc/cs2form/env
+# Собранный сайт: из него Go берёт index.html для страниц с заголовками (internal/web).
+Environment=STATIC_DIR=/var/www/cs2form
 ExecStart=/opt/cs2form/server
 Restart=on-failure
 RestartSec=3

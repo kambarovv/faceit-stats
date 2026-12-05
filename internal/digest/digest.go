@@ -213,7 +213,7 @@ var texts = map[string]digestTexts{
 		matches:     "Матчей: %d, побед: %d (%.0f%%)\n",
 		form:        "K/D: %.2f · ADR: %.1f · Хедшоты: %.0f%%\n",
 		bestMap:     "Лучшая карта недели: %s — побед %.0f%% (%d %s)\n",
-		profile:     "\nПрофиль: %s/#player/%s\n",
+		profile:     "\nПрофиль: %s/player/%s\n",
 		why:         "\n—\nТы получаешь это письмо, потому что включил его в настройках CS2 Form.\n",
 		unsubscribe: "Отписаться в один клик: %s\n",
 		matchWord:   matchWordRu,
@@ -227,7 +227,7 @@ var texts = map[string]digestTexts{
 		matches:     "Matches: %d, wins: %d (%.0f%%)\n",
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Best map of the week: %s — %.0f%% wins (%d %s)\n",
-		profile:     "\nProfile: %s/#player/%s\n",
+		profile:     "\nProfile: %s/en/player/%s\n",
 		why:         "\n—\nYou get this email because you turned it on in CS2 Form settings.\n",
 		unsubscribe: "Unsubscribe in one click: %s\n",
 		matchWord: func(n int) string {
