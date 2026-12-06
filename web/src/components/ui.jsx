@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { plural } from '../format'
 import { enPlural, useT } from '../lang'
 
 const T = {
@@ -18,6 +19,8 @@ const T = {
     level: 'Уровень',
     max: 'Максимальный',
     toNext: (next, toNext) => `до ${next}-го: ${toNext} ELO`,
+    winsToNext: n => `≈ ${n} ${plural(n, ['победа', 'победы', 'побед'])}`,
+    winsHint: 'Примерно: за победу дают около 25 ELO, точная формула FACEIT не публикуется',
     buffer: n => `запас: ${n} ELO`,
     nearDerank: ' — близко к понижению',
     chartEmpty: 'История появится, когда трекер запишет несколько изменений ELO',
@@ -40,6 +43,8 @@ const T = {
     level: 'Level',
     max: 'Max level',
     toNext: (next, toNext) => `to level ${next}: ${toNext} ELO`,
+    winsToNext: n => `≈ ${n} ${enPlural(n, 'win', 'wins')}`,
+    winsHint: "Rough estimate: a win gives about 25 ELO; FACEIT doesn't publish the exact formula",
     buffer: n => `buffer: ${n} ELO`,
     nearDerank: ' — close to derank',
     chartEmpty: 'History will appear once the tracker records a few ELO changes',
@@ -50,6 +55,8 @@ const T = {
 
 // Пороги уровней FACEIT для CS2: минимальный ELO каждого уровня
 const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
+// Примерно столько ELO дают за победу (точная формула FACEIT не публикуется)
+const ELO_PER_WIN = 25
 
 export function Card({ className = '', children }) {
   return (
@@ -182,6 +189,7 @@ export function LevelRing({ level, elo }) {
   const to = LEVEL_MIN[level] ?? from
   const progress = isMax ? 1 : Math.min(1, Math.max(0, (elo - from) / (to - from)))
   const toNext = isMax ? 0 : to - elo
+  const winsToNext = Math.ceil(toNext / ELO_PER_WIN)
   // Запас: сколько ELO можно потерять, оставаясь на этом уровне. На 1-м уровне падать некуда.
   const buffer = level > 1 ? elo - from + 1 : null
 
@@ -203,6 +211,9 @@ export function LevelRing({ level, elo }) {
         <span className="text-sm text-muted">{t.level}</span>
         <span className="text-sm text-soft">
           {isMax ? t.max : t.toNext(level + 1, toNext)}
+          {!isMax && winsToNext > 0 && (
+            <span className="text-muted" title={t.winsHint}> · {t.winsToNext(winsToNext)}</span>
+          )}
         </span>
         {buffer !== null && buffer > 0 && (
           <span className={`text-sm ${buffer <= 25 ? 'text-loss' : 'text-muted'}`}>

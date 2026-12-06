@@ -47,6 +47,10 @@ func TestFindTeammates(t *testing.T) {
 	if len(got.Mates) != 1 || got.Mates[0].Nickname != "nick-duo" {
 		t.Errorf("тиммейты (once* — по одному матчу, их не показываем): %+v", got.Mates)
 	}
+	// duo (5 матчей вместе) — постоянный напарник: 5 матчей в пати (4 победы), остальные 6 — соло (3 победы)
+	if got.Party.Matches != 5 || got.Party.Wins != 4 || got.Solo.Matches != 6 || got.Solo.Wins != 3 {
+		t.Errorf("пати/соло: %+v / %+v", got.Party, got.Solo)
+	}
 	if len(got.Opponents) != 2 || got.Opponents[0].Nickname != "nick-pal" || got.Opponents[0].Wins != 3 {
 		t.Errorf("соперники: %+v", got.Opponents)
 	}

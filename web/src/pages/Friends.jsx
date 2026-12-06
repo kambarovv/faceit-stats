@@ -60,6 +60,9 @@ const T = {
     compareLabel: nick => `Сравнить себя с ${nick}`,
     compareTitle: 'Сравнить со мной',
     removeLabel: nick => `Удалить ${nick} из друзей`,
+    overtakesTitle: 'Обгоны за неделю',
+    theyPassed: (nick, their, mine) => `${nick} теперь выше тебя по ELO: ${their} против твоих ${mine}`,
+    youPassed: (nick, mine, their) => `Ты теперь выше ${nick} по ELO: ${mine} против ${their}`,
   },
   en: {
     boards: {
@@ -101,6 +104,9 @@ const T = {
     compareLabel: nick => `Compare yourself with ${nick}`,
     compareTitle: 'Compare with me',
     removeLabel: nick => `Remove ${nick} from friends`,
+    overtakesTitle: 'Overtakes this week',
+    theyPassed: (nick, their, mine) => `${nick} passed you in ELO: ${their} vs your ${mine}`,
+    youPassed: (nick, mine, their) => `You passed ${nick} in ELO: ${mine} vs ${their}`,
   },
 }
 
@@ -113,6 +119,32 @@ function signed(v) {
 
 function formatDay(iso, lang) {
   return new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' })
+}
+
+// Кто кого обогнал по ELO за неделю. ELO неделю назад = текущий ELO − рост за 7 дней
+// (рост берём из рейтинга rankings.elo_week). У кого роста нет (нет истории) — пропускаем.
+// Возвращает до 3 обгонов: сначала твои, потом друзей; в каждой группе — по разнице ELO сейчас.
+function findOvertakes(players, growth, myNick) {
+  const weekByNick = new Map(growth.map(e => [e.nickname.toLowerCase(), e.value]))
+  const me = players.find(p => p.nickname.toLowerCase() === myNick)
+  const myWeek = me && weekByNick.get(myNick)
+  if (myWeek === undefined) return []
+  const myPast = me.elo - myWeek
+
+  const mine = [] // ты обогнал
+  const theirs = [] // обогнали тебя
+  for (const p of players) {
+    const key = p.nickname.toLowerCase()
+    if (key === myNick || !weekByNick.has(key)) continue
+    const past = p.elo - weekByNick.get(key)
+    if (past < myPast && p.elo > me.elo) theirs.push({ nickname: p.nickname, elo: p.elo, gap: p.elo - me.elo })
+    if (past > myPast && p.elo < me.elo) mine.push({ nickname: p.nickname, elo: p.elo, gap: me.elo - p.elo })
+  }
+  const byGap = (a, b) => b.gap - a.gap
+  return [
+    ...mine.sort(byGap).map(o => ({ ...o, mine: true })),
+    ...theirs.sort(byGap).map(o => ({ ...o, mine: false })),
+  ].slice(0, 3).map(o => ({ ...o, myElo: me.elo }))
 }
 
 export default function Friends() {
@@ -177,6 +209,7 @@ export default function Friends() {
   // Переключатель показываем, только если хотя бы у одного игрока есть форма.
   const hasRecent = players.some(p => p.recent)
   const showRecent = hasRecent && period === 'recent'
+  const overtakes = data ? findOvertakes(players, data.rankings?.elo_week ?? [], myNick) : []
 
   return (
     <div className="flex flex-col gap-7">
@@ -208,6 +241,20 @@ export default function Friends() {
 
       {players.length > 0 && (
         <>
+          {/* Сначала новость простыми словами: кто кого обогнал. Нет обгонов — карточки нет. */}
+          {overtakes.length > 0 && (
+            <Card className="flex flex-col gap-2 px-6 py-5">
+              <h2 className="font-display text-lg font-bold">{t.overtakesTitle}</h2>
+              <ul className="flex flex-col gap-1.5">
+                {overtakes.map(o => (
+                  <li key={o.nickname} className={o.mine ? 'font-semibold text-accent' : 'text-soft'}>
+                    {o.mine ? t.youPassed(o.nickname, o.myElo, o.elo) : t.theyPassed(o.nickname, o.elo, o.myElo)}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
           {hasRecent && (
             <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
           )}

@@ -4,6 +4,8 @@ import { Avatar, Card, EloChart, FormStreak, LevelRing, ResultBadge, Segmented, 
 import MapStats from '../components/MapStats'
 import MatchDetails from '../components/MatchDetails'
 import Teammates from '../components/Teammates'
+import Badges from '../components/Badges'
+import PlayerCard from '../components/PlayerCard'
 import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
 import { enPlural, locale, useLang, useT } from '../lang'
@@ -419,6 +421,8 @@ export default function Profile({ nick }) {
             </div>
           </Card>
 
+          <Badges badges={player.badges} />
+
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {recent && (
@@ -453,6 +457,8 @@ export default function Profile({ nick }) {
                 trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
             </div>
           </div>
+
+          <PlayerCard player={player} />
 
           <div className="flex flex-wrap gap-5">
             <Card className="flex min-w-0 flex-[2_1_560px] flex-col gap-5 p-7">

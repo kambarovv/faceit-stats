@@ -69,7 +69,8 @@ internal/stats/
   compare.go                 Compare(a, b), CompareForm(a, b) → []Row{name, a, b}
   form.go                    Form, RecentForm(matches) — форма за последние матчи
   maps.go                    MapsFromMatches, RecentMaps (последние 10 матчей) — карты из списка матчей
-  teammates.go               FindTeammates (лучший дуэт — от 5 матчей вместе), FindMet
+  teammates.go               FindTeammates (лучший дуэт — от 5 матчей вместе; пати/соло — «постоянный напарник» = 3+ матча из 100), FindMet
+  card.go                    PlayerCard — карточка «как в FIFA»: оценки 30–99 (scale: «средний игрок» → 50, «про» → 95), общий = 60% игра + 40% ELO; Badges — значки (id + value, тексты на сайте)
   picker.go                  PickMaps — команда на карте = сумма матчей/побед игроков; перевес — от 20 матчей у каждой
 internal/handlers/
   handlers.go                интерфейсы FaceitAPI и Store; Handler: load(), Player, Matches, History, Compare, Track

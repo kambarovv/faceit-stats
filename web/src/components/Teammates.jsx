@@ -20,6 +20,14 @@ const T = {
     error: 'Не удалось загрузить тиммейтов.',
     empty: 'В последних матчах нет игроков, которые встречались бы чаще одного раза.',
     none: 'Никого',
+    partyRate: (pct, n) => `С пати — ${pct}% побед (${n} ${plural(n, MATCH_WORDS)})`,
+    soloRate: (pct, n) => `соло — ${pct}% (${n} ${plural(n, MATCH_WORDS)})`,
+    partyBetter: 'С пати получается лучше.',
+    soloBetter: 'Соло получается лучше.',
+    same: 'С пати и соло — одинаково.',
+    mostlyParty: 'Почти всегда играет в пати — сравнивать не с чем.',
+    mostlySolo: 'Почти всегда играет соло — сравнивать не с чем.',
+    partyHint: 'Пати — матч с напарником, с которым сыграно 3+ игры из последних 100 (FACEIT не говорит, кто был в пати).',
   },
   en: {
     title: 'Plays with',
@@ -35,6 +43,14 @@ const T = {
     error: "Couldn't load teammates.",
     empty: 'No players met more than once in recent matches.',
     none: 'Nobody',
+    partyRate: (pct, n) => `In a party — ${pct}% wins (${n} ${enPlural(n, 'match', 'matches')})`,
+    soloRate: (pct, n) => `solo — ${pct}% (${n} ${enPlural(n, 'match', 'matches')})`,
+    partyBetter: 'Does better in a party.',
+    soloBetter: 'Does better solo.',
+    same: 'Party or solo — about the same.',
+    mostlyParty: 'Almost always plays in a party — nothing to compare with.',
+    mostlySolo: 'Almost always plays solo — nothing to compare with.',
+    partyHint: "Party = a match with a teammate you've played 3+ of the last 100 games with (FACEIT doesn't say who was in the party).",
   },
 }
 
@@ -67,6 +83,40 @@ function PersonRow({ p }) {
         </span>
       </div>
     </li>
+  )
+}
+
+// Меньше стольких матчей с одной стороны — сравнивать пати и соло не с чем.
+const PARTY_MIN_MATCHES = 5
+// Разница меньше стольких процентных пунктов — считаем «одинаково».
+const PARTY_SAME_DIFF = 3
+
+// Вывод «пати или соло» одной строкой. Старый ответ сервера без party/solo — ничего не показываем.
+function PartyVerdict({ party, solo }) {
+  const t = useT(T)
+  if (!party || !solo) return null
+  const fewParty = party.matches < PARTY_MIN_MATCHES
+  const fewSolo = solo.matches < PARTY_MIN_MATCHES
+  if (fewParty && fewSolo) return null // матчей совсем мало — вывод был бы случайным
+
+  let text
+  if (fewSolo) {
+    text = t.mostlyParty
+  } else if (fewParty) {
+    text = t.mostlySolo
+  } else {
+    const diff = party.win_rate - solo.win_rate
+    let verdict = t.same
+    if (diff >= PARTY_SAME_DIFF) verdict = t.partyBetter
+    if (diff <= -PARTY_SAME_DIFF) verdict = t.soloBetter
+    text = `${t.partyRate(Math.round(party.win_rate), party.matches)}, ${t.soloRate(Math.round(solo.win_rate), solo.matches)}. ${verdict}`
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-soft">{text}</p>
+      <p className="text-xs text-muted">{t.partyHint}</p>
+    </div>
   )
 }
 
@@ -133,6 +183,8 @@ export default function Teammates({ nickname }) {
           ) : (
             <p className="rounded-2xl bg-white/[0.03] px-5 py-4 text-sm text-soft">{t.noDuo(data.matches)}</p>
           )}
+
+          <PartyVerdict party={data.party} solo={data.solo} />
 
           {/* На телефоне списки друг под другом, на широком экране — рядом */}
           <div className="flex flex-col gap-6 md:flex-row md:gap-8">

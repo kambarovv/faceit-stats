@@ -20,8 +20,30 @@ type Teammates struct {
 	Matches   int    `json:"matches"`   // сколько матчей посмотрели
 	Mates     []Mate `json:"mates"`     // частые тиммейты, сначала самые частые
 	Opponents []Mate `json:"opponents"` // частые соперники
-	BestDuo   *Mate  `json:"best_duo"`  // лучший винрейт среди тиммейтов с MinDuoMatches+ матчей; nil — нет такого
+	BestDuo   *Mate  `json:"best_duo"`
+	Party     Record `json:"party"` // матчи с постоянным напарником
+	Solo      Record `json:"solo"`  // матчи без постоянных напарников  // лучший винрейт среди тиммейтов с MinDuoMatches+ матчей; nil — нет такого
 }
+
+// Record — сколько сыграно и выиграно.
+type Record struct {
+	Matches int     `json:"matches"`
+	Wins    int     `json:"wins"`
+	WinRate float64 `json:"win_rate"`
+}
+
+func (r *Record) add(won bool) {
+	r.Matches++
+	if won {
+		r.Wins++
+	}
+	r.WinRate = float64(r.Wins) / float64(r.Matches) * 100
+}
+
+// RegularMatches — с какого числа совместных матчей тиммейт — «постоянный напарник».
+// FACEIT не говорит, кто был в пати, поэтому угадываем: с незнакомцами 3 раза за 100 матчей
+// почти не попадаешь.
+const RegularMatches = 3
 
 // MinDuoMatches — со сколькими совместными матчами тиммейт может быть «лучшим дуэтом».
 // Меньше — случайность: 2 из 2 побед ещё ничего не значат.
@@ -67,6 +89,26 @@ func FindTeammates(history []faceit.HistoryMatch, playerID string) Teammates {
 	}
 
 	t := Teammates{Matches: counted, Mates: top(mates), Opponents: top(opps)}
+
+	// Второй проход: матч «в пати», если в команде был хотя бы один постоянный напарник.
+	for _, m := range history {
+		side := m.SideOf(playerID)
+		if side == "" || m.Winner == "" {
+			continue
+		}
+		party := false
+		for _, p := range m.Teams[side] {
+			if mt, ok := mates[p.ID]; ok && p.ID != playerID && mt.Matches >= RegularMatches {
+				party = true
+				break
+			}
+		}
+		if party {
+			t.Party.add(m.Winner == side)
+		} else {
+			t.Solo.add(m.Winner == side)
+		}
+	}
 	for _, mt := range mates {
 		if mt.Matches < MinDuoMatches {
 			continue

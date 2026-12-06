@@ -85,6 +85,9 @@ type ProfileResponse struct {
 	RecentMaps []faceit.MapStats `json:"recent_maps"`
 	// Tracked — трекер записывает ELO игрока каждый час (кнопка «Следить за ELO»).
 	Tracked bool `json:"tracked"`
+	// Card — карточка игрока «как в FIFA» (оценки 30–99), Badges — значки достижений.
+	Card   stats.Card    `json:"card"`
+	Badges []stats.Badge `json:"badges"`
 }
 
 // MapSet — карты одного игрока за два периода (для сравнения).
@@ -143,6 +146,12 @@ func (h *Handler) loadProfile(ctx context.Context, nickname string) (ProfileResp
 		log.Println("save elo:", err)
 	}
 
+	allMaps := raw.Maps()
+	badges := stats.Badges(ps, p.Games.CS2.Level, recent, matches, allMaps)
+	if badges == nil {
+		badges = []stats.Badge{} // [] вместо null: сайту проще
+	}
+
 	return ProfileResponse{
 		PlayerResponse: PlayerResponse{
 			PlayerID: p.ID,
@@ -157,8 +166,10 @@ func (h *Handler) loadProfile(ctx context.Context, nickname string) (ProfileResp
 			Recent:   recent,
 		},
 		Matches:    matches,
-		Maps:       raw.Maps(),
+		Maps:       allMaps,
 		RecentMaps: recentMaps,
+		Card:       stats.PlayerCard(ps, recent, p.Games.CS2.Elo),
+		Badges:     badges,
 	}, nil
 }
 
