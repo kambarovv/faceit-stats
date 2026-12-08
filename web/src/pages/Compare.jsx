@@ -35,6 +35,14 @@ const T = {
     allNote: 'Всё время — включая матчи CS:GO',
     tie: (a, b) => `Равенство по категориям: ${a} — ${b}`,
     ahead: (nick, wins, total) => `${nick} впереди по категориям: ${wins} из ${total}`,
+    stronger: nick => `С учётом уровня соперников сильнее ${nick}`,
+    even: 'С учётом уровня соперников — примерно на равных',
+    strength: (nick, elo) => `${nick}: игра тянет на ≈ ${elo} ELO`,
+    lobby: (weak, strong, elo) =>
+      `${strong} играет против соперников сильнее (≈ ${elo} ELO), поэтому цифры ${weak} пересчитаны под его лобби: мелкие цифры «≈» — сколько это стоило бы там. Хедшоты не пересчитываем — это манера стрельбы.`,
+    sameLobby: 'Уровень соперников у обоих примерно одинаковый — сравниваем цифры как есть.',
+    inLobby: v => `≈ ${v} у сильных`,
+    how: 'Как считаем: FACEIT подбирает соперников по ELO. Каждые 1000 ELO разницы считаем игрой «вдвое сложнее»: K/D и шансы на победу делим на 2, ADR — примерно на 1.4 (урон падает мягче, чем K/D). Это оценка, точной формулы FACEIT не публикует.',
   },
   en: {
     labels: {
@@ -61,6 +69,14 @@ const T = {
     allNote: 'All time — including CS:GO matches',
     tie: (a, b) => `Tied on categories: ${a} — ${b}`,
     ahead: (nick, wins, total) => `${nick} leads on categories: ${wins} of ${total}`,
+    stronger: nick => `Adjusted for opponent strength, ${nick} is stronger`,
+    even: 'Adjusted for opponent strength — roughly even',
+    strength: (nick, elo) => `${nick}: plays like ≈ ${elo} ELO`,
+    lobby: (weak, strong, elo) =>
+      `${strong} faces stronger opponents (≈ ${elo} ELO), so ${weak}'s numbers are converted to that lobby: the small "≈" numbers show what they'd be worth there. Headshots aren't converted — that's aiming style.`,
+    sameLobby: 'Both face opponents of about the same level — numbers are compared as they are.',
+    inLobby: v => `≈ ${v} vs stronger`,
+    how: 'How it works: FACEIT matches you with opponents of similar ELO. Every 1000 ELO of difference counts as "twice as hard": K/D and the odds of winning are halved, ADR drops about 1.4× (damage falls more gently than K/D). It\'s an estimate — FACEIT doesn\'t publish an exact formula.',
   },
 }
 
@@ -73,6 +89,9 @@ const FORMATS = {
   'Entry success %': v => `${Math.round(v)}%`,
   'Clutch 1v1 %': v => `${Math.round(v)}%`,
 }
+
+// Число, округлённое так же, как показываем (для сравнения «кто больше»).
+const FORMAT_NUM = (name, v) => parseFloat((FORMATS[name] ?? String)(v))
 
 function PlayerCard({ player, color, align = 'left' }) {
   const t = useT(T)
@@ -138,8 +157,17 @@ export default function Compare({ initialA = '', initialB = '' }) {
   const hasRecent = Boolean(data?.recent_rows)
   const showRecent = hasRecent && period === 'recent'
   const rows = data ? (showRecent ? data.recent_rows : data.rows) : []
-  const winsA = rows.filter(r => r.a > r.b).length
-  const winsB = rows.filter(r => r.b > r.a).length
+  // Победителя в строке выбираем по пересчитанным значениям (adj_a, adj_b): с учётом уровня соперников.
+  // Округляем как на экране, чтобы «0.98 против 0.98» не считалось чьей-то победой.
+  const winsA = rows.filter(r => FORMAT_NUM(r.name, r.adj_a) > FORMAT_NUM(r.name, r.adj_b)).length
+  const winsB = rows.filter(r => FORMAT_NUM(r.name, r.adj_b) > FORMAT_NUM(r.name, r.adj_a)).length
+  // «Игра тянет на N ELO» за выбранный период. Разница до 30 ELO — «на равных» (это шум).
+  const strength = data ? (showRecent ? data.strength?.recent : data.strength?.all) : null
+  const strongerNick = strength && Math.abs(strength.a - strength.b) > 30
+    ? (strength.a > strength.b ? data.a.nickname : data.b.nickname) : null
+  // У кого лобби слабее (его цифры пересчитаны). Разница до 50 ELO — лобби одинаковые.
+  const eloGap = data ? data.a.elo - data.b.elo : 0
+  const weakSide = Math.abs(eloGap) < 50 ? null : eloGap > 0 ? 'b' : 'a'
 
   return (
     <div className="flex flex-col gap-7">
@@ -189,28 +217,57 @@ export default function Compare({ initialA = '', initialB = '' }) {
             </span>
           </div>
 
+          {strength && (
+            <Card className="flex flex-col gap-2 px-7 py-6">
+              <p className="font-display text-lg font-bold">
+                {strongerNick ? t.stronger(strongerNick) : t.even}
+              </p>
+              <p className="text-sm">
+                <span className="text-accent">{t.strength(data.a.nickname, strength.a)}</span>
+                <span className="text-muted"> · </span>
+                <span className="text-rival">{t.strength(data.b.nickname, strength.b)}</span>
+              </p>
+              <p className="text-sm text-soft">
+                {weakSide
+                  ? t.lobby(data[weakSide].nickname, data[weakSide === 'a' ? 'b' : 'a'].nickname, Math.max(data.a.elo, data.b.elo))
+                  : t.sameLobby}
+              </p>
+              <p className="text-xs text-muted">{t.how}</p>
+            </Card>
+          )}
+
           <Card className="flex flex-col p-7">
             {rows.map(row => {
               const meta = { label: t.labels[row.name] ?? row.name, fmt: FORMATS[row.name] ?? (v => v) }
-              const top = Math.max(row.a, row.b) || 1
-              const aWins = row.a > row.b
-              const bWins = row.b > row.a
+              // Полоски и цвет — по пересчитанным значениям, крупные цифры — настоящие.
+              const top = Math.max(row.adj_a, row.adj_b) || 1
+              const aWins = FORMAT_NUM(row.name, row.adj_a) > FORMAT_NUM(row.name, row.adj_b)
+              const bWins = FORMAT_NUM(row.name, row.adj_b) > FORMAT_NUM(row.name, row.adj_a)
+              // Мелкая подпись «≈ X у сильных» — только у игрока из более слабого лобби и только если значение поменялось.
+              const note = side => row.adjusted && weakSide === side &&
+                meta.fmt(row[`adj_${side}`]) !== meta.fmt(row[side]) ? t.inLobby(meta.fmt(row[`adj_${side}`])) : null
               return (
                 <div key={row.name} className="flex items-center gap-3.5 border-b border-white/5 py-3.5">
-                  <span className={`w-16 flex-none text-right font-display text-xl tabular-nums ${aWins ? 'font-extrabold text-accent' : 'font-semibold text-muted'}`}>
-                    {meta.fmt(row.a)}
+                  <span className="flex w-20 flex-none flex-col items-end">
+                    <span className={`font-display text-xl tabular-nums ${aWins ? 'font-extrabold text-accent' : 'font-semibold text-muted'}`}>
+                      {meta.fmt(row.a)}
+                    </span>
+                    {note('a') && <span className="whitespace-nowrap text-[11px] text-muted">{note('a')}</span>}
                   </span>
                   <div className="flex h-2 min-w-0 flex-1 justify-end overflow-hidden rounded-full bg-white/5">
                     <div className={`h-full rounded-full ${aWins ? 'bg-accent' : 'bg-white/20'}`}
-                      style={{ width: `${(row.a / top) * 100}%` }} />
+                      style={{ width: `${(row.adj_a / top) * 100}%` }} />
                   </div>
                   <span className="w-32 flex-none text-center text-sm text-soft">{meta.label}</span>
                   <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5">
                     <div className={`h-full rounded-full ${bWins ? 'bg-rival' : 'bg-white/20'}`}
-                      style={{ width: `${(row.b / top) * 100}%` }} />
+                      style={{ width: `${(row.adj_b / top) * 100}%` }} />
                   </div>
-                  <span className={`w-16 flex-none font-display text-xl tabular-nums ${bWins ? 'font-extrabold text-rival' : 'font-semibold text-muted'}`}>
-                    {meta.fmt(row.b)}
+                  <span className="flex w-20 flex-none flex-col items-start">
+                    <span className={`font-display text-xl tabular-nums ${bWins ? 'font-extrabold text-rival' : 'font-semibold text-muted'}`}>
+                      {meta.fmt(row.b)}
+                    </span>
+                    {note('b') && <span className="whitespace-nowrap text-[11px] text-muted">{note('b')}</span>}
                   </span>
                 </div>
               )

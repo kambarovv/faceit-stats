@@ -36,6 +36,7 @@ const T = {
     notFound: 'Игрок не найден. Проверь ник.',
     title: 'Друзья',
     subtitle: 'Кто лучший в вашей компании — по ролям',
+    lobbyNote: 'Друзья играют на разных уровнях, а FACEIT подбирает соперников по ELO. Поэтому K/D, первые дуэли и клатчи сравниваем с учётом уровня соперников: мелкое «≈» — значение в лобби самого сильного из вас, места — по нему.',
     friendNick: 'Ник друга на FACEIT',
     adding: 'Добавляю…',
     add: 'Добавить',
@@ -80,6 +81,7 @@ const T = {
     notFound: 'Player not found. Check the nickname.',
     title: 'Friends',
     subtitle: 'Who’s the best in your squad — by role',
+    lobbyNote: 'Friends play at different levels, and FACEIT matches you with opponents of similar ELO. So K/D, opening duels and clutches are compared adjusted for opponent strength: the small "≈" is the value in the strongest friend’s lobby, and places follow it.',
     friendNick: 'Friend’s FACEIT nickname',
     adding: 'Adding…',
     add: 'Add',
@@ -217,6 +219,7 @@ export default function Friends() {
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
           <p className="text-muted">{t.subtitle}</p>
+          <p className="text-xs text-muted">{t.lobbyNote}</p>
         </div>
         <form onSubmit={addFriend} className="flex flex-wrap gap-2.5">
           <NickField value={nick} onChange={setNick} wrapperClassName="min-w-60 flex-1"
@@ -305,6 +308,10 @@ export default function Friends() {
                           {entry.value === null
                             ? <span className="text-sm font-medium text-muted">{t.noMatches}</span>
                             : board.fmt(entry.value)}
+                          {/* Места — с учётом уровня соперников: мелко — значение в лобби самого сильного. */}
+                          {entry.adj != null && board.fmt(entry.adj) !== board.fmt(entry.value) && (
+                            <span className="block text-right text-[11px] font-medium text-muted">≈ {board.fmt(entry.adj)}</span>
+                          )}
                         </span>
                       </li>
                     )

@@ -66,7 +66,7 @@ internal/faceit/
   maps.go                    MapStats, Stats.Maps() — статистика по картам из segments (K/D = Kills/Deaths)
 internal/stats/
   roles.go                   MainRole(ps) → "rifler" | "sniper" | "entry" | "support"
-  compare.go                 Compare(a, b), CompareForm(a, b) → []Row{name, a, b}
+  compare.go                 Compare/CompareForm(a, b, eloA, eloB) → []Row{name, a, b, adj_a, adj_b, adjusted}; Strength — «игра тянет на N ELO»
   form.go                    Form, RecentForm(matches) — форма за последние матчи
   maps.go                    MapsFromMatches, RecentMaps (последние 10 матчей) — карты из списка матчей
   teammates.go               FindTeammates (лучший дуэт — от 5 матчей вместе; пати/соло — «постоянный напарник» = 3+ матча из 100), FindMet
@@ -158,6 +158,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 
 - `GET /players/{id}/stats/cs2` → блок `lifetime` — это статистика **за всё время, включая старые матчи CS:GO** (у игрока 911: 1326 матчей CS2 + 582 CS:GO = 1908 в API).
 - Поле `K/D Ratio` в lifetime и в картах — это **сумма K/D по матчам**, а не K/D. Готовые поля (`Average K/D Ratio`, `Win Rate %`, `Entry Success Rate`…) **округлены** — считаем точно из сумм через `ratio()` в `faceit/stats.go`, готовое поле только запасное.
+- **Сравнение игроков — с учётом уровня соперников** (`stats/compare.go`): FACEIT подбирает соперников по ELO, поэтому сырые K/D разных уровней сравнивать нельзя. Цифры слабейшего пересчитываем в лобби сильнейшего: `EloDoubling = 1000` ELO = «вдвое сложнее» — K/D и шансы на победу (винрейт, первые дуэли, клатчи) ×2^(Δ/1000), ADR — корень из этого, хедшоты не меняем. Победителя строки выбираем по `adj_*`.
 - **Единые формулы везде** (всё время, форма, карты, сравнение): K/D = среднее K/D за матч (как у FACEIT); ADR = урон / раунды; HS% = среднее за матч; винрейт = Wins / Matches. Форма и карты из матчей считаются одной функцией `RecentForm`.
 - `Sniper Kill Rate` — это AWP-убийства **на раунд**, а не доля. Доля = `Total Sniper Kills / Total Kills with extended stats`. Роль «снайпер» — от 35% убийств с AWP.
 - `Rounds` в картах включает раунды CS:GO без урона — для ADR и раундовых показателей делим на `Total Rounds with extended stats`.

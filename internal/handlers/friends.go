@@ -77,6 +77,9 @@ func (h *Handler) RemoveFriend(w http.ResponseWriter, r *http.Request) {
 type rankEntry struct {
 	Nickname string  `json:"nickname"`
 	Value    float64 `json:"value"`
+	// Adj — значение в лобби самого сильного из друзей (stats/compare.go). Места — по нему.
+	// nil — показатель не зависит от уровня соперников (доля AWP, гранаты, рост ELO).
+	Adj *float64 `json:"adj,omitempty"`
 }
 
 // GET /api/friends/leaderboard
@@ -134,28 +137,52 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 		players = append(players, results[i])
 	}
 
-	rank := func(get func(faceit.PlayerStats) float64) []rankEntry {
+	// Друзья бывают разного уровня, а FACEIT подбирает соперников по ELO: K/D 1.3 на 5 уровне
+	// и K/D 1.0 на 9-м — не одно и то же. Поэтому K/D, первые дуэли и клатчи пересчитываем
+	// в лобби самого сильного из друзей (как в сравнении) и места даём по пересчитанным значениям.
+	ref := 0
+	for _, p := range players {
+		ref = max(ref, p.Elo)
+	}
+	// adjust — как пересчитать показатель в лобби ref; nil — не пересчитывать.
+	type adjust func(v float64, elo, ref int) float64
+
+	sortEntries := func(entries []rankEntry) {
+		key := func(e rankEntry) float64 {
+			if e.Adj != nil {
+				return *e.Adj
+			}
+			return e.Value
+		}
+		slices.SortStableFunc(entries, func(a, b rankEntry) int { return cmp.Compare(key(b), key(a)) })
+	}
+	entry := func(p PlayerResponse, v float64, adj adjust) rankEntry {
+		e := rankEntry{Nickname: p.Nickname, Value: v}
+		if adj != nil && p.Elo > 0 {
+			a := adj(v, p.Elo, ref)
+			e.Adj = &a
+		}
+		return e
+	}
+
+	rank := func(get func(faceit.PlayerStats) float64, adj adjust) []rankEntry {
 		entries := make([]rankEntry, 0, len(players))
 		for _, p := range players {
-			entries = append(entries, rankEntry{Nickname: p.Nickname, Value: get(p.Stats)})
+			entries = append(entries, entry(p, get(p.Stats), adj))
 		}
-		slices.SortFunc(entries, func(a, b rankEntry) int {
-			return cmp.Compare(b.Value, a.Value)
-		})
+		sortEntries(entries)
 		return entries
 	}
 
 	// Рейтинг по форме за последние матчи. Игроки без формы (recent = null) в него не попадают.
-	rankRecent := func(get func(stats.Form) float64) []rankEntry {
+	rankRecent := func(get func(stats.Form) float64, adj adjust) []rankEntry {
 		entries := make([]rankEntry, 0, len(players))
 		for _, p := range players {
 			if p.Recent != nil {
-				entries = append(entries, rankEntry{Nickname: p.Nickname, Value: get(*p.Recent)})
+				entries = append(entries, entry(p, get(*p.Recent), adj))
 			}
 		}
-		slices.SortFunc(entries, func(a, b rankEntry) int {
-			return cmp.Compare(b.Value, a.Value)
-		})
+		sortEntries(entries)
 		return entries
 	}
 
@@ -166,12 +193,12 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 		// С какой даты считается рост ELO; null — есть полные 7 дней истории.
 		"elo_week_from": eloWeekFrom,
 		"rankings": map[string][]rankEntry{
-			"kd":             rank(func(s faceit.PlayerStats) float64 { return s.KD }),
-			"entry_success":  rank(func(s faceit.PlayerStats) float64 { return s.EntrySuccess * 100 }),
-			"sniper_rate":    rank(func(s faceit.PlayerStats) float64 { return s.SniperRate * 100 }),
-			"clutch_1v1":     rank(func(s faceit.PlayerStats) float64 { return s.Clutch1v1 * 100 }),
-			"utility_damage": rank(func(s faceit.PlayerStats) float64 { return s.UtilityDmg }),
-			"kd_recent":      rankRecent(func(f stats.Form) float64 { return f.KD }),
+			"kd":             rank(func(s faceit.PlayerStats) float64 { return s.KD }, stats.InLobbyRatio),
+			"entry_success":  rank(func(s faceit.PlayerStats) float64 { return s.EntrySuccess * 100 }, stats.InLobbyPercent),
+			"sniper_rate":    rank(func(s faceit.PlayerStats) float64 { return s.SniperRate * 100 }, nil),
+			"clutch_1v1":     rank(func(s faceit.PlayerStats) float64 { return s.Clutch1v1 * 100 }, stats.InLobbyPercent),
+			"utility_damage": rank(func(s faceit.PlayerStats) float64 { return s.UtilityDmg }, nil),
+			"kd_recent":      rankRecent(func(f stats.Form) float64 { return f.KD }, stats.InLobbyRatio),
 			"elo_week":       eloWeek,
 		},
 	})

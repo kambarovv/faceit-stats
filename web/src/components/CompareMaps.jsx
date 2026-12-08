@@ -13,7 +13,7 @@ const T = {
     matches: n => `${n} ${plural(n, MATCH_WORDS)}`,
     notPlayed: 'не играл',
     title: 'Карты',
-    hint: min => `Винрейт на каждой карте. Победителя выбираем, только если у обоих от ${min} матчей`,
+    hint: min => `Винрейт на каждой карте. Победителя выбираем с учётом уровня соперников (как в сравнении выше) и только если у обоих от ${min} матчей`,
     counts: (nickA, countA, nickB, countB) => ` · матчей всего: ${nickA} — ${countA}, ${nickB} — ${countB}`,
     periodLabel: 'Период сравнения карт',
     tooFew: min => `Ни на одной карте у обоих нет ${min} матчей — сравнивать рано`,
@@ -28,7 +28,7 @@ const T = {
     matches: n => `${n} ${enPlural(n, 'match', 'matches')}`,
     notPlayed: 'not played',
     title: 'Maps',
-    hint: min => `Win rate on each map. We only pick a winner if both have at least ${min} matches`,
+    hint: min => `Win rate on each map. The winner is picked adjusted for opponent strength (like above) and only if both have at least ${min} matches`,
     counts: (nickA, countA, nickB, countB) => ` · total matches: ${nickA} — ${countA}, ${nickB} — ${countB}`,
     periodLabel: 'Map comparison period',
     tooFew: min => `Neither player has ${min} matches on the same map yet — too early to compare`,
@@ -45,6 +45,9 @@ function joinMaps(a, b) {
   const total = r => (r.a?.matches ?? 0) + (r.b?.matches ?? 0)
   return [...rows.values()].sort((x, y) => total(y) - total(x))
 }
+
+// Винрейт с учётом уровня соперников, округлённый как на экране. Нет пересчёта — как есть.
+const adj = s => Math.round(s.adj_win_rate ?? s.win_rate)
 
 // Одна сторона строки: винрейт крупно, под ним матчи и K/D.
 function Side({ stats, wins, color, right = false }) {
@@ -96,8 +99,9 @@ export default function CompareMaps({ maps, nickA, nickB }) {
     return {
       ...row,
       fair,
-      aWins: fair && row.a.win_rate > row.b.win_rate,
-      bWins: fair && row.b.win_rate > row.a.win_rate,
+      // adj_win_rate — винрейт в лобби сильнейшего из двух (считает сервер, stats/compare.go).
+      aWins: fair && adj(row.a) > adj(row.b),
+      bWins: fair && adj(row.b) > adj(row.a),
     }
   })
   // Шаг 2: итоги.

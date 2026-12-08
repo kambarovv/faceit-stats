@@ -106,6 +106,17 @@ type CompareResponse struct {
 		A MapSet `json:"a"`
 		B MapSet `json:"b"`
 	} `json:"maps"`
+	// Strength — «игра тянет на N ELO» с учётом уровня соперников (stats.Strength).
+	// Recent — по последним матчам (null, если у кого-то нет формы), All — за всё время.
+	Strength struct {
+		Recent *StrengthPair `json:"recent"`
+		All    StrengthPair  `json:"all"`
+	} `json:"strength"`
+}
+
+type StrengthPair struct {
+	A int `json:"a"`
+	B int `json:"b"`
 }
 
 func (h *Handler) load(ctx context.Context, nickname string) (PlayerResponse, error) {
@@ -279,12 +290,33 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	resp := CompareResponse{
 		A:    respA.PlayerResponse,
 		B:    respB.PlayerResponse,
-		Rows: stats.Compare(respA.Stats, respB.Stats),
+		Rows: stats.Compare(respA.Stats, respB.Stats, respA.Elo, respB.Elo),
+	}
+	// Сила с учётом лобби: ELO + насколько уверенно игрок играет против своего уровня.
+	resp.Strength.All = StrengthPair{
+		A: stats.Strength(respA.Elo, respA.Stats.KD, respA.Stats.WinRate, respA.Stats.Matches),
+		B: stats.Strength(respB.Elo, respB.Stats.KD, respB.Stats.WinRate, respB.Stats.Matches),
 	}
 	resp.Maps.A = MapSet{All: respA.Maps, Recent: respA.RecentMaps}
 	resp.Maps.B = MapSet{All: respB.Maps, Recent: respB.RecentMaps}
+	// Винрейт на картах — тоже с учётом уровня соперников: пересчитываем в лобби сильнейшего.
+	ref := max(respA.Elo, respB.Elo)
+	for _, set := range []struct {
+		maps []faceit.MapStats
+		elo  int
+	}{{respA.Maps, respA.Elo}, {respA.RecentMaps, respA.Elo}, {respB.Maps, respB.Elo}, {respB.RecentMaps, respB.Elo}} {
+		for i := range set.maps {
+			adj := stats.InLobbyPercent(set.maps[i].WinRate, set.elo, ref)
+			set.maps[i].AdjWinRate = &adj
+		}
+	}
 	if respA.Recent != nil && respB.Recent != nil {
-		resp.RecentRows = stats.CompareForm(*respA.Recent, *respB.Recent)
+		ra, rb := *respA.Recent, *respB.Recent
+		resp.RecentRows = stats.CompareForm(ra, rb, respA.Elo, respB.Elo)
+		resp.Strength.Recent = &StrengthPair{
+			A: stats.Strength(respA.Elo, ra.KD, ra.WinRate, ra.Matches),
+			B: stats.Strength(respB.Elo, rb.KD, rb.WinRate, rb.Matches),
+		}
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

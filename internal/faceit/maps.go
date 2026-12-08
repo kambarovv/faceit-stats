@@ -10,6 +10,8 @@ type MapStats struct {
 	KD        float64 `json:"kd"`
 	ADR       float64 `json:"adr"`
 	Headshots float64 `json:"headshots"`
+	// AdjWinRate — винрейт в лобби соперника посильнее (только в сравнении; см. stats/compare.go).
+	AdjWinRate *float64 `json:"adj_win_rate,omitempty"`
 }
 
 // Maps возвращает статистику по картам 5v5, сначала самые сыгранные.
