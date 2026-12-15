@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -71,28 +72,33 @@ func TestPages(t *testing.T) {
 		contains []string
 		absent   []string
 	}{
-		{"/", 200, []string{"<title>CS2 Form — статистика FACEIT CS2", `hreflang="en" href="https://cs2form.com/en"`}, []string{"old"}},
-		{"/en", 200, []string{`<html lang="en">`, "<title>CS2 Form — FACEIT CS2 stats"}, nil},
+		{"/", 200, []string{`<html lang="en">`, "<title>CS2 Form — FACEIT CS2 stats",
+			`hreflang="ru" href="https://cs2form.com/ru"`, `hreflang="pt-BR" href="https://cs2form.com/pt"`,
+			`hreflang="x-default" href="https://cs2form.com/"`}, []string{"old"}},
+		{"/ru", 200, []string{`<html lang="ru">`, "<title>CS2 Form — статистика FACEIT CS2", `<link rel="canonical" href="https://cs2form.com/ru" />`}, nil},
+		{"/pt", 200, []string{`<html lang="pt-BR">`, `content="pt_BR"`}, nil},
 		{"/player/aeng1", 200, []string{
-			"<title>aeng1 — статистика FACEIT CS2, уровень 10, райфлер</title>",
+			"level 10, rifler",
 			`<link rel="canonical" href="https://cs2form.com/player/aeng1" />`,
+			`hreflang="de" href="https://cs2form.com/de/player/aeng1"`,
 			"<h1>aeng1</h1>", "2136 ELO", `<script src="/assets/app.js">`,
 		}, nil},
-		{"/en/player/aeng1", 200, []string{"level 10, rifler", `href="https://cs2form.com/en/player/aeng1"`}, nil},
+		{"/ru/player/aeng1", 200, []string{"<title>aeng1 — статистика FACEIT CS2, уровень 10, райфлер</title>",
+			`<link rel="canonical" href="https://cs2form.com/ru/player/aeng1" />`}, nil},
 		{"/player/nobody", 404, []string{`<meta name="robots" content="noindex" />`}, nil},
-		{"/compare/aeng1-vs-911", 200, []string{"<title>aeng1 vs 911 — сравнение статистики FACEIT CS2</title>", "<h1>aeng1 против 911</h1>"}, nil},
+		{"/ru/compare/aeng1-vs-911", 200, []string{"<title>aeng1 vs 911 — сравнение статистики FACEIT CS2</title>", "<h1>aeng1 против 911</h1>"}, nil},
 		{"/compare/aeng1", 404, nil, nil},
-		{"/top/eu", 200, []string{"<title>ТОП-100 игроков FACEIT CS2 — Европа</title>"}, nil},
-		{"/en/top/sea", 200, []string{"Southeast Asia"}, nil},
+		{"/ru/top/eu", 200, []string{"<title>ТОП-100 игроков FACEIT CS2 — Европа</title>"}, nil},
+		{"/top/sea", 200, []string{"Southeast Asia"}, nil},
 		{"/top/mars", 404, nil, nil},
-		{"/wrapped/aeng1", 200, []string{"Итоги ", " года в CS2 — aeng1</title>"}, nil},
-		{"/en/wrapped/aeng1", 200, []string{"aeng1&#39;s ", " in CS2 — Wrapped"}, nil},
+		{"/ru/wrapped/aeng1", 200, []string{"Итоги ", " года в CS2 — aeng1</title>"}, nil},
+		{"/wrapped/aeng1", 200, []string{"aeng1&#39;s ", " in CS2 — Wrapped"}, nil},
 		{"/wrapped/nobody", 404, nil, nil},
-		{"/wrapped", 200, []string{"Итоги года в CS2"}, nil},
-		{"/picker", 200, []string{"Пик карт FACEIT"}, nil},
+		{"/ru/wrapped", 200, []string{"Итоги года в CS2"}, nil},
+		{"/ru/picker", 200, []string{"Пик карт FACEIT"}, nil},
 		{"/settings", 200, []string{`content="noindex"`}, []string{"canonical"}},
 		{"/nope/nope", 404, nil, nil},
-		{"/en/en/player/x", 404, nil, nil},
+		{"/ru/de/player/x", 404, nil, nil},
 	}
 	for _, tt := range tests {
 		rec := get(p, p.Serve, tt.path)
@@ -129,41 +135,71 @@ func TestPagesEscapeNick(t *testing.T) {
 
 func TestGuidesRedirectAndSitemap(t *testing.T) {
 	p := testPages(t)
-	if rec := get(p, p.Serve, "/en/guides/rol-v-cs2"); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/guides/rol-v-cs2" {
-		t.Errorf("/en/guides: %d %q", rec.Code, rec.Header().Get("Location"))
+	// старые английские адреса /en/... переехали на адреса без приставки
+	for from, to := range map[string]string{"/en": "/", "/en/player/aeng1": "/player/aeng1", "/en/guides/rol-v-cs2": "/guides/rol-v-cs2"} {
+		if rec := get(p, p.Serve, from); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != to {
+			t.Errorf("%s: %d %q, ждали 301 на %s", from, rec.Code, rec.Header().Get("Location"), to)
+		}
 	}
 	if len(guides) < 3 {
 		t.Fatalf("статей загружено %d, ждали 3", len(guides))
 	}
 	for slug := range guides {
-		body := get(p, p.Serve, "/guides/"+slug).Body.String()
-		if !strings.Contains(body, "<article>") || strings.Contains(body, `hreflang="en"`) {
-			t.Errorf("статья %s: нет текста или есть ссылка на английскую версию", slug)
+		// статья открывается на любом языке, но основной адрес — русский, и без hreflang
+		for _, prefix := range []string{"", "/ru", "/de"} {
+			body := get(p, p.Serve, prefix+"/guides/"+slug).Body.String()
+			canonical := `<link rel="canonical" href="https://cs2form.com/ru/guides/` + slug + `" />`
+			if !strings.Contains(body, "<article>") || !strings.Contains(body, canonical) || strings.Contains(body, "hreflang") {
+				t.Errorf("статья %s%s: нет текста, не тот canonical или есть hreflang", prefix, slug)
+			}
 		}
 	}
 	sm := get(p, p.Sitemap, "/sitemap.xml").Body.String()
-	for _, s := range []string{"<loc>https://cs2form.com/player/aeng1</loc>", "<loc>https://cs2form.com/en/player/aeng1</loc>", "<lastmod>2026-12-01</lastmod>", "/guides/rol-v-cs2"} {
+	for _, s := range []string{"<loc>https://cs2form.com/player/aeng1</loc>", "<loc>https://cs2form.com/ru/player/aeng1</loc>", "<loc>https://cs2form.com/tr/player/aeng1</loc>", "<lastmod>2026-12-01</lastmod>", "<loc>https://cs2form.com/ru/guides/rol-v-cs2</loc>"} {
 		if !strings.Contains(sm, s) {
 			t.Errorf("sitemap: нет %q", s)
 		}
 	}
-	if r := get(p, p.Robots, "/robots.txt").Body.String(); !strings.Contains(r, "Sitemap: https://cs2form.com/sitemap.xml") {
+	if r := get(p, p.Robots, "/robots.txt").Body.String(); !strings.Contains(r, "Sitemap: https://cs2form.com/sitemap.xml") || !strings.Contains(r, "Disallow: /uz/settings") {
 		t.Errorf("robots: %s", r)
 	}
 }
 
 func TestSplitLang(t *testing.T) {
 	tests := map[string][2]string{
-		"/":            {"ru", "/"},
-		"/en":          {"en", "/"},
-		"/en/":         {"en", "/"},
-		"/en/player/x": {"en", "/player/x"},
-		"/english":     {"ru", "/english"},
-		"/en/en":       {"", "/en/en"},
+		"/":            {"en", "/"},
+		"/player/x":    {"en", "/player/x"},
+		"/ru":          {"ru", "/"},
+		"/ru/":         {"ru", "/"},
+		"/pt/player/x": {"pt", "/player/x"},
+		"/russian":     {"en", "/russian"},
+		"/ru/de":       {"", "/ru/de"},
 	}
 	for in, want := range tests {
 		if lang, rest := splitLang(in); lang != want[0] || rest != want[1] {
 			t.Errorf("splitLang(%q) = %q %q, want %q %q", in, lang, rest, want[0], want[1])
+		}
+	}
+}
+
+// У каждого языка заполнены все SEO-тексты и есть те же страницы, что у английского.
+func TestTextsComplete(t *testing.T) {
+	for _, lang := range langs {
+		v := reflect.ValueOf(texts[lang])
+		for i := range v.NumField() {
+			f := v.Field(i)
+			if (f.Kind() == reflect.String && f.String() == "") || (f.Kind() == reflect.Map && f.Len() != reflect.ValueOf(texts["en"]).Field(i).Len()) {
+				t.Errorf("%s: не заполнено %s", lang, v.Type().Field(i).Name)
+			}
+		}
+		for name, en := range staticPages["en"] {
+			pg, ok := staticPages[lang][name]
+			if !ok || pg.Title == "" || pg.Description == "" || pg.NoIndex != en.NoIndex {
+				t.Errorf("%s: нет страницы %s (или NoIndex не как у английской)", lang, name)
+			}
+		}
+		if _, ok := ogLocale[lang]; !ok {
+			t.Errorf("%s: нет og:locale", lang)
 		}
 	}
 }

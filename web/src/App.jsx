@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from './useAuth'
-import { LANGS, useLang, useT } from './lang'
+import { LANGS, LANG_NAMES, useLang, useT } from './lang'
 import { Avatar } from './components/ui'
 import Profile from './pages/Profile'
 import Compare from './pages/Compare'
@@ -50,9 +50,107 @@ const T = {
     titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', picker: 'Map picker', top: 'FACEIT Top 100', pros: 'Pro players', wrapped: `${YEAR} Wrapped`, friends: 'Friends', info: 'Guide',
       settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
+  uz: {
+    tabs: { profile: 'Profil', compare: 'Taqqoslash', picker: 'Karta tanlash', top: 'TOP-100', pros: 'Pro', friends: "Do'stlar", info: 'Yordam', wrapped: `${YEAR} yakuni` },
+    menu: 'Asosiy menyu',
+    settings: 'Akkaunt sozlamalari',
+    settingsShort: 'Sozlamalar',
+    logout: 'Chiqish',
+    login: 'Kirish',
+    language: 'Sayt tili',
+    footer: "CS2 Form — norasmiy sayt, FACEIT bilan bog'liq emas. Ma'lumotlar — FACEIT Data API.",
+    privacy: 'Maxfiylik',
+    guides: 'Maqolalar (RU)',
+    titles: { profile: 'FACEIT CS2 statistikasi', compare: "O'yinchilarni taqqoslash", picker: 'Karta tanlash', top: 'FACEIT TOP-100', pros: "Pro o'yinchilar", wrapped: `${YEAR} yil yakuni`, friends: "Do'stlar", info: 'Yordam',
+      settings: 'Sozlamalar', privacy: 'Maxfiylik', guides: 'Maqolalar' },
+  },
+  uk: {
+    tabs: { profile: 'Профіль', compare: 'Порівняння', picker: 'Пік карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзі', info: 'Довідка', wrapped: `Підсумки ${YEAR}` },
+    menu: 'Головне меню',
+    settings: 'Налаштування акаунта',
+    settingsShort: 'Налаштування',
+    logout: 'Вийти',
+    login: 'Увійти',
+    language: 'Мова сайту',
+    footer: 'CS2 Form — неофіційний сайт, не пов’язаний із FACEIT. Дані — FACEIT Data API.',
+    privacy: 'Конфіденційність',
+    guides: 'Статті (RU)',
+    titles: { profile: 'Статистика FACEIT CS2', compare: 'Порівняння гравців', picker: 'Пік карт', top: 'ТОП-100 FACEIT', pros: 'Про-гравці', wrapped: `Підсумки ${YEAR} року`, friends: 'Друзі', info: 'Довідка',
+      settings: 'Налаштування', privacy: 'Конфіденційність', guides: 'Статті' },
+  },
+  pt: {
+    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ajuda', wrapped: `Resumo ${YEAR}` },
+    menu: 'Menu principal',
+    settings: 'Configurações da conta',
+    settingsShort: 'Configurações',
+    logout: 'Sair',
+    login: 'Entrar',
+    language: 'Idioma do site',
+    footer: 'CS2 Form é um site não oficial, sem vínculo com a FACEIT. Dados: FACEIT Data API.',
+    privacy: 'Privacidade',
+    guides: 'Guias (RU)',
+    titles: { profile: 'Estatísticas FACEIT CS2', compare: 'Comparar jogadores', picker: 'Pick de mapas', top: 'Top 100 FACEIT', pros: 'Jogadores pro', wrapped: `Resumo de ${YEAR}`, friends: 'Amigos', info: 'Ajuda',
+      settings: 'Configurações', privacy: 'Privacidade', guides: 'Guias' },
+  },
+  es: {
+    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ayuda', wrapped: `Resumen ${YEAR}` },
+    menu: 'Menú principal',
+    settings: 'Ajustes de la cuenta',
+    settingsShort: 'Ajustes',
+    logout: 'Cerrar sesión',
+    login: 'Iniciar sesión',
+    language: 'Idioma del sitio',
+    footer: 'CS2 Form es un sitio no oficial, sin relación con FACEIT. Datos: FACEIT Data API.',
+    privacy: 'Privacidad',
+    guides: 'Guías (RU)',
+    titles: { profile: 'Estadísticas de FACEIT CS2', compare: 'Comparar jugadores', picker: 'Pick de mapas', top: 'Top 100 de FACEIT', pros: 'Jugadores pro', wrapped: `Resumen de ${YEAR}`, friends: 'Amigos', info: 'Ayuda',
+      settings: 'Ajustes', privacy: 'Privacidad', guides: 'Guías' },
+  },
+  de: {
+    tabs: { profile: 'Profil', compare: 'Vergleich', picker: 'Map-Pick', top: 'Top 100', pros: 'Pros', friends: 'Freunde', info: 'Hilfe', wrapped: `Rückblick ${YEAR}` },
+    menu: 'Hauptmenü',
+    settings: 'Kontoeinstellungen',
+    settingsShort: 'Einstellungen',
+    logout: 'Abmelden',
+    login: 'Anmelden',
+    language: 'Sprache der Seite',
+    footer: 'CS2 Form ist eine inoffizielle Seite und steht in keiner Verbindung zu FACEIT. Daten: FACEIT Data API.',
+    privacy: 'Datenschutz',
+    guides: 'Guides (RU)',
+    titles: { profile: 'FACEIT CS2 Stats', compare: 'Spieler vergleichen', picker: 'Map-Pick', top: 'FACEIT Top 100', pros: 'Pro-Spieler', wrapped: `Rückblick ${YEAR}`, friends: 'Freunde', info: 'Hilfe',
+      settings: 'Einstellungen', privacy: 'Datenschutz', guides: 'Guides' },
+  },
+  pl: {
+    tabs: { profile: 'Profil', compare: 'Porównanie', picker: 'Pick map', top: 'TOP 100', pros: 'Pro', friends: 'Znajomi', info: 'Pomoc', wrapped: `Wrapped ${YEAR}` },
+    menu: 'Menu główne',
+    settings: 'Ustawienia konta',
+    settingsShort: 'Ustawienia',
+    logout: 'Wyloguj',
+    login: 'Zaloguj',
+    language: 'Język strony',
+    footer: 'CS2 Form to nieoficjalna strona, niezwiązana z FACEIT. Dane: FACEIT Data API.',
+    privacy: 'Prywatność',
+    guides: 'Poradniki (RU)',
+    titles: { profile: 'Statystyki FACEIT CS2', compare: 'Porównanie graczy', picker: 'Pick map', top: 'TOP 100 FACEIT', pros: 'Pro gracze', wrapped: `Podsumowanie ${YEAR} roku`, friends: 'Znajomi', info: 'Pomoc',
+      settings: 'Ustawienia', privacy: 'Prywatność', guides: 'Poradniki' },
+  },
+  tr: {
+    tabs: { profile: 'Profil', compare: 'Karşılaştır', picker: 'Harita seçimi', top: 'Top 100', pros: 'Pro', friends: 'Arkadaşlar', info: 'Yardım', wrapped: `${YEAR} Özeti` },
+    menu: 'Ana menü',
+    settings: 'Hesap ayarları',
+    settingsShort: 'Ayarlar',
+    logout: 'Çıkış yap',
+    login: 'Giriş yap',
+    language: 'Site dili',
+    footer: 'CS2 Form resmi olmayan bir sitedir, FACEIT ile bağlantısı yoktur. Veriler: FACEIT Data API.',
+    privacy: 'Gizlilik',
+    guides: 'Rehberler (RU)',
+    titles: { profile: 'FACEIT CS2 istatistikleri', compare: 'Oyuncu karşılaştırma', picker: 'Harita seçimi', top: 'FACEIT Top 100', pros: 'Pro oyuncular', wrapped: `${YEAR} Özeti`, friends: 'Arkadaşlar', info: 'Yardım',
+      settings: 'Ayarlar', privacy: 'Gizlilik', guides: 'Rehberler' },
+  },
 }
 
-// Переключатель RU / EN. Вошёл — сохраняем язык и на сервере: на нём будут приходить письма.
+// Переключатель языка. Вошёл — сохраняем язык и на сервере: на нём будут приходить письма.
 function LangSwitch() {
   const { lang, setLang } = useLang()
   const { token, authed } = useAuth()
@@ -68,17 +166,22 @@ function LangSwitch() {
     }
   }
 
+  // Обычный <select>: 9 языков кнопками не помещаются, а системный список удобен и на телефоне.
+  // Видна короткая подпись (EN, RU…), в раскрытом списке — полные названия.
   return (
-    <div role="group" aria-label={t.language} className="flex rounded-xl border border-white/10 p-0.5">
-      {LANGS.map(l => (
-        <button key={l} type="button" onClick={() => choose(l)} aria-pressed={lang === l}
-          className={`h-10 min-w-10 rounded-[10px] px-2 text-xs font-bold uppercase ${
-            lang === l ? 'bg-white/10 text-white' : 'text-muted hover:text-white'
-          }`}>
-          {l}
-        </button>
-      ))}
-    </div>
+    <label className="relative flex h-11 items-center rounded-xl border border-white/10 hover:border-white/25">
+      <span className="sr-only">{t.language}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-2.5 h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+      </svg>
+      <select value={lang} onChange={e => choose(e.target.value)}
+        className="h-full cursor-pointer appearance-none rounded-xl bg-transparent pl-8 pr-3 text-xs font-bold uppercase text-soft outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {LANGS.map(l => (
+          <option key={l} value={l} className="bg-ink normal-case text-white">{l.toUpperCase()} — {LANG_NAMES[l]}</option>
+        ))}
+      </select>
+    </label>
   )
 }
 
@@ -190,7 +293,7 @@ export default function App() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/5 px-4 py-8 text-sm text-muted sm:px-8">
         <span>{t.footer}</span>
-        <a href="/guides" className="inline-flex h-11 items-center hover:text-white">{t.guides}</a>
+        <a href={pageHref('guides', lang)} className="inline-flex h-11 items-center hover:text-white">{t.guides}</a>
         <a href={pageHref('privacy', lang)} className="inline-flex h-11 items-center hover:text-white">{t.privacy}</a>
       </footer>
     </div>

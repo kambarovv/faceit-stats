@@ -74,37 +74,45 @@ func New(indexPath, baseURL string, fc FaceitAPI, store Store) (*Pages, error) {
 // page — что вставить в HTML.
 type page struct {
 	Lang        string
-	Path        string // адрес без /en, например /player/aeng1 — от него строим ссылки на обе версии
+	Path        string // адрес без приставки языка, например /player/aeng1 — от него строим ссылки на все версии
 	Title       string
 	Description string
 	NoIndex     bool          // не показывать в поиске (настройки, 404...)
 	Body        template.HTML // текст для поисковика внутри #root
-	RuOnly      bool          // только русская версия (статьи): без ссылки на /en
+	RuOnly      bool          // текст только на русском (статьи): основной адрес — русская версия, без hreflang
 	status      int
 }
 
 // GET / (и всё, что не /api) — HTML-страница.
 func (p *Pages) Serve(w http.ResponseWriter, r *http.Request) {
+	// Раньше английская версия жила на /en/...; теперь английский — основной, без приставки.
+	// 301 — «переехало навсегда»: поисковики перенесут старые адреса на новые.
+	if r.URL.Path == "/en" || strings.HasPrefix(r.URL.Path, "/en/") {
+		target := strings.TrimPrefix(r.URL.Path, "/en")
+		if target == "" {
+			target = "/"
+		}
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		return
+	}
+
 	lang, path := splitLang(r.URL.Path)
-	if lang == "" { // /en/en/... и прочие странные адреса
-		p.write(w, notFound("ru", r.URL.Path))
+	if lang == "" { // /ru/de/... и прочие странные адреса
+		p.write(w, notFound(defaultLang, r.URL.Path))
 		return
 	}
 	// Ник в адресе приходит закодированным (%20 и т.п.) — r.URL.Path уже раскодирован.
 	parts := strings.Split(strings.Trim(path, "/"), "/")
-
-	// Статьи пока только на русском: /en/guides/... → /guides/... (301 — «переехало навсегда»).
-	if lang == "en" && parts[0] == "guides" {
-		http.Redirect(w, r, path, http.StatusMovedPermanently)
-		return
-	}
 
 	var pg page
 	switch {
 	case path == "/":
 		pg = home(lang)
 	case path == "/guides":
-		pg = guidesIndex()
+		pg = guidesIndex(lang)
 	case len(parts) == 1 && staticPages[lang][parts[0]].Title != "":
 		pg = staticPages[lang][parts[0]]
 		pg.Path = "/" + parts[0]
@@ -128,28 +136,39 @@ func (p *Pages) Serve(w http.ResponseWriter, r *http.Request) {
 	p.write(w, pg)
 }
 
-// splitLang: "/en/player/x" → ("en", "/player/x"); "/player/x" → ("ru", "/player/x").
+// splitLang: "/ru/player/x" → ("ru", "/player/x"); "/player/x" → ("en", "/player/x").
+// Две приставки подряд ("/ru/de/...") — ("", path): такой страницы нет.
 func splitLang(path string) (lang, rest string) {
-	if path == "/en" {
-		return "en", "/"
+	first, after, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	if !isLang(first) || first == defaultLang {
+		return defaultLang, path
 	}
-	if after, ok := strings.CutPrefix(path, "/en/"); ok {
-		if after == "en" || strings.HasPrefix(after, "en/") {
-			return "", path
-		}
-		return "en", "/" + after
+	rest = "/" + after
+	if second, _, _ := strings.Cut(after, "/"); isLang(second) {
+		return "", path
 	}
-	return "ru", path
+	return first, rest
 }
 
 func (p *Pages) write(w http.ResponseWriter, pg page) {
 	var head bytes.Buffer
+	type alternate struct{ Hreflang, URL string }
+	var alts []alternate
+	for _, l := range langs {
+		alts = append(alts, alternate{hreflang[l], p.url(l, pg.Path)})
+	}
+	canonical := p.url(pg.Lang, pg.Path)
+	if pg.RuOnly { // текст статьи русский — основная страница русская, на каком бы языке ни был интерфейс
+		canonical = p.url("ru", pg.Path)
+	}
 	if err := headTmpl.Execute(&head, map[string]any{
-		"P":   pg,
-		"URL": p.url(pg.Lang, pg.Path),
-		"RU":  p.url("ru", pg.Path),
-		"EN":  p.url("en", pg.Path),
-		"OG":  p.baseURL + "/og.png",
+		"P":         pg,
+		"URL":       p.url(pg.Lang, pg.Path),
+		"Canonical": canonical,
+		"Alts":      alts,
+		"Default":   p.url(defaultLang, pg.Path),
+		"OGLocale":  ogLocale[pg.Lang],
+		"OG":        p.baseURL + "/og.png",
 	}); err != nil {
 		log.Println("pages: head:", err)
 	}
@@ -159,7 +178,7 @@ func (p *Pages) write(w http.ResponseWriter, pg page) {
 	body.WriteString(`</div>`)
 
 	html := p.before + head.String() + strings.Replace(p.after, rootTag, body.String(), 1)
-	html = strings.Replace(html, `<html lang="ru">`, `<html lang="`+pg.Lang+`">`, 1)
+	html = strings.Replace(html, `<html lang="ru">`, `<html lang="`+hreflang[pg.Lang]+`">`, 1)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache") // index.html всегда свежий: в нём ссылки на новые js/css
@@ -177,13 +196,13 @@ func (p *Pages) url(lang, path string) string {
 		parts[i] = url.PathEscape(parts[i])
 	}
 	path = strings.Join(parts, "/")
-	if lang == "en" {
-		if path == "/" {
-			return p.baseURL + "/en"
-		}
-		return p.baseURL + "/en" + path
+	if lang == defaultLang {
+		return p.baseURL + path
 	}
-	return p.baseURL + path
+	if path == "/" {
+		return p.baseURL + "/" + lang
+	}
+	return p.baseURL + "/" + lang + path
 }
 
 // headTmpl — теги для <head>. html/template сам экранирует ник и текст (защита от XSS:
@@ -191,10 +210,9 @@ func (p *Pages) url(lang, path string) string {
 var headTmpl = template.Must(template.New("head").Parse(`<title>{{.P.Title}}</title>
     <meta name="description" content="{{.P.Description}}" />
     {{if .P.NoIndex}}<meta name="robots" content="noindex" />
-    {{else}}<link rel="canonical" href="{{.URL}}" />
-    {{if not .P.RuOnly}}<link rel="alternate" hreflang="ru" href="{{.RU}}" />
-    <link rel="alternate" hreflang="en" href="{{.EN}}" />
-    <link rel="alternate" hreflang="x-default" href="{{.RU}}" />
+    {{else}}<link rel="canonical" href="{{.Canonical}}" />
+    {{if not .P.RuOnly}}{{range .Alts}}<link rel="alternate" hreflang="{{.Hreflang}}" href="{{.URL}}" />
+    {{end}}<link rel="alternate" hreflang="x-default" href="{{.Default}}" />
     {{end}}{{end}}<meta property="og:type" content="website" />
     <meta property="og:site_name" content="CS2 Form" />
     <meta property="og:title" content="{{.P.Title}}" />
@@ -203,7 +221,7 @@ var headTmpl = template.Must(template.New("head").Parse(`<title>{{.P.Title}}</ti
     <meta property="og:image" content="{{.OG}}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="{{if eq .P.Lang "en"}}en_US{{else}}ru_RU{{end}}" />
+    <meta property="og:locale" content="{{.OGLocale}}" />
     <meta name="twitter:card" content="summary_large_image" />
 `))
 

@@ -232,18 +232,21 @@ func deleteUser(t *testing.T, dsn string, id int) {
 }
 
 // У каждого письма должны быть оба языка, а в письмах со ссылкой — место для неё.
+// Каждое письмо есть на каждом языке сайта, и ссылка (%s) — там же, где в английском.
 func TestLettersComplete(t *testing.T) {
-	for kind, ru := range letters["ru"] {
-		en, ok := letters["en"][kind]
-		if !ok {
-			t.Errorf("нет английского письма %q", kind)
-			continue
-		}
-		if strings.Contains(ru.body, "%s") != strings.Contains(en.body, "%s") {
-			t.Errorf("письмо %q: ссылка есть только в одном языке", kind)
+	for lang := range siteLangs {
+		for kind, en := range letters["en"] {
+			l, ok := letters[lang][kind]
+			if !ok || l.subject == "" || l.body == "" {
+				t.Errorf("нет письма %q на языке %s", kind, lang)
+				continue
+			}
+			if strings.Count(l.body, "%s") != strings.Count(en.body, "%s") {
+				t.Errorf("письмо %q (%s): ссылка не там, где в английском", kind, lang)
+			}
 		}
 	}
-	if l := letterFor("de", letterVerify, "LINK"); !strings.Contains(l.body, "LINK") || !strings.Contains(l.subject, "Подтверди") {
-		t.Errorf("неизвестный язык должен давать русское письмо со ссылкой: %+v", l)
+	if l := letterFor("xx", letterVerify, "LINK"); !strings.Contains(l.body, "LINK") || !strings.Contains(l.subject, "Confirm") {
+		t.Errorf("неизвестный язык должен давать английское письмо со ссылкой: %+v", l)
 	}
 }

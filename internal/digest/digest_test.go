@@ -15,6 +15,7 @@ func TestCompose(t *testing.T) {
 	now := time.Now()
 	w := Week{
 		Nickname: "911",
+		Lang:     "ru",
 		Elo:      2136,
 		BaseElo:  &base,
 		Matches: []faceit.Match{
@@ -31,7 +32,7 @@ func TestCompose(t *testing.T) {
 		"ELO: 2136 (+45 за неделю)",
 		"Матчей: 3, побед: 2 (67%)",
 		"Лучшая карта недели: Mirage — побед 100% (2 матча)",
-		"https://cs2form.com/player/911",
+		"https://cs2form.com/ru/player/911", // ссылка ведёт на версию сайта на языке письма
 		"Отписаться в один клик: https://cs2form.com/#unsubscribe/1.x",
 	} {
 		if !strings.Contains(body, want) {
@@ -39,7 +40,7 @@ func TestCompose(t *testing.T) {
 		}
 	}
 
-	_, body = Compose(Week{Nickname: "a b", Elo: 1000}, "https://x", "u")
+	_, body = Compose(Week{Nickname: "a b", Lang: "ru", Elo: 1000}, "https://x", "u")
 	if !strings.Contains(body, "Матчей на этой неделе не было") || strings.Contains(body, "за неделю)") {
 		t.Errorf("неделя без матчей и без истории ELO:\n%s", body)
 	}
@@ -140,9 +141,24 @@ func TestComposeEnglish(t *testing.T) {
 	if subject != "ELO this week: -50 — CS2 Form" {
 		t.Errorf("тема: %q", subject)
 	}
-	for _, want := range []string{"Hi, s1mple!", "https://x/en/player/s1mple", "ELO: 1550 (-50 this week)", "No matches this week.", "Unsubscribe in one click: u"} {
+	for _, want := range []string{"Hi, s1mple!", "https://x/player/s1mple", "ELO: 1550 (-50 this week)", "No matches this week.", "Unsubscribe in one click: u"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("нет %q:\n%s", want, body)
+		}
+	}
+}
+
+// Еженедельное письмо есть на каждом языке сайта (как LANGS в web/src/route.js).
+func TestTextsComplete(t *testing.T) {
+	for _, lang := range []string{"en", "ru", "uz", "uk", "pt", "es", "de", "pl", "tr"} {
+		tx, ok := texts[lang]
+		if !ok || tx.subject == "" || tx.unsubscribe == "" || tx.matchWord == nil || tx.matchWord(2) == "" {
+			t.Errorf("нет текстов еженедельного письма на языке %s", lang)
+			continue
+		}
+		subject, body := Compose(Week{Nickname: "x", Lang: lang, Elo: 1000}, "https://x", "U")
+		if subject == "" || !strings.Contains(body, "https://x") || !strings.Contains(body, "U") || strings.Contains(body, "%!") {
+			t.Errorf("%s: письмо собирается с ошибкой:\n%s", lang, body)
 		}
 	}
 }

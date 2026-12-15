@@ -6,6 +6,13 @@ import { Avatar } from './ui'
 const T = {
   ru: { suggestions: 'Подсказки' },
   en: { suggestions: 'Suggestions' },
+  uz: { suggestions: 'Takliflar' },
+  uk: { suggestions: 'Підказки' },
+  pt: { suggestions: 'Sugestões' },
+  es: { suggestions: 'Sugerencias' },
+  de: { suggestions: 'Vorschläge' },
+  pl: { suggestions: 'Podpowiedzi' },
+  tr: { suggestions: 'Öneriler' },
 }
 
 // Поле ника с подсказками от FACEIT. onPick(nick) — выбрали вариант из списка.

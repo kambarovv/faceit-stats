@@ -1,5 +1,6 @@
 import { mapName, plural } from './format'
 import { ROLES } from './roles'
+import { pick, pl } from './lang'
 import { TIER_COLOR, tierOf } from './card'
 
 // Карточка игрока картинкой 1200×630 (размер превью в соцсетях).
@@ -68,6 +69,146 @@ const T = {
       map_master: map => `${map} master`,
     },
   },
+  uz: {
+    level: n => `ELO · ${n}-daraja`,
+    levelShort: n => `${n}-daraja`,
+    winRate: 'Vinreyt',
+    headshots: 'Headshot',
+    tiers: { bronze: 'Bronza', silver: 'Kumush', gold: 'Oltin' },
+    attrs: { aim: 'AIM', impact: 'ZARAR', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'GRANATA', form: 'FORMA' },
+    badges: {
+      max_level: () => '10-daraja',
+      veteran: () => 'Veteran',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Opener',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'Olovda',
+      streak: n => `Ketma-ket ${n} g'alaba`,
+      map_master: map => `${map} ustasi`,
+    },
+  },
+  uk: {
+    level: n => `ELO · рівень ${n}`,
+    levelShort: n => `рівень ${n}`,
+    winRate: 'Вінрейт',
+    headshots: 'Хедшоти',
+    tiers: { bronze: 'Бронза', silver: 'Срібло', gold: 'Золото' },
+    attrs: { aim: 'АІМ', impact: 'ШКОДА', entry: 'ЕНТРІ', clutch: 'КЛАТЧ', utility: 'ГРАНАТИ', form: 'ФОРМА' },
+    badges: {
+      max_level: () => '10 рівень',
+      veteran: () => 'Ветеран',
+      headhunter: () => 'Хедшотер',
+      clutch: () => 'Клатчер',
+      opener: () => 'Відкривачка',
+      awp: () => 'Снайпер',
+      flash: () => 'Флешер',
+      on_fire: () => 'У вогні',
+      streak: n => `${n} ${pl('uk', n, { one: 'перемога', few: 'перемоги', many: 'перемог', other: 'перемоги' })} поспіль`,
+      map_master: map => `Майстер ${map}`,
+    },
+  },
+  pt: {
+    level: n => `ELO · nível ${n}`,
+    levelShort: n => `nível ${n}`,
+    winRate: 'Winrate',
+    headshots: 'Headshots',
+    tiers: { bronze: 'Bronze', silver: 'Prata', gold: 'Ouro' },
+    attrs: { aim: 'MIRA', impact: 'DANO', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'UTIL', form: 'FORMA' },
+    badges: {
+      max_level: () => 'Nível 10',
+      veteran: () => 'Veterano',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Abre-alas',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'Pegando fogo',
+      streak: n => `${n} ${pl('pt', n, { one: 'vitória seguida', other: 'vitórias seguidas' })}`,
+      map_master: map => `Mestre de ${map}`,
+    },
+  },
+  es: {
+    level: n => `ELO · nivel ${n}`,
+    levelShort: n => `nivel ${n}`,
+    winRate: 'Victorias',
+    headshots: 'Headshots',
+    tiers: { bronze: 'Bronce', silver: 'Plata', gold: 'Oro' },
+    attrs: { aim: 'AIM', impact: 'DAÑO', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'UTIL', form: 'FORMA' },
+    badges: {
+      max_level: () => 'Nivel 10',
+      veteran: () => 'Veterano',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Abridor',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'En llamas',
+      streak: n => `${n} ${pl('es', n, { one: 'victoria seguida', other: 'victorias seguidas' })}`,
+      map_master: map => `Maestro de ${map}`,
+    },
+  },
+  de: {
+    level: n => `ELO · Level ${n}`,
+    levelShort: n => `Level ${n}`,
+    winRate: 'Winrate',
+    headshots: 'Headshots',
+    tiers: { bronze: 'Bronze', silver: 'Silber', gold: 'Gold' },
+    attrs: { aim: 'AIM', impact: 'DMG', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'UTIL', form: 'FORM' },
+    badges: {
+      max_level: () => 'Level 10',
+      veteran: () => 'Veteran',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Opener',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'On Fire',
+      streak: n => `${n} ${pl('de', n, { one: 'Sieg', other: 'Siege' })} in Folge`,
+      map_master: map => `${map}-Meister`,
+    },
+  },
+  pl: {
+    level: n => `ELO · poziom ${n}`,
+    levelShort: n => `poziom ${n}`,
+    winRate: 'Winrate',
+    headshots: 'Headshoty',
+    tiers: { bronze: 'Brąz', silver: 'Srebro', gold: 'Złoto' },
+    attrs: { aim: 'AIM', impact: 'DMG', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'GRANATY', form: 'FORMA' },
+    badges: {
+      max_level: () => 'Poziom 10',
+      veteran: () => 'Weteran',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Otwieracz',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'Na fali',
+      streak: n => `${n} ${pl('pl', n, { one: 'wygrana', few: 'wygrane', many: 'wygranych', other: 'wygranej' })} z rzędu`,
+      map_master: map => `Mistrz ${map}`,
+    },
+  },
+  tr: {
+    level: n => `ELO · seviye ${n}`,
+    levelShort: n => `seviye ${n}`,
+    winRate: 'Winrate',
+    headshots: 'Headshot',
+    tiers: { bronze: 'Bronz', silver: 'Gümüş', gold: 'Altın' },
+    attrs: { aim: 'AIM', impact: 'HASAR', entry: 'ENTRY', clutch: 'CLUTCH', utility: 'UTIL', form: 'FORM' },
+    badges: {
+      max_level: () => 'Seviye 10',
+      veteran: () => 'Veteran',
+      headhunter: () => 'Headhunter',
+      clutch: () => 'Clutcher',
+      opener: () => 'Açılışçı',
+      awp: () => 'AWPer',
+      flash: () => 'Flasher',
+      on_fire: () => 'Alev alev',
+      streak: n => `Üst üste ${n} galibiyet`,
+      map_master: map => `${map} ustası`,
+    },
+  },
 }
 
 // Порядок атрибутов: левая колонка — первые три, правая — последние три.
@@ -99,8 +240,8 @@ function drawLogo(ctx, x, y) {
 // stats — { kd, adr, win_rate, headshots, matches } (форма или всё время), period — подпись.
 // lang — 'ru' или 'en'.
 export async function drawPlayerCard(player, stats, period, lang = 'ru') {
-  const t = T[lang] ?? T.ru
-  const roles = ROLES[lang] ?? ROLES.ru
+  const t = pick(T, lang)
+  const roles = pick(ROLES, lang)
   await document.fonts.ready // шрифты страницы (Manrope, Inter) уже загружены — используем их
   const canvas = document.createElement('canvas')
   canvas.width = W

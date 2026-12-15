@@ -26,13 +26,14 @@ type fakeFaceit struct {
 	history      []faceit.HistoryMatch
 	room         *faceit.Room
 	rankingCalls int
+	steamID      string // Steam ID в профиле (для инвентаря)
 }
 
 func (f *fakeFaceit) GetPlayer(_ context.Context, nick string) (*faceit.Player, error) {
 	if f.playerErr != nil {
 		return nil, f.playerErr
 	}
-	p := &faceit.Player{ID: "id-1", Nickname: nick, Verified: f.verified}
+	p := &faceit.Player{ID: "id-1", Nickname: nick, Verified: f.verified, SteamID: f.steamID}
 	p.Games.CS2.Elo = 1141
 	return p, nil
 }

@@ -81,9 +81,9 @@ func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	lang := normLang(c.Lang)
-	if lang != "ru" { // "ru" в базе по умолчанию
+	if lang != "en" { // "en" в базе по умолчанию (миграция 009)
 		if err := a.store.SetLang(r.Context(), id, lang); err != nil {
-			log.Println("register: lang:", err) // не страшно: письма будут на русском
+			log.Println("register: lang:", err) // не страшно: письма будут на английском
 		}
 	}
 

@@ -79,6 +79,272 @@ const T = {
       },
     ],
   },
+  uz: {
+    title: 'Maxfiylik',
+    intro: "CS2 Form — norasmiy sayt, FACEIT bilan bog'liq emas. Bu yerda qanday ma'lumotlarni saqlashimiz haqida qisqacha.",
+    sections: [
+      {
+        title: 'Nimalarni saqlaymiz',
+        items: [
+          "Pochta va parol — faqat ro'yxatdan o'tgan bo'lsang. Parol bcrypt xeshi ko'rinishida saqlanadi: hatto biz ham parolning o'zini ko'rmaymiz.",
+          "Sen kiritgan FACEIT nik va do'stlaring ro'yxati.",
+          "Profillari ochilgan yoki kuzatilayotgan o'yinchilarning ELO tarixi. Bu FACEIT'ning ochiq ma'lumotlari.",
+          "Xatlardagi kodlar (pochtani tasdiqlash, parolni tiklash) — xesh ko'rinishida, ular 1 soatdan 24 soatgacha amal qiladi.",
+        ],
+      },
+      {
+        title: 'Nimalarni qilmaymiz',
+        items: [
+          "Ma'lumotlarni hech kimga sotmaymiz va bermaymiz.",
+          "Reklama trekerlari va uchinchi tomon analitikasini o'rnatmaymiz.",
+          "Akkaunt uchun keraklilaridan boshqa xat yozmaymiz: pochtani tasdiqlash, parolni tiklash va o'zgartirish.",
+        ],
+      },
+      {
+        title: 'Yana kimlar ishtirok etadi',
+        items: [
+          "O'yinchilar statistikasi — rasmiy FACEIT Data API'dan.",
+          'Xatlarni Brevo servisi yuboradi: u faqat manzil va xat matnini oladi.',
+          "Server Hetzner'da joylashgan (Finlyandiya, YeI). Shriftlar Google Fonts'dan yuklanadi.",
+          'Kirish tokeni brauzeringda (localStorage) saqlanadi, kuzatish uchun cookie ishlatmaymiz.',
+        ],
+      },
+      {
+        title: "Ma'lumotlarni qanday o'chirish mumkin",
+        items: [
+          "Sozlamalar → «Akkauntni o'chirish». Pochta, parol va do'stlar ro'yxati darhol o'chiriladi; tungi zaxira nusxalardan — 14 kun ichida.",
+        ],
+      },
+    ],
+  },
+  uk: {
+    title: 'Конфіденційність',
+    intro: 'CS2 Form — неофіційний сайт, не пов’язаний із FACEIT. Тут коротко про те, які дані ми зберігаємо.',
+    sections: [
+      {
+        title: 'Що ми зберігаємо',
+        items: [
+          'Пошту й пароль — лише якщо ти зареєструвався. Пароль зберігається у вигляді хешу bcrypt: навіть ми не бачимо сам пароль.',
+          'Нік на FACEIT, який ти вказав, і список твоїх друзів.',
+          'Історію ELO гравців, чиї профілі відкривали або за якими стежать. Це публічні дані FACEIT.',
+          'Коди з листів (підтвердження пошти, скидання пароля) — у вигляді хешу, вони діють від 1 до 24 годин.',
+        ],
+      },
+      {
+        title: 'Чого ми не робимо',
+        items: [
+          'Не продаємо й нікому не передаємо дані.',
+          'Не ставимо рекламних трекерів і сторонньої аналітики.',
+          'Не надсилаємо листів, крім потрібних для акаунта: підтвердження пошти, скидання й зміна пароля.',
+        ],
+      },
+      {
+        title: 'Хто ще бере участь',
+        items: [
+          'Статистика гравців — з офіційного FACEIT Data API.',
+          'Листи надсилає сервіс Brevo: він отримує лише адресу й текст листа.',
+          'Сервер розміщено в Hetzner (Фінляндія, ЄС). Шрифти завантажуються з Google Fonts.',
+          'Токен входу зберігається у твоєму браузері (localStorage), cookie для стеження ми не використовуємо.',
+        ],
+      },
+      {
+        title: 'Як видалити дані',
+        items: [
+          'Налаштування → «Видалити акаунт». Пошта, пароль і список друзів видаляються одразу; з нічних резервних копій — протягом 14 днів.',
+        ],
+      },
+    ],
+  },
+  pt: {
+    title: 'Privacidade',
+    intro: 'O CS2 Form é um site não oficial, sem vínculo com o FACEIT. Aqui vai um resumo de quais dados a gente guarda.',
+    sections: [
+      {
+        title: 'O que guardamos',
+        items: [
+          'Seu e-mail e senha — só se você se cadastrou. A senha é guardada como hash bcrypt: nem nós conseguimos ver a senha em si.',
+          'O nick do FACEIT que você informou e sua lista de amigos.',
+          'Histórico de ELO dos jogadores cujos perfis foram abertos ou que estão sendo acompanhados. São dados públicos do FACEIT.',
+          'Códigos dos e-mails (confirmação de e-mail, redefinição de senha) — guardados como hash, válidos de 1 a 24 horas.',
+        ],
+      },
+      {
+        title: 'O que não fazemos',
+        items: [
+          'Não vendemos nem repassamos dados para ninguém.',
+          'Não usamos rastreadores de anúncios nem análises de terceiros.',
+          'Não enviamos e-mails além dos necessários para a sua conta: confirmação de e-mail, redefinição e alteração de senha.',
+        ],
+      },
+      {
+        title: 'Quem mais participa',
+        items: [
+          'As estatísticas dos jogadores vêm da API oficial FACEIT Data API.',
+          'Os e-mails são enviados pelo serviço Brevo: ele recebe só o endereço e o texto do e-mail.',
+          'O servidor fica na Hetzner (Finlândia, UE). As fontes são carregadas do Google Fonts.',
+          'Seu token de login fica guardado no seu navegador (localStorage); não usamos cookies de rastreamento.',
+        ],
+      },
+      {
+        title: 'Como excluir seus dados',
+        items: [
+          'Configurações → “Excluir conta”. Seu e-mail, senha e lista de amigos são excluídos na hora; dos backups noturnos — em até 14 dias.',
+        ],
+      },
+    ],
+  },
+  es: {
+    title: 'Privacidad',
+    intro: 'CS2 Form es un sitio no oficial, sin relación con FACEIT. Aquí tienes un resumen de qué datos guardamos.',
+    sections: [
+      {
+        title: 'Qué guardamos',
+        items: [
+          'Tu email y tu contraseña — solo si te registraste. La contraseña se guarda como hash bcrypt: ni siquiera nosotros podemos ver la contraseña.',
+          'El nick de FACEIT que indicaste y tu lista de amigos.',
+          'El historial de ELO de los jugadores cuyos perfiles se han abierto o que se están siguiendo. Son datos públicos de FACEIT.',
+          'Los códigos de los correos (confirmación de email, restablecimiento de contraseña) — guardados como hash, válidos de 1 a 24 horas.',
+        ],
+      },
+      {
+        title: 'Qué no hacemos',
+        items: [
+          'No vendemos ni compartimos datos con nadie.',
+          'No usamos rastreadores publicitarios ni analítica de terceros.',
+          'No enviamos correos aparte de los necesarios para tu cuenta: confirmación de email, restablecimiento y cambio de contraseña.',
+        ],
+      },
+      {
+        title: 'Quién más participa',
+        items: [
+          'Las estadísticas de los jugadores vienen de la API oficial FACEIT Data API.',
+          'Los correos los envía el servicio Brevo: solo recibe la dirección y el texto del correo.',
+          'El servidor está alojado en Hetzner (Finlandia, UE). Las fuentes se cargan desde Google Fonts.',
+          'Tu token de sesión se guarda en tu navegador (localStorage); no usamos cookies de rastreo.',
+        ],
+      },
+      {
+        title: 'Cómo borrar tus datos',
+        items: [
+          'Ajustes → «Eliminar cuenta». Tu email, tu contraseña y tu lista de amigos se borran al instante; de las copias de seguridad nocturnas — en un plazo de 14 días.',
+        ],
+      },
+    ],
+  },
+  de: {
+    title: 'Datenschutz',
+    intro: 'CS2 Form ist eine inoffizielle Seite und steht in keiner Verbindung zu FACEIT. Hier kurz, welche Daten wir speichern.',
+    sections: [
+      {
+        title: 'Was wir speichern',
+        items: [
+          'Deine E-Mail und dein Passwort — nur wenn du dich registriert hast. Das Passwort wird als bcrypt-Hash gespeichert: Selbst wir sehen das Passwort nicht.',
+          'Den FACEIT-Nickname, den du angegeben hast, und deine Freundesliste.',
+          'Den ELO-Verlauf von Spielern, deren Profile aufgerufen wurden oder die verfolgt werden. Das sind öffentliche FACEIT-Daten.',
+          'Codes aus E-Mails (E-Mail-Bestätigung, Passwort zurücksetzen) — als Hash gespeichert, 1 bis 24 Stunden gültig.',
+        ],
+      },
+      {
+        title: 'Was wir nicht tun',
+        items: [
+          'Wir verkaufen keine Daten und geben sie an niemanden weiter.',
+          'Wir nutzen keine Werbetracker und keine Analyse-Tools von Drittanbietern.',
+          'Wir schicken keine E-Mails außer denen, die für deinen Account nötig sind: E-Mail-Bestätigung, Passwort zurücksetzen und Passwort ändern.',
+        ],
+      },
+      {
+        title: 'Wer noch beteiligt ist',
+        items: [
+          'Spielerstatistiken kommen aus der offiziellen FACEIT Data API.',
+          'E-Mails verschickt der Dienst Brevo: Er erhält nur die Adresse und den Text der E-Mail.',
+          'Der Server steht bei Hetzner (Finnland, EU). Schriftarten werden von Google Fonts geladen.',
+          'Dein Login-Token wird in deinem Browser gespeichert (localStorage); Tracking-Cookies verwenden wir nicht.',
+        ],
+      },
+      {
+        title: 'So löschst du deine Daten',
+        items: [
+          'Einstellungen → „Account löschen“. E-Mail, Passwort und Freundesliste werden sofort gelöscht; aus den nächtlichen Backups — innerhalb von 14 Tagen.',
+        ],
+      },
+    ],
+  },
+  pl: {
+    title: 'Prywatność',
+    intro: 'CS2 Form to nieoficjalna strona, niezwiązana z FACEIT. Tu krótko o tym, jakie dane przechowujemy.',
+    sections: [
+      {
+        title: 'Co przechowujemy',
+        items: [
+          'E-mail i hasło — tylko jeśli się zarejestrowałeś. Hasło jest przechowywane jako hash bcrypt: nawet my nie widzimy samego hasła.',
+          'Nick na FACEIT, który podałeś, i listę twoich znajomych.',
+          'Historię ELO graczy, których profile otwierano lub których się śledzi. To publiczne dane FACEIT.',
+          'Kody z maili (potwierdzenie e-maila, reset hasła) — jako hash, są ważne od 1 do 24 godzin.',
+        ],
+      },
+      {
+        title: 'Czego nie robimy',
+        items: [
+          'Nie sprzedajemy i nikomu nie przekazujemy danych.',
+          'Nie używamy trackerów reklamowych ani zewnętrznej analityki.',
+          'Nie wysyłamy maili poza tymi, które są potrzebne do konta: potwierdzenie e-maila, reset i zmiana hasła.',
+        ],
+      },
+      {
+        title: 'Kto jeszcze uczestniczy',
+        items: [
+          'Statystyki graczy — z oficjalnego FACEIT Data API.',
+          'Maile wysyła serwis Brevo: otrzymuje tylko adres i treść wiadomości.',
+          'Serwer znajduje się w Hetzner (Finlandia, UE). Czcionki są ładowane z Google Fonts.',
+          'Token logowania jest przechowywany w twojej przeglądarce (localStorage), nie używamy cookies śledzących.',
+        ],
+      },
+      {
+        title: 'Jak usunąć dane',
+        items: [
+          'Ustawienia → „Usuń konto”. E-mail, hasło i lista znajomych są usuwane od razu; z nocnych kopii zapasowych — w ciągu 14 dni.',
+        ],
+      },
+    ],
+  },
+  tr: {
+    title: 'Gizlilik',
+    intro: 'CS2 Form resmi olmayan bir sitedir, FACEIT ile bağlantısı yoktur. Burada hangi verileri sakladığımızı kısaca anlatıyoruz.',
+    sections: [
+      {
+        title: 'Neleri saklıyoruz',
+        items: [
+          'E-posta ve şifren — sadece kayıt olduysan. Şifre bcrypt hash olarak saklanır: şifrenin kendisini biz bile göremeyiz.',
+          'Girdiğin FACEIT nicki ve arkadaş listen.',
+          'Profilleri açılan veya takip edilen oyuncuların ELO geçmişi. Bunlar FACEIT’in herkese açık verileridir.',
+          'E-postalardaki kodlar (e-posta doğrulama, şifre sıfırlama) — hash olarak saklanır, 1 ila 24 saat geçerlidir.',
+        ],
+      },
+      {
+        title: 'Neleri yapmıyoruz',
+        items: [
+          'Verileri kimseye satmıyor ve vermiyoruz.',
+          'Reklam takipçileri ve üçüncü taraf analiz araçları kullanmıyoruz.',
+          'Hesabın için gerekenler dışında e-posta göndermiyoruz: e-posta doğrulama, şifre sıfırlama ve şifre değişikliği.',
+        ],
+      },
+      {
+        title: 'Başka kimler dahil',
+        items: [
+          'Oyuncu istatistikleri resmi FACEIT Data API’den gelir.',
+          'E-postaları Brevo servisi gönderir: yalnızca adresi ve e-posta metnini alır.',
+          'Sunucu Hetzner’da bulunuyor (Finlandiya, AB). Yazı tipleri Google Fonts’tan yüklenir.',
+          'Giriş token’ın tarayıcında (localStorage) saklanır; takip çerezleri kullanmıyoruz.',
+        ],
+      },
+      {
+        title: 'Verilerini nasıl silersin',
+        items: [
+          'Ayarlar → “Hesabı sil”. E-posta, şifre ve arkadaş listesi hemen silinir; gece alınan yedeklerden — 14 gün içinde.',
+        ],
+      },
+    ],
+  },
 }
 
 export default function Privacy() {

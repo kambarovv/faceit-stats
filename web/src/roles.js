@@ -14,4 +14,46 @@ export const ROLES = {
     entry: 'Entry',
     support: 'Support',
   },
+  uz: {
+    rifler: 'Rifler',
+    sniper: 'Snayper',
+    entry: 'Entry',
+    support: 'Support',
+  },
+  uk: {
+    rifler: 'Райфлер',
+    sniper: 'Снайпер',
+    entry: 'Ентрі',
+    support: 'Саппорт',
+  },
+  pt: {
+    rifler: 'Rifler',
+    sniper: 'AWPer',
+    entry: 'Entry',
+    support: 'Suporte',
+  },
+  es: {
+    rifler: 'Rifler',
+    sniper: 'AWPer',
+    entry: 'Entry',
+    support: 'Support',
+  },
+  de: {
+    rifler: 'Rifler',
+    sniper: 'AWPer',
+    entry: 'Entry',
+    support: 'Support',
+  },
+  pl: {
+    rifler: 'Rifler',
+    sniper: 'Snajper',
+    entry: 'Entry',
+    support: 'Support',
+  },
+  tr: {
+    rifler: 'Rifler',
+    sniper: 'AWP\'ci',
+    entry: 'Entry',
+    support: 'Support',
+  },
 }

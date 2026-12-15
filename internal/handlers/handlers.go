@@ -54,6 +54,9 @@ type Handler struct {
 	ranking rankingCache // ТОП-100 по регионам (social.go)
 	pros    prosCache    // про-команды (pros.go)
 	wrapped wrappedCache // итоги года (wrapped.go)
+
+	inv       InventoryAPI   // Steam + Skinport (inventory.go); nil — инвентарь выключен
+	inventory inventoryCache // готовые инвентари по Steam ID
 }
 
 func New(client FaceitAPI, store Store) *Handler {

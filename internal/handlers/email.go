@@ -90,7 +90,7 @@ func (a *Auth) sendCode(ctx context.Context, user storage.User, purpose string) 
 	if err := a.store.CreateEmailToken(ctx, user.ID, purpose, hash, ttl); err != nil {
 		return err
 	}
-	l := letterFor(user.Lang, kind, a.appURL+path+token)
+	l := letterFor(user.Lang, kind, a.appURL+langPrefix(user.Lang)+path+token)
 	a.sendInBackground(user.Email, l.subject, l.body)
 	return nil
 }

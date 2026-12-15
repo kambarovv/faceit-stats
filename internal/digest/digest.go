@@ -133,7 +133,7 @@ func (d *Digest) sendOne(ctx context.Context, u storage.User) (bool, error) {
 	if len(w.Matches) == 0 && (baseElo == nil || *baseElo == w.Elo) {
 		return false, nil
 	}
-	subject, body := Compose(w, d.appURL, d.UnsubscribeURL(u.ID))
+	subject, body := Compose(w, d.appURL, d.UnsubscribeURL(u.ID, u.Lang))
 	return true, d.mailer.Send(ctx, u.Email, subject, body)
 }
 
@@ -150,7 +150,7 @@ func lastWeek(matches []faceit.Match, now time.Time) []faceit.Match {
 // Week — данные для письма.
 type Week struct {
 	Nickname string
-	Lang     string // язык письма: "ru" или "en"
+	Lang     string // язык письма: "en", "ru", "de"...
 	Elo      int
 	BaseElo  *int // ELO неделю назад; nil — не знаем
 	Matches  []faceit.Match
@@ -160,7 +160,7 @@ type Week struct {
 func Compose(w Week, appURL, unsubscribeURL string) (subject, body string) {
 	t, ok := texts[w.Lang]
 	if !ok {
-		t = texts["ru"]
+		t = texts["en"]
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, t.hello, w.Nickname)
@@ -191,13 +191,14 @@ func Compose(w Week, appURL, unsubscribeURL string) (subject, body string) {
 		}
 	}
 
-	fmt.Fprintf(&b, t.profile, appURL, url.PathEscape(w.Nickname))
+	fmt.Fprintf(&b, t.profile, appURL+langPrefix(w.Lang)+"/player/"+url.PathEscape(w.Nickname))
 	b.WriteString(t.why)
 	fmt.Fprintf(&b, t.unsubscribe, unsubscribeURL)
 	return subject, b.String()
 }
 
-// Тексты письма на двух языках. Добавляешь строку — добавь в оба.
+// Тексты письма на всех языках сайта. Добавляешь строку — добавь во все.
+// matchWord — слово «матч» в нужной форме для числа (у каждого языка свои правила).
 type digestTexts struct {
 	subject, subjectElo, hello, eloChange, noMatches, matches, form, bestMap, profile, why, unsubscribe string
 	matchWord                                                                                           func(int) string
@@ -213,7 +214,7 @@ var texts = map[string]digestTexts{
 		matches:     "Матчей: %d, побед: %d (%.0f%%)\n",
 		form:        "K/D: %.2f · ADR: %.1f · Хедшоты: %.0f%%\n",
 		bestMap:     "Лучшая карта недели: %s — побед %.0f%% (%d %s)\n",
-		profile:     "\nПрофиль: %s/player/%s\n",
+		profile:     "\nПрофиль: %s\n",
 		why:         "\n—\nТы получаешь это письмо, потому что включил его в настройках CS2 Form.\n",
 		unsubscribe: "Отписаться в один клик: %s\n",
 		matchWord:   matchWordRu,
@@ -227,7 +228,7 @@ var texts = map[string]digestTexts{
 		matches:     "Matches: %d, wins: %d (%.0f%%)\n",
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Best map of the week: %s — %.0f%% wins (%d %s)\n",
-		profile:     "\nProfile: %s/en/player/%s\n",
+		profile:     "\nProfile: %s\n",
 		why:         "\n—\nYou get this email because you turned it on in CS2 Form settings.\n",
 		unsubscribe: "Unsubscribe in one click: %s\n",
 		matchWord: func(n int) string {
@@ -236,6 +237,109 @@ var texts = map[string]digestTexts{
 			}
 			return "matches"
 		},
+	},
+	"uz": {
+		subject:     "CS2'dagi haftang — CS2 Form",
+		subjectElo:  "Haftalik ELO: %s — CS2 Form",
+		hello:       "Salom, %s!\n\nFACEIT'da CS2'dagi haftang:\n\n",
+		eloChange:   "ELO: %d (hafta davomida %s)\n",
+		noMatches:   "Bu hafta o'yinlar bo'lmadi.\n",
+		matches:     "O'yinlar: %d, g'alabalar: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshotlar: %.0f%%\n",
+		bestMap:     "Haftaning eng yaxshi xaritasi: %s — %.0f%% g'alaba (%d %s)\n",
+		profile:     "\nProfil: %s\n",
+		why:         "\n—\nBu xatni CS2 Form sozlamalarida yoqib qo'yganing uchun olyapsan.\n",
+		unsubscribe: "Bir bosishda obunani bekor qilish: %s\n",
+		matchWord:   func(int) string { return "ta o'yin" }, // по-узбекски после числа слово не меняется: «3 ta o'yin»
+	},
+	"uk": {
+		subject:     "Твій тиждень у CS2 — CS2 Form",
+		subjectElo:  "ELO за тиждень: %s — CS2 Form",
+		hello:       "Привіт, %s!\n\nТвій тиждень у CS2 на FACEIT:\n\n",
+		eloChange:   "ELO: %d (%s за тиждень)\n",
+		noMatches:   "Цього тижня матчів не було.\n",
+		matches:     "Матчів: %d, перемог: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Хедшоти: %.0f%%\n",
+		bestMap:     "Найкраща карта тижня: %s — перемог %.0f%% (%d %s)\n",
+		profile:     "\nПрофіль: %s\n",
+		why:         "\n—\nТи отримуєш цей лист, бо увімкнув його в налаштуваннях CS2 Form.\n",
+		unsubscribe: "Відписатися в один клік: %s\n",
+		matchWord:   matchWordUk,
+	},
+	"pt": {
+		subject:     "Sua semana no CS2 — CS2 Form",
+		subjectElo:  "ELO da semana: %s — CS2 Form",
+		hello:       "Oi, %s!\n\nSua semana no CS2 na FACEIT:\n\n",
+		eloChange:   "ELO: %d (%s nesta semana)\n",
+		noMatches:   "Nenhuma partida nesta semana.\n",
+		matches:     "Partidas: %d, vitórias: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
+		bestMap:     "Melhor mapa da semana: %s — %.0f%% de vitórias (%d %s)\n",
+		profile:     "\nPerfil: %s\n",
+		why:         "\n—\nVocê recebe este e-mail porque o ativou nas configurações do CS2 Form.\n",
+		unsubscribe: "Cancelar a inscrição com um clique: %s\n",
+		matchWord:   matchWordPartida,
+	},
+	"es": {
+		subject:     "Tu semana en CS2 — CS2 Form",
+		subjectElo:  "ELO esta semana: %s — CS2 Form",
+		hello:       "¡Hola, %s!\n\nTu semana en CS2 en FACEIT:\n\n",
+		eloChange:   "ELO: %d (%s esta semana)\n",
+		noMatches:   "No jugaste partidas esta semana.\n",
+		matches:     "Partidas: %d, victorias: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
+		bestMap:     "Mejor mapa de la semana: %s — %.0f%% de victorias (%d %s)\n",
+		profile:     "\nPerfil: %s\n",
+		why:         "\n—\nRecibes este correo porque lo activaste en los ajustes de CS2 Form.\n",
+		unsubscribe: "Darte de baja con un clic: %s\n",
+		matchWord:   matchWordPartida,
+	},
+	"de": {
+		subject:     "Deine Woche in CS2 — CS2 Form",
+		subjectElo:  "ELO diese Woche: %s — CS2 Form",
+		hello:       "Hi %s!\n\nDeine Woche in CS2 auf FACEIT:\n\n",
+		eloChange:   "ELO: %d (%s diese Woche)\n",
+		noMatches:   "Diese Woche keine Spiele.\n",
+		matches:     "Spiele: %d, Siege: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
+		bestMap:     "Beste Map der Woche: %s — %.0f%% Siege (%d %s)\n",
+		profile:     "\nProfil: %s\n",
+		why:         "\n—\nDu bekommst diese E-Mail, weil du sie in den Einstellungen von CS2 Form aktiviert hast.\n",
+		unsubscribe: "Mit einem Klick abmelden: %s\n",
+		matchWord: func(n int) string {
+			if n == 1 {
+				return "Spiel"
+			}
+			return "Spiele"
+		},
+	},
+	"pl": {
+		subject:     "Twój tydzień w CS2 — CS2 Form",
+		subjectElo:  "ELO w tym tygodniu: %s — CS2 Form",
+		hello:       "Cześć, %s!\n\nTwój tydzień w CS2 na FACEIT:\n\n",
+		eloChange:   "ELO: %d (%s w tym tygodniu)\n",
+		noMatches:   "W tym tygodniu nie było meczów.\n",
+		matches:     "Mecze: %d, wygrane: %d (%.0f%%)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshoty: %.0f%%\n",
+		bestMap:     "Najlepsza mapa tygodnia: %s — %.0f%% wygranych (%d %s)\n",
+		profile:     "\nProfil: %s\n",
+		why:         "\n—\nDostajesz ten e-mail, bo włączyłeś go w ustawieniach CS2 Form.\n",
+		unsubscribe: "Wypisz się jednym kliknięciem: %s\n",
+		matchWord:   matchWordPl,
+	},
+	"tr": {
+		subject:     "CS2'de haftan — CS2 Form",
+		subjectElo:  "Haftalık ELO: %s — CS2 Form",
+		hello:       "Selam %s!\n\nFACEIT'te CS2 haftan:\n\n",
+		eloChange:   "ELO: %d (bu hafta %s)\n",
+		noMatches:   "Bu hafta maç oynamadın.\n",
+		matches:     "Maç: %d, galibiyet: %d (%%%.0f)\n",
+		form:        "K/D: %.2f · ADR: %.1f · Headshot: %%%.0f\n",
+		bestMap:     "Haftanın en iyi haritası: %s — %%%.0f galibiyet (%d %s)\n",
+		profile:     "\nProfil: %s\n",
+		why:         "\n—\nBu e-postayı CS2 Form ayarlarında açtığın için alıyorsun.\n",
+		unsubscribe: "Tek tıkla abonelikten çık: %s\n",
+		matchWord:   func(int) string { return "maç" }, // по-турецки после числа — единственное число: «3 maç»
 	},
 }
 
@@ -272,10 +376,50 @@ func matchWordRu(n int) string {
 	}
 }
 
+func matchWordUk(n int) string {
+	switch {
+	case n%10 == 1 && n%100 != 11:
+		return "матч"
+	case n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14):
+		return "матчі"
+	default:
+		return "матчів"
+	}
+}
+
+// matchWordPl — по-польски 1 mecz, 2–4 mecze (но 12–14 meczów), остальные — meczów (и 21 тоже).
+func matchWordPl(n int) string {
+	switch {
+	case n == 1:
+		return "mecz"
+	case n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14):
+		return "mecze"
+	default:
+		return "meczów"
+	}
+}
+
+// matchWordPartida — португальский и испанский: 1 partida, остальные — partidas.
+func matchWordPartida(n int) string {
+	if n == 1 {
+		return "partida"
+	}
+	return "partidas"
+}
+
 // Ссылка «отписаться» работает без входа: в ней id пользователя и подпись HMAC.
 // Подделать подпись без JWT_SECRET нельзя, поэтому чужой id подставить не получится.
-func (d *Digest) UnsubscribeURL(userID int) string {
-	return d.appURL + "/#unsubscribe/" + UnsubscribeToken(d.secret, userID)
+func (d *Digest) UnsubscribeURL(userID int, lang string) string {
+	return d.appURL + langPrefix(lang) + "/#unsubscribe/" + UnsubscribeToken(d.secret, userID)
+}
+
+// langPrefix — приставка языка в адресе сайта: английский без неё, остальные — "/ru", "/de"...
+// (то же, что в handlers/letters.go; языки — те, для которых есть тексты письма).
+func langPrefix(lang string) string {
+	if _, ok := texts[lang]; !ok || lang == "en" {
+		return ""
+	}
+	return "/" + lang
 }
 
 func UnsubscribeToken(secret []byte, userID int) string {

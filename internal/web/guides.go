@@ -111,8 +111,9 @@ func guidePage(lang, slug string) page {
 		Body: template.HTML(b.String()), RuOnly: true}
 }
 
-func guidesIndex() page {
-	t := texts["ru"]
+// guidesIndex — список статей. Интерфейс — на языке адреса, сами статьи пока русские.
+func guidesIndex(lang string) page {
+	t := texts[lang]
 	var b bytes.Buffer
 	if err := guidesIndexTmpl.Execute(&b, map[string]any{"H1": "Статьи о FACEIT и CS2", "List": guideList()}); err != nil {
 		log.Println("guides:", err)

@@ -15,6 +15,7 @@ import (
 	"faceit-stats/internal/handlers"
 	"faceit-stats/internal/mail"
 	"faceit-stats/internal/middleware"
+	"faceit-stats/internal/steam"
 	"faceit-stats/internal/storage"
 	"faceit-stats/internal/tracker"
 	"faceit-stats/internal/web"
@@ -52,7 +53,7 @@ func main() {
 	}
 
 	client := faceit.NewClient(apiKey)
-	h := handlers.New(client, store)
+	h := handlers.New(client, store).WithInventory(steam.New())
 	secret := os.Getenv("JWT_SECRET")
 	if len(secret) < 32 {
 		log.Fatal("JWT_SECRET must be at least 32 characters")
@@ -77,6 +78,7 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
 	mux.HandleFunc("GET /api/player/{nick}/teammates", h.Teammates)
 	mux.HandleFunc("GET /api/player/{nick}/wrapped", h.Wrapped)
+	mux.HandleFunc("GET /api/player/{nick}/inventory", h.Inventory)
 	mux.HandleFunc("GET /api/met", h.Met)
 	mux.HandleFunc("GET /api/picker", h.Picker)
 	mux.HandleFunc("GET /api/top", h.Top)

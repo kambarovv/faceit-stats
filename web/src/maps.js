@@ -1,5 +1,5 @@
 import { MATCH_WORDS, plural } from './format'
-import { enPlural } from './lang'
+import { enPlural, pick, pl } from './lang'
 
 // Карту с малым числом матчей не называем лучшей/худшей: 1 матч и 100% побед — это случайность.
 // За последние 10 матчей карт мало, поэтому порог ниже.
@@ -7,11 +7,21 @@ export const MIN_MATCHES = { all: 10, recent: 3 }
 
 // Подпись «Последние 10 матчей» — по реальному числу матчей (у новичка их может быть меньше).
 // lang — язык подписи: здесь не компонент, хук useT вызвать нельзя, поэтому язык передаёт вызывающий.
-export function recentLabel(recentMaps, lang = 'ru') {
+const RECENT = {
+  ru: n => `Последние ${n} ${plural(n, MATCH_WORDS)}`,
+  en: n => `Last ${n} ${enPlural(n, 'match', 'matches')}`,
+  uz: n => `Oxirgi ${n} ta o'yin`,
+  uk: n => `Останні ${n} ${pl('uk', n, { one: 'матч', few: 'матчі', many: 'матчів', other: 'матчу' })}`,
+  pt: n => pl('pt', n, { one: `Última ${n} partida`, other: `Últimas ${n} partidas` }),
+  es: n => pl('es', n, { one: `Último ${n} partido`, other: `Últimos ${n} partidos` }),
+  de: n => `Letzte ${n} ${pl('de', n, { one: 'Spiel', other: 'Spiele' })}`,
+  pl: n => `Ostatnie ${n} ${pl('pl', n, { one: 'mecz', few: 'mecze', many: 'meczów', other: 'meczu' })}`,
+  tr: n => `Son ${n} maç`,
+}
+
+export function recentLabel(recentMaps, lang) {
   const n = recentMaps.reduce((sum, m) => sum + m.matches, 0)
-  return lang === 'en'
-    ? `Last ${n} ${enPlural(n, 'match', 'matches')}`
-    : `Последние ${n} ${plural(n, MATCH_WORDS)}`
+  return pick(RECENT, lang)(n)
 }
 
 // Совет по вето: что выбирать и что банить. Сравниваем винрейт карты со средним винрейтом игрока.

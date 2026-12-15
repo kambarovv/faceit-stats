@@ -1,5 +1,5 @@
 import { mapName, plural } from './format'
-import { locale } from './lang'
+import { locale, pick, pl } from './lang'
 
 // Картинка «Итоги года» 1080×1350 — вертикальная, такой размер удобен для Instagram и сторис.
 // Рисуем на <canvas> сами, как в shareCard.js. Аватарку НЕ рисуем: картинка с чужого сайта
@@ -36,6 +36,76 @@ export const WRAPPED_TITLES = {
     comeback: ['Comeback', 'Had a losing streak, still finished ahead'],
     grinder: ['Grinder', 'Kept playing and kept improving'],
   },
+  uz: {
+    terminator: ["Terminator", "Butun yil K/D 1.4+"],
+    unstoppable: ["To'xtatib bo'lmas", "Ketma-ket 10+ g'alaba seriyasi"],
+    no_life: ["Dam olishsiz", "Bir yilda 500+ match"],
+    night_owl: ["Tungi boyo'g'li", "Ko'pincha tunda o'ynaydi"],
+    winner: ["G'olib", "Yil davomida 58%+ g'alaba"],
+    headhunter: ["Xedshotchi", "O'ldirishlarning 55%+ i boshga"],
+    comeback: ["Kambek", "Qora chiziq bo'ldi, lekin yil plyusda"],
+    grinder: ["Mehnatkash", "Butun yil o'ynadi va o'sdi"],
+  },
+  uk: {
+    terminator: ["Термінатор", "K/D 1.4+ увесь рік"],
+    unstoppable: ["Нестримний", "Серія з 10+ перемог поспіль"],
+    no_life: ["Без вихідних", "500+ матчів за рік"],
+    night_owl: ["Нічна сова", "Найчастіше грає вночі"],
+    winner: ["Переможець", "58%+ перемог за рік"],
+    headhunter: ["Хедшотер", "55%+ вбивств у голову"],
+    comeback: ["Камбек", "Була чорна смуга, але рік у плюсі"],
+    grinder: ["Роботяга", "Грав і ріс увесь рік"],
+  },
+  pt: {
+    terminator: ['Exterminador', 'K/D 1.4+ o ano todo'],
+    unstoppable: ['Imparável', 'Sequência de 10+ vitórias'],
+    no_life: ['Sem folga', '500+ partidas no ano'],
+    night_owl: ['Coruja', 'Joga mais de madrugada'],
+    winner: ['Vencedor', '58%+ de vitórias no ano'],
+    headhunter: ['Caçador de cabeças', '55%+ dos abates na cabeça'],
+    comeback: ['Virada', 'Teve uma fase ruim, mas fechou no positivo'],
+    grinder: ['Grinder', 'Jogou e evoluiu o ano todo'],
+  },
+  es: {
+    terminator: ['Terminator', 'K/D 1.4+ todo el año'],
+    unstoppable: ['Imparable', 'Racha de 10+ victorias'],
+    no_life: ['Sin descanso', '500+ partidas en un año'],
+    night_owl: ['Búho nocturno', 'Juega sobre todo de noche'],
+    winner: ['Ganador', '58%+ de victorias en el año'],
+    headhunter: ['Cazacabezas', '55%+ de bajas a la cabeza'],
+    comeback: ['Remontada', 'Tuvo una mala racha, pero acabó en positivo'],
+    grinder: ['Currante', 'Jugó y mejoró todo el año'],
+  },
+  de: {
+    terminator: ['Terminator', 'K/D 1.4+ das ganze Jahr'],
+    unstoppable: ['Unaufhaltsam', 'Serie von 10+ Siegen'],
+    no_life: ['Ohne Pause', '500+ Matches in einem Jahr'],
+    night_owl: ['Nachteule', 'Spielt meistens nachts'],
+    winner: ['Gewinner', '58%+ Siege im Jahr'],
+    headhunter: ['Headhunter', '55%+ Kills per Headshot'],
+    comeback: ['Comeback', 'Hatte eine Pechsträhne, trotzdem im Plus'],
+    grinder: ['Grinder', 'Hat das ganze Jahr gespielt und sich verbessert'],
+  },
+  pl: {
+    terminator: ['Terminator', 'K/D 1.4+ przez cały rok'],
+    unstoppable: ['Nie do zatrzymania', 'Seria 10+ wygranych z rzędu'],
+    no_life: ['Bez dni wolnych', '500+ meczów w roku'],
+    night_owl: ['Nocny marek', 'Gra najczęściej w nocy'],
+    winner: ['Zwycięzca', '58%+ wygranych w roku'],
+    headhunter: ['Łowca głów', '55%+ zabójstw w głowę'],
+    comeback: ['Comeback', 'Była czarna seria, ale rok na plusie'],
+    grinder: ['Grinder', 'Grał i rósł przez cały rok'],
+  },
+  tr: {
+    terminator: ["Terminatör", "Bütün yıl K/D 1.4+"],
+    unstoppable: ["Durdurulamaz", "Üst üste 10+ galibiyet serisi"],
+    no_life: ["Tatil yok", "Bir yılda 500+ maç"],
+    night_owl: ["Gece kuşu", "Çoğunlukla gece oynar"],
+    winner: ["Kazanan", "Yıl boyunca %58+ galibiyet"],
+    headhunter: ["Kafa avcısı", "Kill'lerin %55+'i kafadan"],
+    comeback: ["Geri dönüş", "Kötü seri yaşadı ama yılı artıda bitirdi"],
+    grinder: ["Grinder", "Bütün yıl oynadı ve gelişti"],
+  },
 }
 
 // Тексты картинки (здесь не компонент, поэтому язык приходит параметром).
@@ -62,6 +132,83 @@ const T = {
     streak: 'Win streak',
     killsIn: n => (n === 1 ? 'kill' : 'kills'),
   },
+  uz: {
+    recap: year => `${year} yakunlari`,
+    titleLabel: "Yil unvoni",
+    matches: "Matchlar",
+    winRate: "G'alabalar",
+    kills: "O'ldirishlar",
+    bestMatch: map => `Yil matchi · ${map}`,
+    bestMap: wr => `Eng yaxshi karta · ${wr}% g'alaba`,
+    streak: "Ketma-ket g'alaba",
+    killsIn: n => pl('uz', n, { other: "o'ldirish" }),
+  },
+  uk: {
+    recap: year => `Підсумки ${year}`,
+    titleLabel: 'Звання року',
+    matches: 'Матчів',
+    winRate: 'Перемог',
+    kills: 'Вбивств',
+    bestMatch: map => `Матч року · ${map}`,
+    bestMap: wr => `Найкраща карта · ${wr}% перемог`,
+    streak: 'Перемог поспіль',
+    killsIn: n => pl('uk', n, { one: 'вбивство', few: 'вбивства', many: 'вбивств', other: 'вбивства' }),
+  },
+  pt: {
+    recap: year => `Retrospectiva ${year}`,
+    titleLabel: 'Título do ano',
+    matches: 'Partidas',
+    winRate: 'Vitórias',
+    kills: 'Abates',
+    bestMatch: map => `Partida do ano · ${map}`,
+    bestMap: wr => `Melhor mapa · ${wr}% de vitórias`,
+    streak: 'Vitórias seguidas',
+    killsIn: n => pl('pt', n, { one: 'abate', other: 'abates' }),
+  },
+  es: {
+    recap: year => `Resumen ${year}`,
+    titleLabel: 'Título del año',
+    matches: 'Partidas',
+    winRate: 'Victorias',
+    kills: 'Bajas',
+    bestMatch: map => `Partida del año · ${map}`,
+    bestMap: wr => `Mejor mapa · ${wr}% de victorias`,
+    streak: 'Racha de victorias',
+    killsIn: n => pl('es', n, { one: 'baja', other: 'bajas' }),
+  },
+  de: {
+    recap: year => `Rückblick ${year}`,
+    titleLabel: 'Titel des Jahres',
+    matches: 'Matches',
+    winRate: 'Siege',
+    kills: 'Kills',
+    bestMatch: map => `Match des Jahres · ${map}`,
+    bestMap: wr => `Beste Map · ${wr}% Siege`,
+    streak: 'Siege in Folge',
+    killsIn: n => pl('de', n, { one: 'Kill', other: 'Kills' }),
+  },
+  pl: {
+    recap: year => `Podsumowanie ${year}`,
+    titleLabel: 'Tytuł roku',
+    matches: 'Mecze',
+    winRate: 'Wygrane',
+    kills: 'Zabójstwa',
+    bestMatch: map => `Mecz roku · ${map}`,
+    bestMap: wr => `Najlepsza mapa · ${wr}% wygranych`,
+    streak: 'Wygrane z rzędu',
+    killsIn: n => pl('pl', n, { one: 'zabójstwo', few: 'zabójstwa', many: 'zabójstw', other: 'zabójstwa' }),
+  },
+  tr: {
+    recap: year => `${year} Özeti`,
+    titleLabel: 'Yılın unvanı',
+    matches: 'Maç',
+    winRate: 'Galibiyet',
+    kills: 'Kill',
+    bestMatch: map => `Yılın maçı · ${map}`,
+    bestMap: wr => `En iyi harita · %${wr} galibiyet`,
+    streak: 'Üst üste galibiyet',
+    killsIn: n => pl('tr', n, { other: 'kill' }),
+  },
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -80,8 +227,8 @@ function glow(ctx, x, y, radius, rgb, alpha) {
 
 // w — ответ /api/player/{nick}/wrapped. lang — 'ru' или 'en'. Возвращает PNG (Blob).
 export async function drawWrappedCard(w, lang = 'ru') {
-  const t = T[lang] ?? T.ru
-  const titles = WRAPPED_TITLES[lang] ?? WRAPPED_TITLES.ru
+  const t = pick(T, lang)
+  const titles = pick(WRAPPED_TITLES, lang)
   const num = n => Math.round(n).toLocaleString(locale(lang)) // 12625 → «12 625»
   await document.fonts.ready // шрифты страницы (Manrope, Inter) уже загружены — используем их
 

@@ -72,7 +72,7 @@ func (s *Storage) DeleteUser(ctx context.Context, userID int) error {
 	return err
 }
 
-// SetLang меняет язык писем ("ru" или "en" — остальное база не примет).
+// SetLang меняет язык писем (только языки сайта — остальное база не примет, миграция 009).
 func (s *Storage) SetLang(ctx context.Context, userID int, lang string) error {
 	_, err := s.pool.Exec(ctx, `UPDATE users SET lang = $2 WHERE id = $1`, userID, lang)
 	return err

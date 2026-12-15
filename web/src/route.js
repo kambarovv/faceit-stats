@@ -1,5 +1,5 @@
 // Адреса страниц — настоящие пути, чтобы у каждого профиля была своя страница в поиске.
-// Английская версия — те же пути с /en впереди.
+// Английский — основной, без приставки. Остальные языки — те же пути с приставкой: /ru/player/x, /de/compare/...
 //   /                        — профиль, поиск пустой
 //   /player/<ник>            — профиль игрока
 //   /compare                 — сравнение, поля пустые
@@ -9,7 +9,8 @@
 //   /top/<регион>?country=uz — ТОП-100 региона (eu, na, sa, sea, oce), можно по стране
 //   /pros                    — про-команды и аккаунты игроков
 //   /wrapped/<ник>           — итоги года игрока (как Spotify Wrapped)
-//   /guides, /guides/<slug>  — статьи (только на русском, /en/guides сервер перенаправляет)
+//   /guides, /guides/<slug>  — статьи. Текст пока только русский: на других языках интерфейс свой,
+//                              а поисковикам сервер указывает /ru/guides/... как основной адрес
 // Ссылки из писем остаются на главной после #: /#verify/<код>, /#reset/<код>, /#unsubscribe/<код>.
 // Сервер (internal/web) отдаёт на эти адреса index.html с заголовками для поисковиков.
 
@@ -29,9 +30,27 @@ function decode(part) {
   }
 }
 
-// Язык — по адресу: /en/... — английский, всё остальное — русский.
+// Языки сайта. Английский — основной, без приставки; у остальных — /ru/..., /uz/... (lang.js их перевыставляет).
+export const DEFAULT_LANG = 'en'
+export const LANGS = ['en', 'ru', 'uz', 'uk', 'pt', 'es', 'de', 'pl', 'tr']
+
+// Приставка языка в адресе: '/ru/player/x' → 'ru'; '/player/x' → null.
+// Старые адреса /en/... тоже понимаем (сервер перенаправляет их на адрес без приставки).
+function prefixOf(path) {
+  const first = path.split('/')[1] ?? ''
+  return LANGS.includes(first) ? first : null
+}
+
+// Язык — по адресу: /ru/... — русский, /de/... — немецкий, без приставки — английский.
 export function langFromPath(path = window.location.pathname) {
-  return path === '/en' || path.startsWith('/en/') ? 'en' : 'ru'
+  return prefixOf(path) ?? DEFAULT_LANG
+}
+
+// Адрес без приставки языка: '/ru/player/x' → '/player/x', '/ru' → '/'.
+function stripLang(path) {
+  const prefix = prefixOf(path)
+  if (!prefix) return path
+  return path.slice(prefix.length + 1) || '/'
 }
 
 export function parseRoute(loc = window.location) {
@@ -41,7 +60,7 @@ export function parseRoute(loc = window.location) {
   const [hashTab, ...hashRest] = loc.hash.replace(/^#/, '').split('/')
   if (EMAIL_LINKS.includes(hashTab)) return { lang, tab: hashTab, code: hashRest.join('/') }
 
-  const path = lang === 'en' ? loc.pathname.slice(3) : loc.pathname
+  const path = stripLang(loc.pathname)
   const [tab, ...rest] = path.replace(/^\//, '').replace(/\/$/, '').split('/')
   if (tab === 'player' && rest[0]) return { lang, tab: 'profile', nick: decode(rest[0]) }
   if (tab === 'wrapped') return { lang, tab, nick: decode(rest[0] ?? '') }
@@ -74,10 +93,10 @@ export function legacyHashPath(hash = window.location.hash) {
   return null
 }
 
-// withLang('/player/x') → '/en/player/x', если сейчас открыта английская версия.
+// withLang('/player/x') → '/ru/player/x', если сейчас открыта русская версия; на английской — как есть.
 export function withLang(path, lang = langFromPath()) {
-  if (lang !== 'en') return path
-  return path === '/' ? '/en' : `/en${path}`
+  if (lang === DEFAULT_LANG) return path
+  return path === '/' ? `/${lang}` : `/${lang}${path}`
 }
 
 export const pageHref = (tab, lang) => withLang(tab === 'profile' ? '/' : `/${tab}`, lang)
@@ -97,11 +116,7 @@ export function go(href, { replace = false } = {}) {
   if (!replace) window.scrollTo(0, 0)
 }
 
-// Та же страница на другом языке: /player/x ↔ /en/player/x. Статьи — только на русском,
-// поэтому со статьи на английский ведём на главную.
+// Та же страница на другом языке: /player/x ↔ /ru/player/x ↔ /de/player/x.
 export function switchLangPath(loc, next) {
-  const path = loc.pathname === '/en' ? '/' : loc.pathname.replace(/^\/en\//, '/')
-  const base = next === 'en' && path.startsWith('/guides') ? '/' : path
-  const target = next === 'en' ? (base === '/' ? '/en' : `/en${base}`) : base
-  return target + loc.search + loc.hash
+  return withLang(stripLang(loc.pathname), next) + loc.search + loc.hash
 }

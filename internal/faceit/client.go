@@ -65,9 +65,10 @@ type Player struct {
 	ID       string `json:"player_id"`
 	Nickname string `json:"nickname"`
 	Country  string `json:"country"`
-	Avatar   string `json:"avatar"`     // пустая строка, если аватарки нет
-	URL      string `json:"faceit_url"` // с шаблоном: https://www.faceit.com/{lang}/players/911
-	Verified bool   `json:"verified"`   // галочка FACEIT: подтверждённый аккаунт (у про-игроков)
+	Avatar   string `json:"avatar"`      // пустая строка, если аватарки нет
+	URL      string `json:"faceit_url"`  // с шаблоном: https://www.faceit.com/{lang}/players/911
+	Verified bool   `json:"verified"`    // галочка FACEIT: подтверждённый аккаунт (у про-игроков)
+	SteamID  string `json:"steam_id_64"` // Steam ID64 — для инвентаря (пусто, если Steam не привязан)
 	Games    struct {
 		CS2 struct {
 			Level int `json:"skill_level"`

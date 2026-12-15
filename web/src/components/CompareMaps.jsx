@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { MATCH_WORDS, plural } from '../format'
-import { enPlural, useT } from '../lang'
+import { enPlural, pl, useT } from '../lang'
 import { MIN_MATCHES } from '../maps'
 import { Card, Segmented } from './ui'
 
@@ -34,6 +34,111 @@ const T = {
     tooFew: min => `Neither player has ${min} matches on the same map yet — too early to compare`,
     tie: (a, b) => `Tied on maps: ${a} — ${b}`,
     stronger: (nick, wins, total) => `${nick} is stronger on ${wins} of ${total} ${enPlural(total, 'map', 'maps')}`,
+  },
+  uz: {
+    periods: [
+      { value: 'recent', label: "Oxirgi 10 ta o'yin" },
+      { value: 'all', label: 'Butun vaqt' },
+    ],
+    matches: n => `${n} ta o'yin`,
+    notPlayed: "o'ynamagan",
+    title: 'Kartalar',
+    hint: min => `Har bir kartadagi g'alaba foizi. G'olibni raqiblar darajasini hisobga olib tanlaymiz (yuqoridagi taqqoslashdagidek) va faqat ikkalasida kamida ${min} ta o'yin bo'lsa`,
+    counts: (nickA, countA, nickB, countB) => ` · jami o'yinlar: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Kartalarni taqqoslash davri',
+    tooFew: min => `Hech bir kartada ikkalasida ham ${min} ta o'yin yo'q — taqqoslashga hali erta`,
+    tie: (a, b) => `Kartalar bo'yicha durang: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} ${total} ta kartadan ${wins} tasida kuchliroq`,
+  },
+  uk: {
+    periods: [
+      { value: 'recent', label: 'Останні 10 матчів' },
+      { value: 'all', label: 'Весь час' },
+    ],
+    matches: n => `${n} ${pl('uk', n, { one: 'матч', few: 'матчі', many: 'матчів', other: 'матчу' })}`,
+    notPlayed: 'не грав',
+    title: 'Карти',
+    hint: min => `Вінрейт на кожній карті. Переможця обираємо з урахуванням рівня суперників (як у порівнянні вище) і лише якщо в обох від ${min} матчів`,
+    counts: (nickA, countA, nickB, countB) => ` · матчів усього: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Період порівняння карт',
+    tooFew: min => `На жодній карті в обох немає ${min} матчів — порівнювати зарано`,
+    tie: (a, b) => `Нічия по картах: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} сильніший на ${wins} з ${total} ${pl('uk', total, { one: 'карти', few: 'карт', many: 'карт', other: 'карт' })}`,
+  },
+  pt: {
+    periods: [
+      { value: 'recent', label: 'Últimas 10 partidas' },
+      { value: 'all', label: 'Todo o período' },
+    ],
+    matches: n => `${n} ${pl('pt', n, { one: 'partida', other: 'partidas' })}`,
+    notPlayed: 'não jogou',
+    title: 'Mapas',
+    hint: min => `Win rate em cada mapa. O vencedor é escolhido levando em conta o nível dos adversários (como na comparação acima) e só se os dois tiverem pelo menos ${min} partidas`,
+    counts: (nickA, countA, nickB, countB) => ` · total de partidas: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Período da comparação de mapas',
+    tooFew: min => `Nenhum mapa tem ${min} partidas dos dois ainda — cedo demais pra comparar`,
+    tie: (a, b) => `Empate nos mapas: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} é mais forte em ${wins} de ${total} ${pl('pt', total, { one: 'mapa', other: 'mapas' })}`,
+  },
+  es: {
+    periods: [
+      { value: 'recent', label: 'Últimas 10 partidas' },
+      { value: 'all', label: 'Todo el tiempo' },
+    ],
+    matches: n => `${n} ${pl('es', n, { one: 'partida', other: 'partidas' })}`,
+    notPlayed: 'no jugado',
+    title: 'Mapas',
+    hint: min => `Winrate en cada mapa. El ganador se elige teniendo en cuenta el nivel de los rivales (como en la comparación de arriba) y solo si ambos tienen al menos ${min} partidas`,
+    counts: (nickA, countA, nickB, countB) => ` · partidas en total: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Periodo de comparación de mapas',
+    tooFew: min => `Ningún mapa tiene aún ${min} partidas de ambos — es pronto para comparar`,
+    tie: (a, b) => `Empate en mapas: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} es más fuerte en ${wins} de ${total} ${pl('es', total, { one: 'mapa', other: 'mapas' })}`,
+  },
+  de: {
+    periods: [
+      { value: 'recent', label: 'Letzte 10 Spiele' },
+      { value: 'all', label: 'Gesamt' },
+    ],
+    matches: n => `${n} ${pl('de', n, { one: 'Spiel', other: 'Spiele' })}`,
+    notPlayed: 'nicht gespielt',
+    title: 'Maps',
+    hint: min => `Winrate auf jeder Map. Der Sieger wird unter Berücksichtigung der Gegnerstärke bestimmt (wie im Vergleich oben) und nur, wenn beide mindestens ${min} Spiele haben`,
+    counts: (nickA, countA, nickB, countB) => ` · Spiele insgesamt: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Zeitraum des Map-Vergleichs',
+    tooFew: min => `Auf keiner Map haben beide schon ${min} Spiele — zu früh zum Vergleichen`,
+    tie: (a, b) => `Gleichstand bei den Maps: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} ist auf ${wins} von ${total} ${pl('de', total, { one: 'Map', other: 'Maps' })} stärker`,
+  },
+  pl: {
+    periods: [
+      { value: 'recent', label: 'Ostatnie 10 meczów' },
+      { value: 'all', label: 'Cały czas' },
+    ],
+    matches: n => `${n} ${pl('pl', n, { one: 'mecz', few: 'mecze', many: 'meczów', other: 'meczu' })}`,
+    notPlayed: 'nie grał',
+    title: 'Mapy',
+    hint: min => `Winrate na każdej mapie. Zwycięzcę wybieramy z uwzględnieniem poziomu przeciwników (jak w porównaniu wyżej) i tylko wtedy, gdy obaj mają co najmniej ${min} meczów`,
+    counts: (nickA, countA, nickB, countB) => ` · mecze łącznie: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Okres porównania map',
+    tooFew: min => `Na żadnej mapie obaj nie mają jeszcze ${min} meczów — za wcześnie na porównanie`,
+    tie: (a, b) => `Remis na mapach: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick} jest lepszy na ${wins} z ${total} ${pl('pl', total, { one: 'mapy', few: 'map', many: 'map', other: 'map' })}`,
+  },
+  tr: {
+    periods: [
+      { value: 'recent', label: 'Son 10 maç' },
+      { value: 'all', label: 'Tüm zamanlar' },
+    ],
+    matches: n => `${n} maç`,
+    notPlayed: 'oynamadı',
+    title: 'Haritalar',
+    hint: min => `Her haritadaki kazanma oranı. Kazananı rakiplerin seviyesini hesaba katarak seçiyoruz (yukarıdaki karşılaştırmadaki gibi) ve sadece ikisinin de en az ${min} maçı varsa`,
+    counts: (nickA, countA, nickB, countB) => ` · toplam maç: ${nickA} — ${countA}, ${nickB} — ${countB}`,
+    periodLabel: 'Harita karşılaştırma dönemi',
+    tooFew: min => `Hiçbir haritada ikisinin de ${min} maçı yok — karşılaştırmak için erken`,
+    tie: (a, b) => `Haritalarda beraberlik: ${a} — ${b}`,
+    stronger: (nick, wins, total) => `${nick}, ${total} haritanın ${wins} tanesinde daha güçlü`,
   },
 }
 

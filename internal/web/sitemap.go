@@ -4,12 +4,14 @@ import (
 	"encoding/xml"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 )
 
-// maxSitemapPlayers — сколько игроков класть в sitemap.xml. У каждого две версии (ru и en),
-// а в одном файле разрешено до 50 000 адресов.
-const maxSitemapPlayers = 20000
+// maxSitemapPlayers — сколько игроков класть в sitemap.xml. У каждого 9 версий (по языкам),
+// а в одном файле разрешено до 50 000 адресов: 5000 × 9 = 45 000 плюс обычные страницы.
+// Игроков станет больше — разбить sitemap на несколько файлов (sitemap index).
+const maxSitemapPlayers = 5000
 
 type sitemapURL struct {
 	Loc     string `xml:"loc"`
@@ -27,8 +29,9 @@ type urlSet struct {
 func (p *Pages) Sitemap(w http.ResponseWriter, r *http.Request) {
 	set := urlSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9"}
 	add := func(path, lastmod string) {
-		set.URLs = append(set.URLs, sitemapURL{Loc: p.url("ru", path), LastMod: lastmod})
-		set.URLs = append(set.URLs, sitemapURL{Loc: p.url("en", path), LastMod: lastmod})
+		for _, l := range langs {
+			set.URLs = append(set.URLs, sitemapURL{Loc: p.url(l, path), LastMod: lastmod})
+		}
 	}
 	for _, path := range []string{"/", "/compare", "/wrapped", "/pros", "/info", "/privacy",
 		"/top/eu", "/top/na", "/top/sa", "/top/sea", "/top/oce"} {
@@ -59,11 +62,15 @@ func (p *Pages) Sitemap(w http.ResponseWriter, r *http.Request) {
 // GET /robots.txt — что можно обходить поисковикам. API и личные страницы — нет.
 func (p *Pages) Robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte("User-agent: *\n" +
-		"Disallow: /api/\n" +
-		"Disallow: /settings\n" +
-		"Disallow: /en/settings\n" +
-		"Disallow: /friends\n" +
-		"Disallow: /en/friends\n" +
-		"\nSitemap: " + p.baseURL + "/sitemap.xml\n"))
+	var b strings.Builder
+	b.WriteString("User-agent: *\nDisallow: /api/\n")
+	for _, l := range langs { // личные страницы на всех языках: /settings, /ru/settings, ...
+		prefix := ""
+		if l != defaultLang {
+			prefix = "/" + l
+		}
+		b.WriteString("Disallow: " + prefix + "/settings\nDisallow: " + prefix + "/friends\n")
+	}
+	b.WriteString("\nSitemap: " + p.baseURL + "/sitemap.xml\n")
+	w.Write([]byte(b.String()))
 }

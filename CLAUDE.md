@@ -80,7 +80,8 @@ internal/handlers/
   auth.go                    Auth{store, secret}: Register, Login, makeToken (JWT HS256, 24 часа)
   authmw.go                  RequireAuth, parseToken, userIDFrom(ctx), Me
   account.go                 UpdateNickname, ChangePassword, DeleteAccount (настройки)
-  letters.go                 тексты писем ru/en, letterFor(lang, kind, link), normLang
+  letters.go                 тексты писем на 9 языках, letterFor(lang, kind, link), normLang (неизвестный → en), langPrefix (ссылки из писем ведут на версию сайта на языке письма)
+  inventory.go               инвентарь CS2: Steam ID из профиля FACEIT → steam.Inventory + steam.Prices; кэш 6 ч (скрытый — 1 ч), «Steam занят» → 503
   pros.go + pros.json        про-команды: список ведём вручную (ник на FACEIT ≠ игровой!). Показываем только аккаунты с галочкой FACEIT (`verified`) — под ником про часто сидит случайный человек. К FACEIT — не больше 4 запросов одновременно (семафор), иначе 429
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
 internal/storage/
@@ -91,8 +92,9 @@ internal/storage/
   email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
   storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
   elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
-internal/web/                HTML-страницы для поисковиков: берёт собранный index.html (STATIC_DIR, по умолчанию web/dist), между <!--seo--> и <!--/seo--> вставляет title/description/canonical/hreflang/og, в #root — короткий текст (React его заменит). Профиль и сравнение — данные от FACEIT, 404 для несуществующих. sitemap.xml (игроки из elo_history), robots.txt. Статьи — guides/*.html (go:embed, в начале комментарий title/description/h1), /api/guides. Тексты SEO — texts.go (ru/en)
-internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (ru/en),
+internal/web/                HTML-страницы для поисковиков: берёт собранный index.html (STATIC_DIR, по умолчанию web/dist), между <!--seo--> и <!--/seo--> вставляет title/description/canonical/hreflang/og, в #root — короткий текст (React его заменит). Профиль и сравнение — данные от FACEIT, 404 для несуществующих. sitemap.xml (игроки из elo_history), robots.txt. Статьи — guides/*.html (go:embed, в начале комментарий title/description/h1), /api/guides. Тексты SEO — texts.go (9 языков; TestTextsComplete проверяет, что всё заполнено). Английский — без приставки, остальные — /ru/..., /uz/...; старые /en/... → 301 на адрес без приставки. hreflang на все языки, x-default — английский. Статьи открываются на любом языке, но canonical — /ru/guides/... (текст русский)
+internal/steam/             инвентарь Steam (steamcommunity.com/inventory/{id}/730/2: не чаще раза в 3 с, 403 → ErrPrivate, 429 → ErrBusy) и цены Skinport (api.skinport.com/v1/items: бесплатно, без ключа, все цены одним запросом, только brotli → библиотека andybalholm/brotli; держим час)
+internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (9 языков),
                              ссылка отписки — id + HMAC от JWT_SECRET (UnsubscribeToken / ParseUnsubscribe)
 internal/mail/                Sender: SMTP (Brevo, STARTTLS) и Log (письмо в лог, для разработки)
 internal/middleware/         Logger, RateLimiter (30 запросов/мин на IP, с Mutex)
@@ -113,6 +115,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/top?region=EU&country=uz` — ТОП-100 региона (кэш 10 мин) | все |
 | GET | `/api/pros` — про-команды из `handlers/pros.json` (кэш 10 мин, 1 мин при сбое) | все |
 | GET | `/api/player/{nick}/wrapped?tz=<минуты>` — итоги года (кэш 6 ч, до 500 записей) | все |
+| GET | `/api/player/{nick}/inventory` — инвентарь CS2 и стоимость (status: ok / private / no_steam; 503 — Steam просит подождать) | все |
 | GET | `/api/compare?a=&b=` | все |
 | GET | `/api/health` (база отвечает? для UptimeRobot) | все |
 | POST | `/api/track/{nick}` (потолок `maxTracked` = 1000 игроков) | с токеном |
@@ -137,7 +140,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Функции возвращают данные, печатает/отвечает только вызывающий код.
 - Перед завершением задачи: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Методы FACEIT-клиента принимают `ctx` первым аргументом (в обработчиках — `r.Context()`).
-- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут), итоги года (6 часов). Профиль, ELO и lifetime-статистика — всегда свежие.
+- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут), итоги года и инвентарь (6 часов), цены скинов (1 час). Профиль, ELO и lifetime-статистика — всегда свежие.
 
 ## Форма за последние матчи
 
@@ -171,7 +174,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 
 ## Фронтенд (`web/`)
 
-- **Два языка: ru и en.** `src/lang.js`: `useT(T)`, `useLang()`, `locale(lang)`, `enPlural`. Тексты каждого файла — в нём же, в `const T = { ru: {...}, en: {...} }`; в компоненте `const t = useT(T)`. **Новый текст — сразу в оба языка, ключи одинаковые.** Роли — `useT(ROLES)`. Язык хранится в localStorage `lang`, по умолчанию — по языку браузера (СНГ → ru). Переключатель RU/EN в шапке; у вошедшего язык сохраняется и на сервере (`users.lang`) — на нём приходят письма.
+- **9 языков: en (основной), ru, uz, uk, pt (бразильский), es, de, pl, tr.** Список — `LANGS` в `src/route.js` (и `langs` в `internal/web/texts.go`, `siteLangs` в `handlers/letters.go`, миграция 009 — меняй вместе). `src/lang.js`: `useT(T)`, `pick(T, lang)` (без хука), `useLang()`, `locale(lang)`, `enPlural`, `pl(lang, n, {one, few, many, other})` — множественное число для любого языка (Intl.PluralRules). Тексты каждого файла — в нём же, в `const T = { ru: {...}, en: {...}, uz: ..., ... }`; в компоненте `const t = useT(T)`. **Новый текст — сразу во все языки, ключи одинаковые** (пропущенный ключ покажется по-английски). Роли — `useT(ROLES)`. Выбор в переключателе (список в шапке) хранится в localStorage `lang`; первый заход без выбора — на языке браузера, если он у нас есть. У вошедшего язык сохраняется и на сервере (`users.lang`, по умолчанию `en`) — на нём приходят письма.
 - Еженедельное письмо выключено по умолчанию, включается в настройках; `/#unsubscribe/<код>` — страница отписки.
 
 - React + Vite, Tailwind v4 через `@tailwindcss/vite`. Токены дизайна в `src/index.css` (`@theme`): `bg-ink`, `text-accent`, `text-rival`, `text-loss`, `text-muted`, `text-soft`, `font-display`.
@@ -184,9 +187,10 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
 - «Итоги года» — `/wrapped/<ник>` (`pages/Wrapped.jsx`, картинка 1080×1350 — `wrappedCard.js`), вкладка в меню и кнопка в профиле.
 - «Пик карт» (`/picker`, `pages/Picker.jsx`, `/api/picker`) **спрятан**: нет в меню и sitemap, `NoIndex`. Вернуть — см. комментарий у `TABS` в `route.js`.
-- **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английская версия — те же пути с `/en` впереди (статьи только на русском, `/en/guides` → 301). Ссылки из писем остаются после `#` на главной: `/#verify/`, `/#reset/`, `/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
+- **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английский — без приставки, остальные языки — те же пути с `/ru`, `/uz`, ... впереди (статьи пока только на русском: на других языках интерфейс свой, над статьёй пометка). Ссылки из писем — после `#` на главной версии языка письма: `/ru/#verify/`, `/#reset/`, `/de/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
 - Профиль: кнопки «Сравнить» (вошёл — себя с игроком), «Ссылка», «Картинка» (`src/shareCard.js`, canvas 1200×630, без аватарки — иначе canvas не сохранить). «Следить за ELO» — только после входа.
+- Инвентарь в профиле (`components/Inventory.jsx`) грузится **только по кнопке** — у Steam жёсткий лимит запросов. Картинки предметов — с CDN Steam, цвет редкости сервер пропускает только как hex.
 - `Settings.jsx` — ник, пароль, удаление аккаунта; `Privacy.jsx` — что храним (меняешь данные в базе — обнови текст). Совет по вето — `vetoAdvice` в `maps.js`.
 - Название сайта — **CS2 Form** (cs2form.com). Ключ токена в localStorage остался `faceit-stats-token` — не менять, иначе всех разлогинит.
 
-**Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`, поражение — красный `#FF6B7A`, всегда вместе с текстом). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на русском. Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.
+**Дизайн:** тёмный фон `#0B0D12`, полупрозрачные «стеклянные» карточки (`Card`), много воздуха, один бирюзовый акцент `#3DF5D0` (второй игрок в сравнении — `#A99BFF`, поражение — красный `#FF6B7A`, всегда вместе с текстом). Шрифты Manrope (заголовки) и Inter (текст). Интерфейс на 9 языках (основной — английский). Иконки — только SVG, без эмодзи. Кнопки и поля не меньше 44px по высоте, у кнопок-иконок — `aria-label`.
