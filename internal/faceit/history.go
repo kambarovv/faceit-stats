@@ -51,6 +51,23 @@ func (c *Client) GetHistory(ctx context.Context, playerID string, limit int) ([]
 		return nil, fmt.Errorf("history %s: %w", playerID, err)
 	}
 
+	return convertHistory(resp), nil
+}
+
+// SideOf — в какой команде играл игрок ("" — его не было в матче).
+func (m HistoryMatch) SideOf(playerID string) string {
+	for side, players := range m.Teams {
+		for _, p := range players {
+			if p.ID == playerID {
+				return side
+			}
+		}
+	}
+	return ""
+}
+
+// convertHistory — ответ FACEIT → наши HistoryMatch. Общая часть GetHistory и GetHistorySince.
+func convertHistory(resp historyResponse) []HistoryMatch {
 	out := make([]HistoryMatch, 0, len(resp.Items))
 	for _, it := range resp.Items {
 		if it.Status != "" && it.Status != "finished" {
@@ -67,17 +84,5 @@ func (c *Client) GetHistory(ctx context.Context, playerID string, limit int) ([]
 		}
 		out = append(out, m)
 	}
-	return out, nil
-}
-
-// SideOf — в какой команде играл игрок ("" — его не было в матче).
-func (m HistoryMatch) SideOf(playerID string) string {
-	for side, players := range m.Teams {
-		for _, p := range players {
-			if p.ID == playerID {
-				return side
-			}
-		}
-	}
-	return ""
+	return out
 }

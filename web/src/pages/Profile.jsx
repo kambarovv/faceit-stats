@@ -10,9 +10,12 @@ import NickField from '../components/NickField'
 import { MATCH_WORDS, mapName, plural } from '../format'
 import { enPlural, locale, useLang, useT } from '../lang'
 import { ROLES } from '../roles'
-import { compareHref, go, pageHref, playerHref } from '../route'
+import { compareHref, go, pageHref, playerHref, wrappedHref } from '../route'
 import { drawPlayerCard } from '../shareCard'
 import { useAuth } from '../useAuth'
+
+// Год для кнопки «Итоги года» — берём один раз при загрузке модуля.
+const YEAR = new Date().getFullYear()
 
 const T = {
   ru: {
@@ -35,6 +38,7 @@ const T = {
     compare: 'Сравнить',
     link: 'Ссылка',
     image: 'Картинка',
+    wrapped: year => `Итоги ${year}`,
     matchesOnFaceit: n => `${n} ${plural(n, MATCH_WORDS)} на FACEIT`,
     periodLabel: 'Период статистики',
     allTimeNote: 'Всё время — включая матчи CS:GO',
@@ -90,6 +94,7 @@ const T = {
     compare: 'Compare',
     link: 'Link',
     image: 'Image',
+    wrapped: year => `${year} Wrapped`,
     matchesOnFaceit: n => `${n} ${enPlural(n, 'match', 'matches')} on FACEIT`,
     periodLabel: 'Stats period',
     allTimeNote: 'All time — including CS:GO matches',
@@ -401,6 +406,15 @@ export default function Profile({ nick }) {
                     </svg>
                     {t.image}
                   </button>
+                  {/* Итоги года этого игрока — сезонная фишка, отдельная страница /wrapped/<ник>. */}
+                  <a href={wrappedHref(player.nickname)}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-accent hover:underline">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" />
+                    </svg>
+                    {t.wrapped(YEAR)}
+                  </a>
                   {shareMsg && <span role="status" className="text-sm text-accent">{shareMsg}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">

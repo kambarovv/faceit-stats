@@ -29,6 +29,8 @@ type FaceitAPI interface {
 	GetHistory(ctx context.Context, playerID string, limit int) ([]faceit.HistoryMatch, error)
 	GetRoom(ctx context.Context, matchID string) (*faceit.Room, error)
 	GetRanking(ctx context.Context, region, country string, limit int) ([]faceit.RankedPlayer, error)
+	GetYearMatches(ctx context.Context, playerID string, since time.Time) ([]faceit.Match, bool, error)
+	GetHistorySince(ctx context.Context, playerID string, since time.Time, limit int) ([]faceit.HistoryMatch, error)
 }
 
 // Store — то, что обработчикам нужно от базы. В программе это *storage.Storage.
@@ -51,10 +53,12 @@ type Handler struct {
 	store   Store
 	ranking rankingCache // ТОП-100 по регионам (social.go)
 	pros    prosCache    // про-команды (pros.go)
+	wrapped wrappedCache // итоги года (wrapped.go)
 }
 
 func New(client FaceitAPI, store Store) *Handler {
-	return &Handler{client: client, store: store, ranking: rankingCache{entries: map[string]rankingEntry{}}}
+	return &Handler{client: client, store: store, ranking: rankingCache{entries: map[string]rankingEntry{}},
+		wrapped: wrappedCache{entries: map[string]wrappedEntry{}}}
 }
 
 type PlayerResponse struct {

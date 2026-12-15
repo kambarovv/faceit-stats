@@ -62,6 +62,7 @@ internal/faceit/
   search.go                  SearchPlayers — подсказки ников, /search/players
   history.go                 GetHistory — /players/{id}/history: матчи с составами команд (до 100), SideOf
   room.go                    GetRoom — /matches/{id}: составы и пул карт (после вето FACEIT часто отдаёт только выбранную карту)
+  year.go                    GetYearMatches — все матчи года: листаем ПО ВРЕМЕНИ (to/from в мс), т.к. FACEIT не даёт offset > 200 (400); до 1000 матчей. GetHistorySince — история с from (секунды)
   rankings.go                GetRanking — /rankings/games/cs2/regions/{EU|NA|SA|SEA|OCE}?country=
   maps.go                    MapStats, Stats.Maps() — статистика по картам из segments (K/D = Kills/Deaths)
 internal/stats/
@@ -71,6 +72,7 @@ internal/stats/
   maps.go                    MapsFromMatches, RecentMaps (последние 10 матчей) — карты из списка матчей
   teammates.go               FindTeammates (лучший дуэт — от 5 матчей вместе; пати/соло — «постоянный напарник» = 3+ матча из 100), FindMet
   card.go                    PlayerCard — карточка «как в FIFA»: оценки 30–99 (scale: «средний игрок» → 50, «про» → 95), общий = 60% игра + 40% ELO; Badges — значки (id + value, тексты на сайте)
+  wrapped.go                 YearRecap — «Итоги года»: матчи, лучший/активный месяц, карты, матч года (больше всего убийств), серии, любимый день и время (в поясе игрока), звание года (id)
   picker.go                  PickMaps — команда на карте = сумма матчей/побед игроков; перевес — от 20 матчей у каждой
 internal/handlers/
   handlers.go                интерфейсы FaceitAPI и Store; Handler: load(), Player, Matches, History, Compare, Track
@@ -110,6 +112,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/picker?match=<ссылка на комнату>` — винрейт обеих команд по картам матча | все |
 | GET | `/api/top?region=EU&country=uz` — ТОП-100 региона (кэш 10 мин) | все |
 | GET | `/api/pros` — про-команды из `handlers/pros.json` (кэш 10 мин, 1 мин при сбое) | все |
+| GET | `/api/player/{nick}/wrapped?tz=<минуты>` — итоги года (кэш 6 ч, до 500 записей) | все |
 | GET | `/api/compare?a=&b=` | все |
 | GET | `/api/health` (база отвечает? для UptimeRobot) | все |
 | POST | `/api/track/{nick}` (потолок `maxTracked` = 1000 игроков) | с токеном |
@@ -134,7 +137,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Функции возвращают данные, печатает/отвечает только вызывающий код.
 - Перед завершением задачи: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Методы FACEIT-клиента принимают `ctx` первым аргументом (в обработчиках — `r.Context()`).
-- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут). Профиль, ELO и lifetime-статистика — всегда свежие.
+- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут), итоги года (6 часов). Профиль, ELO и lifetime-статистика — всегда свежие.
 
 ## Форма за последние матчи
 
@@ -179,6 +182,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`, `Info` (справка для новичков; пороги ролей там дублируют `roles.go` — меняй вместе).
 - `components/NickField.jsx` + `useSuggestions.js` — поле ника с подсказками (debounce 350 мс, от 3 символов). `Avatar` в `ui.jsx` — без картинки показывает значок-инкогнито. `MatchDetails.jsx` — раскрытый матч.
 - `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
+- «Итоги года» — `/wrapped/<ник>` (`pages/Wrapped.jsx`, картинка 1080×1350 — `wrappedCard.js`), вкладка в меню и кнопка в профиле.
 - «Пик карт» (`/picker`, `pages/Picker.jsx`, `/api/picker`) **спрятан**: нет в меню и sitemap, `NoIndex`. Вернуть — см. комментарий у `TABS` в `route.js`.
 - **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английская версия — те же пути с `/en` впереди (статьи только на русском, `/en/guides` → 301). Ссылки из писем остаются после `#` на главной: `/#verify/`, `/#reset/`, `/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
 - Профиль: кнопки «Сравнить» (вошёл — себя с игроком), «Ссылка», «Картинка» (`src/shareCard.js`, canvas 1200×630, без аватарки — иначе canvas не сохранить). «Следить за ELO» — только после входа.

@@ -112,6 +112,8 @@ func (p *Pages) Serve(w http.ResponseWriter, r *http.Request) {
 		pg = p.player(r.Context(), lang, parts[1])
 	case len(parts) == 2 && parts[0] == "compare":
 		pg = p.compare(r.Context(), lang, parts[1])
+	case len(parts) == 2 && parts[0] == "wrapped":
+		pg = p.wrapped(r.Context(), lang, parts[1])
 	case parts[0] == "top" && len(parts) <= 2:
 		pg = topPage(lang, parts)
 	case len(parts) == 2 && parts[0] == "guides":
@@ -289,6 +291,30 @@ func (p *Pages) compare(ctx context.Context, lang, pair string) page {
 	pg.Description = fmt.Sprintf(t.compareDesc,
 		pa.Nickname, pa.Games.CS2.Level, pa.Games.CS2.Elo, pb.Nickname, pb.Games.CS2.Level, pb.Games.CS2.Elo)
 	pg.Body = render(fmt.Sprintf(t.compareH1, pa.Nickname, pb.Nickname), pg.Description)
+	return pg
+}
+
+// wrapped — /wrapped/<ник>: итоги года. Сами итоги считает React (через /api/.../wrapped),
+// здесь только заголовок для превью ссылки — один запрос к FACEIT, чтобы проверить ник.
+func (p *Pages) wrapped(ctx context.Context, lang, nick string) page {
+	t := texts[lang]
+	if nick == "" || len(nick) > 64 {
+		return notFound(lang, "/wrapped/"+nick)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	pl, err := p.faceit.GetPlayer(ctx, nick)
+	if errors.Is(err, faceit.ErrNotFound) {
+		return notFound(lang, "/wrapped/"+nick)
+	}
+	if err == nil {
+		nick = pl.Nickname
+	}
+	year := time.Now().Year()
+	pg := page{Path: "/wrapped/" + nick,
+		Title:       fmt.Sprintf(t.wrappedTitle, year, nick),
+		Description: fmt.Sprintf(t.wrappedDesc, nick, year)}
+	pg.Body = render(pg.Title, pg.Description)
 	return pg
 }
 

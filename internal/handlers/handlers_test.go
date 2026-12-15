@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"faceit-stats/internal/faceit"
 )
@@ -355,5 +356,38 @@ func TestProsOnlyVerified(t *testing.T) {
 		if !verified && len(out.Teams) != 0 {
 			t.Errorf("неподтверждённые аккаунты показаны: %+v", out.Teams)
 		}
+	}
+}
+
+func (f *fakeFaceit) GetYearMatches(context.Context, string, time.Time) ([]faceit.Match, bool, error) {
+	return f.matches, false, f.matchesErr
+}
+
+func (f *fakeFaceit) GetHistorySince(context.Context, string, time.Time, int) ([]faceit.HistoryMatch, error) {
+	return f.history, nil
+}
+
+func TestWrappedHandler(t *testing.T) {
+	now := time.Now()
+	fake := &fakeFaceit{matches: []faceit.Match{
+		{Result: true, Kills: 30, Deaths: 10, KD: 3, PlayedAt: now},
+		{Result: false, Kills: 10, Deaths: 20, KD: 0.5, PlayedAt: now},
+	}}
+	h := New(fake, fakeStore{})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/player/aeng1/wrapped?tz=300", nil)
+	req.SetPathValue("nick", "aeng1")
+	h.Wrapped(rec, req)
+	var out WrappedResponse
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != 200 || out.Matches != 2 || out.Wins != 1 || out.BestMatch == nil || out.BestMatch.Kills != 30 || out.Year != now.Year() {
+		t.Fatalf("%d %+v", rec.Code, out)
+	}
+	// второй запрос — из кэша: даже если FACEIT «сломался», ответ тот же
+	fake.matchesErr = errors.New("down")
+	rec = httptest.NewRecorder()
+	h.Wrapped(rec, req)
+	if rec.Code != 200 {
+		t.Errorf("повторный запрос не из кэша: %d", rec.Code)
 	}
 }

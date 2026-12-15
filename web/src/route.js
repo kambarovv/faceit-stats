@@ -8,6 +8,7 @@
 //   /picker?match=<ссылка>   — пик карт по комнате матча
 //   /top/<регион>?country=uz — ТОП-100 региона (eu, na, sa, sea, oce), можно по стране
 //   /pros                    — про-команды и аккаунты игроков
+//   /wrapped/<ник>           — итоги года игрока (как Spotify Wrapped)
 //   /guides, /guides/<slug>  — статьи (только на русском, /en/guides сервер перенаправляет)
 // Ссылки из писем остаются на главной после #: /#verify/<код>, /#reset/<код>, /#unsubscribe/<код>.
 // Сервер (internal/web) отдаёт на эти адреса index.html с заголовками для поисковиков.
@@ -15,8 +16,8 @@
 // Вкладки меню. Подписи на двух языках — в App.jsx.
 // 'picker' (пик карт) пока спрятан: страница работает по прямой ссылке /picker, но в меню её нет.
 // Вернуть — добавить 'picker' сюда, в sitemap и убрать NoIndex в internal/web/texts.go.
-export const TABS = ['profile', 'compare', 'top', 'pros', 'friends', 'info']
-const PAGES = ['compare', 'picker', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
+export const TABS = ['profile', 'compare', 'wrapped', 'top', 'pros', 'friends', 'info']
+const PAGES = ['compare', 'picker', 'wrapped', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
 export const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 const EMAIL_LINKS = ['verify', 'reset', 'unsubscribe']
 
@@ -43,6 +44,7 @@ export function parseRoute(loc = window.location) {
   const path = lang === 'en' ? loc.pathname.slice(3) : loc.pathname
   const [tab, ...rest] = path.replace(/^\//, '').replace(/\/$/, '').split('/')
   if (tab === 'player' && rest[0]) return { lang, tab: 'profile', nick: decode(rest[0]) }
+  if (tab === 'wrapped') return { lang, tab, nick: decode(rest[0] ?? '') }
   if (tab === 'compare' && rest[0]) {
     // a-vs-b. Ник на FACEIT может содержать «-», поэтому делим по первому «-vs-».
     const pair = decode(rest[0])
@@ -80,6 +82,8 @@ export function withLang(path, lang = langFromPath()) {
 
 export const pageHref = (tab, lang) => withLang(tab === 'profile' ? '/' : `/${tab}`, lang)
 export const playerHref = (nick, lang) => withLang(`/player/${encodeURIComponent(nick)}`, lang)
+// Итоги года игрока: /wrapped/<ник>
+export const wrappedHref = (nick, lang) => withLang(`/wrapped/${encodeURIComponent(nick)}`, lang)
 // b может быть пустым: /compare/aeng1-vs- — первый игрок заполнен, второго вводят сами.
 export const compareHref = (a, b, lang) =>
   withLang(`/compare/${encodeURIComponent(a)}-vs-${encodeURIComponent(b)}`, lang)
