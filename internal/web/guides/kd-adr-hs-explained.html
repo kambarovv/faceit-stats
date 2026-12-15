@@ -1,0 +1,73 @@
+<!--
+title: K/D, ADR and HS% on FACEIT Explained — CS2 Form
+description: What K/D, ADR, HS% and win rate mean on FACEIT in CS2, how each one is calculated, why lifetime stats mislead you and which values count as good.
+h1: K/D, ADR and HS% on FACEIT: what they mean and what's good
+lang: en
+pair: kd-adr-hs
+-->
+<p class="lead">Open a FACEIT profile and you're hit with a wall of numbers: K/D, ADR, HS%, win rate. Which ones matter, how are they calculated, and when should you actually worry? Here's an accurate, myth-free breakdown of each stat, plus how to read your own numbers so they help you improve.</p>
+
+<h2>K/D: kills per death</h2>
+<p>K/D (kills / deaths) shows how many enemies you kill for every time you die. With 20 kills and 16 deaths in a match, your K/D for that match is 1.25.</p>
+<p>The catch is how K/D is calculated across many matches. FACEIT takes the K/D of each match and averages them. That's not the same as dividing all your kills by all your deaths. For example:</p>
+<ul>
+<li>Match 1: 30 kills, 10 deaths — K/D 3.0.</li>
+<li>Match 2: 10 kills, 20 deaths — K/D 0.5.</li>
+</ul>
+<p>The per-match average is 1.75. Add everything up instead and you get 40 kills over 30 deaths, or 1.33. That's a big difference. CS2 Form uses the same per-match average as FACEIT, so the numbers match what you see there.</p>
+<p>K/D has one weak spot: it ignores damage. If you take an enemy down to 10 HP and a teammate finishes him, that doesn't show up in your K/D at all. That's why K/D works best alongside ADR.</p>
+
+<h2>ADR: average damage per round</h2>
+<p>ADR (average damage per round) is how much damage you deal per round. The math is simple: total damage divided by rounds played. 1800 damage in a 24-round match is an ADR of 75.</p>
+<p>ADR is fairer than K/D. It counts damage without the kill, grenade damage and damage in fights you lost. A player who keeps trading and chipping enemies can have a modest K/D but a high ADR, and still be doing a lot for the team.</p>
+<p>One more detail: FACEIT's lifetime stats include rounds from old CS:GO matches that have no damage data. If you divide damage by every round, ADR comes out too low. CS2 Form only divides by rounds where damage is actually known.</p>
+
+<h2>HS%: headshot percentage</h2>
+<p>HS% is the share of your kills that were headshots. Five headshots out of ten kills is 50%. Across many matches, the site averages it per match, just like K/D.</p>
+<p>HS% says something about your style and crosshair placement, but on its own it isn't "better" or "worse". A high HS% means you keep your crosshair at head level. But a player who finishes more enemies with body shots might still win more fights. Snipers usually have a lower HS%, because the AWP kills with a body shot too. So don't chase HS% for its own sake. Read it together with K/D and ADR.</p>
+
+<h2>Win rate: the share of matches you win</h2>
+<p>Win rate is how many of your matches you've won: wins divided by matches. 11 wins out of 20 is 55%.</p>
+<p>Win rate doesn't behave the way most people expect. FACEIT matches you against opponents by ELO, so with fair matchmaking it hovers around 50%. The better you play, the higher your ELO and the tougher your opponents. A win rate clearly above 50% over a large number of matches means you're improving faster than matchmaking can catch up. More on that in <a href="/guides/how-to-gain-elo-faceit">how to gain ELO on FACEIT</a>.</p>
+
+<h2>Why lifetime stats can fool you</h2>
+<p>The lifetime block on a FACEIT profile covers <strong>all time, including old CS:GO matches</strong>. If you played CS:GO years ago and came back for CS2, your lifetime numbers are a blend of two different games and two different versions of you.</p>
+<p>There's a second problem: FACEIT's ready-made fields like average K/D or win rate are rounded. CS2 Form recalculates them precisely from the totals, but the bigger issue remains: over hundreds of matches, one number moves very slowly. You can improve a lot in a month and your lifetime K/D will shift by a couple of hundredths.</p>
+<p>That's why you should look at your <strong>current form</strong> first. Your CS2 Form profile has two modes:</p>
+<ul>
+<li><strong>Recent matches</strong> — up to your last 20 CS2 matches. This is how you play right now.</li>
+<li><strong>All time</strong> — your whole account history.</li>
+</ul>
+<p>The arrows next to the numbers show whether you're playing better or worse than usual right now. The HS% arrow is grey, because higher or lower doesn't mean better. If your last match was more than 30 days ago, the site warns you that your form is out of date.</p>
+
+<h2>What counts as a good K/D, ADR and HS%</h2>
+<p>The golden rule: "good" depends on your level. FACEIT matches you against players of roughly your strength, so a K/D of 1.0 at level 3 and at level 10 both mean "average for that lobby". Below are <em>rough benchmarks</em>, not an exact scale. They're the same ones used in the site's <a href="/info">stats glossary</a>:</p>
+<table>
+<thead>
+<tr><th>Stat</th><th>Rough benchmark</th></tr>
+</thead>
+<tbody>
+<tr><td>K/D</td><td>below 0.9 — you die more than you kill; around 1.0 — average; 1.2+ — strong</td></tr>
+<tr><td>ADR</td><td>under 65 — low; 70–80 — average; 85+ — high</td></tr>
+<tr><td>HS%</td><td>most players sit at 40–55%; not a rating on its own</td></tr>
+<tr><td>Win rate</td><td>around 50% — normal; clearly higher over many matches — you're improving</td></tr>
+</tbody>
+</table>
+<p>A couple of caveats:</p>
+<ul>
+<li><strong>Your role changes your numbers.</strong> An entry player takes the first fight and dies more often, so their K/D is often lower than that of the rifler who trades them. A support spends time on utility. Compare yourself with players in the same role. Find yours in <a href="/guides/cs2-roles-explained">CS2 roles explained</a>.</li>
+<li><strong>Few matches, little meaning.</strong> Five matches can give you a 1.4 K/D just because you had a good week. Draw conclusions from at least 20 matches.</li>
+</ul>
+<p>For a deeper look at how K/D shifts between levels, read <a href="/guides/good-kd-faceit">what is a good K/D on FACEIT</a>.</p>
+
+<h2>How to put these numbers to work</h2>
+<ol>
+<li>Open your profile on <a href="/">CS2 Form</a> and switch to recent matches.</li>
+<li>Compare them with all time. Wherever the arrows point down, that's where to focus.</li>
+<li>Check the maps table: which maps give you the best and worst win rate, K/D and ADR.</li>
+<li>Put yourself next to a friend or teammate in the same role on the <a href="/compare">comparison page</a>.</li>
+</ol>
+<p>If your ADR is high but your K/D is low, you're probably dealing damage but not finishing kills, so work on trades and positioning. If your K/D is high but your win rate is low, you may be padding kills once rounds are already decided. These numbers aren't a verdict on you as a player. They're a hint about where to look.</p>
+
+<h2>See your numbers</h2>
+<p>Enter your nickname on the <a href="/">CS2 Form home page</a> to see K/D, ADR, HS% and win rate for recent matches and all time, calculated with the same formulas described above. It's free. The site is unofficial and pulls data from the official FACEIT Data API.</p>

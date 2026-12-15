@@ -71,6 +71,7 @@ func main() {
 	}
 	go tracker.New(client, store, interval).Run(ctx)
 	go digest.New(store, client, mailer, appURL(), []byte(secret)).Run(ctx)
+	go h.RunInventoryHistory(ctx) // раз в час: стоимость инвентарей, которые открывали на сайте
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", h.Health)
@@ -79,6 +80,8 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}/teammates", h.Teammates)
 	mux.HandleFunc("GET /api/player/{nick}/wrapped", h.Wrapped)
 	mux.HandleFunc("GET /api/player/{nick}/inventory", h.Inventory)
+	mux.HandleFunc("GET /api/player/{nick}/live", h.Live)
+	mux.HandleFunc("GET /api/player/{nick}/pro-like", h.ProLike)
 	mux.HandleFunc("GET /api/met", h.Met)
 	mux.HandleFunc("GET /api/picker", h.Picker)
 	mux.HandleFunc("GET /api/top", h.Top)
@@ -99,6 +102,7 @@ func main() {
 	mux.Handle("DELETE /api/me", auth.RequireAuth(http.HandlerFunc(auth.DeleteAccount)))
 	mux.Handle("PUT /api/me/digest", auth.RequireAuth(http.HandlerFunc(auth.SetDigest)))
 	mux.Handle("PUT /api/me/lang", auth.RequireAuth(http.HandlerFunc(auth.SetLang)))
+	mux.Handle("PUT /api/me/goal", auth.RequireAuth(http.HandlerFunc(auth.SetGoal)))
 	mux.HandleFunc("POST /api/unsubscribe", auth.Unsubscribe)
 	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))

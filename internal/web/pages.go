@@ -71,6 +71,11 @@ func New(indexPath, baseURL string, fc FaceitAPI, store Store) (*Pages, error) {
 	}, nil
 }
 
+type alternate struct{ Hreflang, URL string }
+
+// contentAlt — версия статьи на другом языке: язык текста и путь без приставки.
+type contentAlt struct{ Lang, Path string }
+
 // page — что вставить в HTML.
 type page struct {
 	Lang        string
@@ -79,7 +84,10 @@ type page struct {
 	Description string
 	NoIndex     bool          // не показывать в поиске (настройки, 404...)
 	Body        template.HTML // текст для поисковика внутри #root
-	RuOnly      bool          // текст только на русском (статьи): основной адрес — русская версия, без hreflang
+	// Статьи: текст на одном языке (ContentLang), а интерфейс — на любом. Основной адрес (canonical) —
+	// версия на языке текста; hreflang — только на пару статьи на другом языке (ContentAlts).
+	ContentLang string
+	ContentAlts []contentAlt
 	status      int
 }
 
@@ -122,6 +130,9 @@ func (p *Pages) Serve(w http.ResponseWriter, r *http.Request) {
 		pg = p.compare(r.Context(), lang, parts[1])
 	case len(parts) == 2 && parts[0] == "wrapped":
 		pg = p.wrapped(r.Context(), lang, parts[1])
+	case len(parts) == 2 && parts[0] == "overlay":
+		// виджет для OBS: в поиске ему делать нечего, FACEIT заранее не спрашиваем
+		pg = page{Path: path, Title: parts[1] + " — FACEIT ELO overlay — CS2 Form", Description: texts[lang].homeDesc, NoIndex: true}
 	case parts[0] == "top" && len(parts) <= 2:
 		pg = topPage(lang, parts)
 	case len(parts) == 2 && parts[0] == "guides":
@@ -152,14 +163,17 @@ func splitLang(path string) (lang, rest string) {
 
 func (p *Pages) write(w http.ResponseWriter, pg page) {
 	var head bytes.Buffer
-	type alternate struct{ Hreflang, URL string }
 	var alts []alternate
 	for _, l := range langs {
 		alts = append(alts, alternate{hreflang[l], p.url(l, pg.Path)})
 	}
 	canonical := p.url(pg.Lang, pg.Path)
-	if pg.RuOnly { // текст статьи русский — основная страница русская, на каком бы языке ни был интерфейс
-		canonical = p.url("ru", pg.Path)
+	if pg.ContentLang != "" { // статья: основная страница — на языке текста, на каком бы языке ни был интерфейс
+		canonical = p.url(pg.ContentLang, pg.Path)
+		alts = nil
+		for _, a := range pg.ContentAlts {
+			alts = append(alts, alternate{hreflang[a.Lang], p.url(a.Lang, a.Path)})
+		}
 	}
 	if err := headTmpl.Execute(&head, map[string]any{
 		"P":         pg,
@@ -211,9 +225,9 @@ var headTmpl = template.Must(template.New("head").Parse(`<title>{{.P.Title}}</ti
     <meta name="description" content="{{.P.Description}}" />
     {{if .P.NoIndex}}<meta name="robots" content="noindex" />
     {{else}}<link rel="canonical" href="{{.Canonical}}" />
-    {{if not .P.RuOnly}}{{range .Alts}}<link rel="alternate" hreflang="{{.Hreflang}}" href="{{.URL}}" />
-    {{end}}<link rel="alternate" hreflang="x-default" href="{{.Default}}" />
-    {{end}}{{end}}<meta property="og:type" content="website" />
+    {{if .Alts}}{{range .Alts}}<link rel="alternate" hreflang="{{.Hreflang}}" href="{{.URL}}" />
+    {{end}}{{if not .P.ContentLang}}<link rel="alternate" hreflang="x-default" href="{{.Default}}" />
+    {{end}}{{end}}{{end}}<meta property="og:type" content="website" />
     <meta property="og:site_name" content="CS2 Form" />
     <meta property="og:title" content="{{.P.Title}}" />
     <meta property="og:description" content="{{.P.Description}}" />

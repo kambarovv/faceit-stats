@@ -13,8 +13,10 @@ const T = {
     loading: 'Загрузка…',
     notFound: 'Статья не найдена.',
     back: 'Все статьи',
-    ruOnly: '',
+    enOnly: "",
     ruOnlyArticle: '',
+    enOnlyArticle: "Эта статья пока на английском — браузер может перевести страницу.",
+    pairLink: "Эта статья есть на русском",
   },
   en: {
     title: 'FACEIT and CS2 guides',
@@ -22,8 +24,10 @@ const T = {
     loading: 'Loading…',
     notFound: 'Guide not found.',
     back: 'All guides',
-    ruOnly: 'Guides are available in Russian for now.',
+    enOnly: "",
     ruOnlyArticle: 'This guide is in Russian for now — your browser can translate the page.',
+    enOnlyArticle: "",
+    pairLink: "This guide is also available in English",
   },
   uz: {
     title: 'FACEIT va CS2 haqida maqolalar',
@@ -31,8 +35,10 @@ const T = {
     loading: 'Yuklanmoqda…',
     notFound: 'Maqola topilmadi.',
     back: 'Barcha maqolalar',
-    ruOnly: 'Hozircha maqolalar faqat rus tilida.',
+    enOnly: "Hozircha maqolalar faqat ingliz tilida.",
     ruOnlyArticle: "Bu maqola hozircha rus tilida — brauzering sahifani tarjima qilib bera oladi.",
+    enOnlyArticle: "Bu maqola hozircha ingliz tilida — brauzering sahifani tarjima qilib bera oladi.",
+    pairLink: "",
   },
   uk: {
     title: 'Статті про FACEIT і CS2',
@@ -40,8 +46,10 @@ const T = {
     loading: 'Завантаження…',
     notFound: 'Статтю не знайдено.',
     back: 'Усі статті',
-    ruOnly: 'Поки що статті є лише російською.',
+    enOnly: "Поки що статті є лише англійською.",
     ruOnlyArticle: 'Ця стаття поки що російською — браузер може перекласти сторінку.',
+    enOnlyArticle: "Ця стаття поки що англійською — браузер може перекласти сторінку.",
+    pairLink: "",
   },
   pt: {
     title: 'Guias de FACEIT e CS2',
@@ -49,8 +57,10 @@ const T = {
     loading: 'Carregando…',
     notFound: 'Guia não encontrado.',
     back: 'Todos os guias',
-    ruOnly: 'Por enquanto os guias estão só em russo.',
+    enOnly: "Por enquanto os guias estão só em inglês.",
     ruOnlyArticle: 'Este guia está em russo por enquanto — seu navegador pode traduzir a página.',
+    enOnlyArticle: "Este guia está em inglês por enquanto — seu navegador pode traduzir a página.",
+    pairLink: "",
   },
   es: {
     title: 'Guías de FACEIT y CS2',
@@ -58,8 +68,10 @@ const T = {
     loading: 'Cargando…',
     notFound: 'Guía no encontrada.',
     back: 'Todas las guías',
-    ruOnly: 'Por ahora las guías solo están en ruso.',
+    enOnly: "Por ahora las guías solo están en inglés.",
     ruOnlyArticle: 'Esta guía está en ruso por ahora — tu navegador puede traducir la página.',
+    enOnlyArticle: "Esta guía está en inglés por ahora — tu navegador puede traducir la página.",
+    pairLink: "",
   },
   de: {
     title: 'Guides zu FACEIT und CS2',
@@ -67,8 +79,10 @@ const T = {
     loading: 'Lädt…',
     notFound: 'Guide nicht gefunden.',
     back: 'Alle Guides',
-    ruOnly: 'Die Guides gibt es vorerst nur auf Russisch.',
+    enOnly: "Die Guides gibt es vorerst nur auf Englisch.",
     ruOnlyArticle: 'Dieser Guide ist vorerst auf Russisch — dein Browser kann die Seite übersetzen.',
+    enOnlyArticle: "Dieser Guide ist vorerst auf Englisch — dein Browser kann die Seite übersetzen.",
+    pairLink: "",
   },
   pl: {
     title: 'Poradniki o FACEIT i CS2',
@@ -76,8 +90,10 @@ const T = {
     loading: 'Ładowanie…',
     notFound: 'Nie znaleziono poradnika.',
     back: 'Wszystkie poradniki',
-    ruOnly: 'Na razie poradniki są tylko po rosyjsku.',
+    enOnly: "Na razie poradniki są tylko po angielsku.",
     ruOnlyArticle: 'Ten poradnik jest na razie po rosyjsku — przeglądarka może przetłumaczyć stronę.',
+    enOnlyArticle: "Ten poradnik jest na razie po angielsku — przeglądarka może przetłumaczyć stronę.",
+    pairLink: "",
   },
   tr: {
     title: 'FACEIT ve CS2 rehberleri',
@@ -85,8 +101,10 @@ const T = {
     loading: 'Yükleniyor…',
     notFound: 'Rehber bulunamadı.',
     back: 'Tüm rehberler',
-    ruOnly: 'Rehberler şimdilik sadece Rusça.',
+    enOnly: "Rehberler şimdilik sadece İngilizce.",
     ruOnlyArticle: 'Bu rehber şimdilik Rusça — tarayıcın sayfayı çevirebilir.',
+    enOnlyArticle: "Bu rehber şimdilik İngilizce — tarayıcın sayfayı çevirebilir.",
+    pairLink: "",
   },
 }
 
@@ -97,15 +115,15 @@ export function Guides() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getJSON('/api/guides').then(setList).catch(e => setError(e.message))
-  }, [])
+    getJSON(`/api/guides?lang=${lang}`).then(setList).catch(e => setError(e.message))
+  }, [lang])
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
         <p className="text-muted">{t.intro}</p>
-        {t.ruOnly && <p className="text-sm text-soft">{t.ruOnly}</p>}
+        {t.enOnly && <p className="text-sm text-soft">{t.enOnly}</p>}
       </div>
       {error && <Card className="px-6 py-5 text-soft">{error}</Card>}
       {!list && !error && <Card className="px-6 py-10 text-center text-muted">{t.loading}</Card>}
@@ -145,11 +163,14 @@ export function Guide({ slug }) {
   if (!guide) return <Card className="mx-auto max-w-3xl px-6 py-10 text-center text-muted">{t.loading}</Card>
 
   return (
-    <article lang="ru" className="mx-auto flex max-w-3xl flex-col gap-6">
+    <article lang={guide.lang} className="mx-auto flex max-w-3xl flex-col gap-6">
       <a href={withLang('/guides', lang)} className="inline-flex h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
         ← {t.back}
       </a>
-      {t.ruOnlyArticle && <p className="text-sm text-soft">{t.ruOnlyArticle}</p>}
+      {/* Текст статьи не на языке сайта: есть версия на нашем языке — ссылка на неё, нет — пометка */}
+      {guide.lang !== lang && (guide.pair && t.pairLink && (lang === 'ru' || lang === 'en')
+        ? <a href={withLang(`/guides/${guide.pair}`, lang)} className="text-sm font-semibold text-accent hover:underline">{t.pairLink} →</a>
+        : <p className="text-sm text-soft">{guide.lang === 'ru' ? t.ruOnlyArticle : t.enOnlyArticle}</p>)}
       <h1 className="font-display text-4xl font-extrabold tracking-tight">{guide.h1}</h1>
       {/* HTML статьи — наш собственный текст из internal/web/guides, вшитый в сервер при сборке,
           а не то, что прислал пользователь. Поэтому вставлять его как разметку безопасно. */}

@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"faceit-stats/internal/steam"
+	"faceit-stats/internal/storage"
 )
 
 type fakeInventory struct {
@@ -87,5 +90,54 @@ func TestInventoryStatuses(t *testing.T) {
 		items: []steam.Item{{Name: "Knife", Count: 1, Tradable: true}}, pricesErr: errors.New("down")})
 	if code, out := getInventory(t, h); code != 200 || out.Priced || len(out.Items) != 1 || out.Total != 0 {
 		t.Errorf("без цен: %d %+v", code, out)
+	}
+}
+
+// invStore — база, которая запоминает записи стоимости инвентаря.
+type invStore struct {
+	fakeStore
+	saved  *[]string // "steamID value viewed"
+	stale  []string
+	latest map[string]storage.InventoryPoint
+}
+
+func (s invStore) SaveInventoryValue(_ context.Context, id string, v float64, _ int, viewed bool) error {
+	*s.saved = append(*s.saved, fmt.Sprintf("%s %.2f %v", id, v, viewed))
+	return nil
+}
+func (s invStore) StaleInventories(context.Context, time.Time, int) ([]string, error) {
+	return s.stale, nil
+}
+func (s invStore) LatestInventoryValues(context.Context, []string) (map[string]storage.InventoryPoint, error) {
+	return s.latest, nil
+}
+
+func TestInventoryHistorySaved(t *testing.T) {
+	var saved []string
+	inv := &fakeInventory{items: []steam.Item{{Name: "Knife", Count: 1, Tradable: true}}}
+	h := New(&fakeFaceit{steamID: "76561198000000001"}, invStore{saved: &saved}).WithInventory(inv)
+
+	// просмотр на сайте — запись с viewed = true; второй просмотр (из кэша) — тоже записывает (обновит тот же день)
+	getInventory(t, h)
+	getInventory(t, h)
+	if len(saved) != 2 || saved[0] != "76561198000000001 300.00 true" {
+		t.Fatalf("записи: %v", saved)
+	}
+	if inv.calls != 1 {
+		t.Errorf("Steam спросили %d раз, ждали 1 (второй раз — из кэша)", inv.calls)
+	}
+
+	// фоновая проверка — viewed = false; скрытый инвентарь не записывается
+	saved = nil
+	h = New(&fakeFaceit{}, invStore{saved: &saved, stale: []string{"76561198000000002"}}).WithInventory(inv)
+	h.refreshInventories(context.Background())
+	if len(saved) != 1 || saved[0] != "76561198000000002 300.00 false" {
+		t.Errorf("фоновая проверка: %v", saved)
+	}
+	saved = nil
+	h = New(&fakeFaceit{}, invStore{saved: &saved, stale: []string{"76561198000000003"}}).WithInventory(&fakeInventory{err: steam.ErrPrivate})
+	h.refreshInventories(context.Background())
+	if len(saved) != 0 {
+		t.Errorf("скрытый инвентарь записался: %v", saved)
 	}
 }

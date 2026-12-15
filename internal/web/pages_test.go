@@ -144,18 +144,33 @@ func TestGuidesRedirectAndSitemap(t *testing.T) {
 	if len(guides) < 3 {
 		t.Fatalf("статей загружено %d, ждали 3", len(guides))
 	}
-	for slug := range guides {
-		// статья открывается на любом языке, но основной адрес — русский, и без hreflang
-		for _, prefix := range []string{"", "/ru", "/de"} {
-			body := get(p, p.Serve, prefix+"/guides/"+slug).Body.String()
-			canonical := `<link rel="canonical" href="https://cs2form.com/ru/guides/` + slug + `" />`
-			if !strings.Contains(body, "<article>") || !strings.Contains(body, canonical) || strings.Contains(body, "hreflang") {
-				t.Errorf("статья %s%s: нет текста, не тот canonical или есть hreflang", prefix, slug)
+	// статья открывается на любом языке интерфейса, но canonical — адрес на языке самой статьи;
+	// у статьи с парой (ru ↔ en) есть hreflang на обе версии
+	for slug, g := range guides {
+		prefix := ""
+		if g.Lang == "ru" {
+			prefix = "/ru"
+		}
+		canonical := `<link rel="canonical" href="https://cs2form.com` + prefix + `/guides/` + slug + `" />`
+		for _, ui := range []string{"", "/ru", "/de"} {
+			body := get(p, p.Serve, ui+"/guides/"+slug).Body.String()
+			if !strings.Contains(body, "<article") || !strings.Contains(body, canonical) {
+				t.Errorf("статья %s%s: нет текста или не тот canonical", ui, slug)
+			}
+			if hasPair := g.Pair != ""; hasPair != strings.Contains(body, "hreflang") {
+				t.Errorf("статья %s%s: пара %q, а hreflang в странице: %v", ui, slug, g.Pair, !hasPair)
 			}
 		}
 	}
+	// пары взаимные: ru-статья ссылается на en-статью и наоборот
+	for slug, g := range guides {
+		other, ok := guides[g.Pair]
+		if g.Pair != "" && (!ok || other.Pair != slug || other.Lang == g.Lang) {
+			t.Errorf("пара %s ↔ %s не взаимная", slug, g.Pair)
+		}
+	}
 	sm := get(p, p.Sitemap, "/sitemap.xml").Body.String()
-	for _, s := range []string{"<loc>https://cs2form.com/player/aeng1</loc>", "<loc>https://cs2form.com/ru/player/aeng1</loc>", "<loc>https://cs2form.com/tr/player/aeng1</loc>", "<lastmod>2026-12-01</lastmod>", "<loc>https://cs2form.com/ru/guides/rol-v-cs2</loc>"} {
+	for _, s := range []string{"<loc>https://cs2form.com/player/aeng1</loc>", "<loc>https://cs2form.com/ru/player/aeng1</loc>", "<loc>https://cs2form.com/tr/player/aeng1</loc>", "<lastmod>2026-12-01</lastmod>", "<loc>https://cs2form.com/ru/guides/rol-v-cs2</loc>", "<loc>https://cs2form.com/guides/cs2-roles-explained</loc>"} {
 		if !strings.Contains(sm, s) {
 			t.Errorf("sitemap: нет %q", s)
 		}

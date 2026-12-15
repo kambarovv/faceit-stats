@@ -17,6 +17,8 @@ const BOARDS = [
   { key: 'utility_damage', fmt: v => v.toFixed(1) },
   // Рост ELO не зависит от переключателя: всегда последние 7 дней из нашей истории.
   { key: 'elo_week', fmt: signed, growth: true },
+  // Инвентарь — тоже без переключателя: последняя проверка на сайте (из нашей базы).
+  { key: 'inventory', fmt: v => `$${v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)}`, inventory: true },
 ]
 
 const T = {
@@ -28,7 +30,10 @@ const T = {
       clutch_1v1: { title: 'Лучший клатчер', metric: 'Выигранные клатчи 1 на 1' },
       utility_damage: { title: 'Лучший саппорт', metric: 'Урон гранатами за раунд' },
       elo_week: { title: 'Больше всех вырос', metric: 'Изменение ELO' },
+      inventory: { title: 'Самый дорогой инвентарь', metric: 'Стоимость инвентаря CS2' },
     },
+    inventoryLast: 'по последней проверке',
+    noInventory: 'Ни у кого из друзей ещё не открывали инвентарь — открой его в профиле, раздел «Инвентарь».',
     periods: { recent: 'Последние матчи', all: 'Всё время' },
     errors: {
       'friends limit reached (20)': 'Максимум 20 друзей',
@@ -73,7 +78,10 @@ const T = {
       clutch_1v1: { title: 'Top Clutcher', metric: '1v1 clutches won' },
       utility_damage: { title: 'Top Support', metric: 'Utility damage per round' },
       elo_week: { title: 'Biggest climber', metric: 'ELO change' },
+      inventory: { title: 'Most valuable inventory', metric: 'CS2 inventory value' },
     },
+    inventoryLast: 'last check',
+    noInventory: 'Nobody here has had their inventory checked yet — open it on a profile, in the Inventory section.',
     periods: { recent: 'Recent matches', all: 'All time' },
     errors: {
       'friends limit reached (20)': 'You can have up to 20 friends',
@@ -118,7 +126,10 @@ const T = {
       clutch_1v1: { title: 'Eng yaxshi clutcher', metric: 'Yutilgan 1v1 clutchlar' },
       utility_damage: { title: 'Eng yaxshi support', metric: 'Raund boshiga granata zarari' },
       elo_week: { title: "Eng ko'p o'sgan", metric: "ELO o'zgarishi" },
+      inventory: { title: 'Eng qimmat inventar', metric: 'CS2 inventar qiymati' },
     },
+    inventoryLast: "oxirgi tekshiruv bo'yicha",
+    noInventory: "Do'stlarning hech birining inventari hali ochilmagan — profilda «Inventar» bo'limini och.",
     periods: { recent: "So'nggi o'yinlar", all: 'Barcha vaqt' },
     errors: {
       'friends limit reached (20)': "Ko'pi bilan 20 ta do'st",
@@ -163,7 +174,10 @@ const T = {
       clutch_1v1: { title: 'Найкращий клатчер', metric: 'Виграні клатчі 1 на 1' },
       utility_damage: { title: 'Найкращий саппорт', metric: 'Шкода гранатами за раунд' },
       elo_week: { title: 'Найбільше виріс', metric: 'Зміна ELO' },
+      inventory: { title: 'Найдорожчий інвентар', metric: 'Вартість інвентарю CS2' },
     },
+    inventoryLast: 'за останньою перевіркою',
+    noInventory: 'Ні в кого з друзів ще не відкривали інвентар — відкрий його в профілі, розділ «Інвентар».',
     periods: { recent: 'Останні матчі', all: 'Весь час' },
     errors: {
       'friends limit reached (20)': 'Максимум 20 друзів',
@@ -208,7 +222,10 @@ const T = {
       clutch_1v1: { title: 'Melhor clutcher', metric: 'Clutches 1v1 vencidos' },
       utility_damage: { title: 'Melhor suporte', metric: 'Dano de utilitária por round' },
       elo_week: { title: 'Quem mais subiu', metric: 'Variação de ELO' },
+      inventory: { title: 'Inventário mais valioso', metric: 'Valor do inventário de CS2' },
     },
+    inventoryLast: 'última verificação',
+    noInventory: 'Ninguém aqui teve o inventário verificado ainda — abra-o num perfil, na seção Inventário.',
     periods: { recent: 'Partidas recentes', all: 'Todo o tempo' },
     errors: {
       'friends limit reached (20)': 'Você pode ter no máximo 20 amigos',
@@ -253,7 +270,10 @@ const T = {
       clutch_1v1: { title: 'Mejor clutcher', metric: 'Clutches 1v1 ganados' },
       utility_damage: { title: 'Mejor support', metric: 'Daño de utilidad por ronda' },
       elo_week: { title: 'El que más subió', metric: 'Cambio de ELO' },
+      inventory: { title: 'Inventario más valioso', metric: 'Valor del inventario de CS2' },
     },
+    inventoryLast: 'última revisión',
+    noInventory: 'Aún no se ha revisado el inventario de ningún amigo: ábrelo en un perfil, en la sección Inventario.',
     periods: { recent: 'Partidas recientes', all: 'Todo el tiempo' },
     errors: {
       'friends limit reached (20)': 'Puedes tener como máximo 20 amigos',
@@ -298,7 +318,10 @@ const T = {
       clutch_1v1: { title: 'Bester Clutcher', metric: 'Gewonnene 1v1-Clutches' },
       utility_damage: { title: 'Bester Support', metric: 'Granatenschaden pro Runde' },
       elo_week: { title: 'Größter Aufsteiger', metric: 'ELO-Änderung' },
+      inventory: { title: 'Wertvollstes Inventar', metric: 'Wert des CS2-Inventars' },
     },
+    inventoryLast: 'letzte Prüfung',
+    noInventory: 'Bei noch keinem Freund wurde das Inventar geöffnet — öffne es im Profil im Bereich Inventar.',
     periods: { recent: 'Letzte Spiele', all: 'Gesamt' },
     errors: {
       'friends limit reached (20)': 'Du kannst höchstens 20 Freunde haben',
@@ -343,7 +366,10 @@ const T = {
       clutch_1v1: { title: 'Najlepszy clutcher', metric: 'Wygrane clutche 1v1' },
       utility_damage: { title: 'Najlepszy support', metric: 'Obrażenia z granatów na rundę' },
       elo_week: { title: 'Największy wzrost', metric: 'Zmiana ELO' },
+      inventory: { title: 'Najdroższy ekwipunek', metric: 'Wartość ekwipunku CS2' },
     },
+    inventoryLast: 'ostatnie sprawdzenie',
+    noInventory: 'Nikt tu jeszcze nie miał sprawdzonego ekwipunku — otwórz go w profilu, w sekcji Ekwipunek.',
     periods: { recent: 'Ostatnie mecze', all: 'Ogółem' },
     errors: {
       'friends limit reached (20)': 'Możesz mieć maksymalnie 20 znajomych',
@@ -388,7 +414,10 @@ const T = {
       clutch_1v1: { title: 'En iyi clutcher', metric: 'Kazanılan 1v1 clutch' },
       utility_damage: { title: 'En iyi support', metric: 'Raund başına utility hasarı' },
       elo_week: { title: 'En çok yükselen', metric: 'ELO değişimi' },
+      inventory: { title: 'En değerli envanter', metric: 'CS2 envanter değeri' },
     },
+    inventoryLast: 'son kontrole göre',
+    noInventory: 'Henüz hiçbir arkadaşının envanterine bakılmadı — profilde Envanter bölümünden aç.',
     periods: { recent: 'Son maçlar', all: 'Tüm zamanlar' },
     errors: {
       'friends limit reached (20)': 'En fazla 20 arkadaşın olabilir',
@@ -594,6 +623,7 @@ export default function Friends() {
               if (board.growth) {
                 periodText = data.elo_week_from ? t.since(formatDay(data.elo_week_from, lang)) : t.week
               }
+              if (board.inventory) periodText = t.inventoryLast
               return (
               <Card key={board.key} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-4 p-6">
                 <div className="flex flex-col gap-1">
@@ -602,8 +632,8 @@ export default function Friends() {
                     {text.metric} · {periodText}
                   </span>
                 </div>
-                {board.growth && entries.length === 0 ? (
-                  <p className="text-sm text-muted">{t.noHistory}</p>
+                {(board.growth || board.inventory) && entries.length === 0 ? (
+                  <p className="text-sm text-muted">{board.inventory ? t.noInventory : t.noHistory}</p>
                 ) : (
                 <ol className="flex flex-col gap-2">
                   {entries.map((entry, i) => {

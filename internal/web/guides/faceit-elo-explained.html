@@ -1,0 +1,83 @@
+<!--
+title: How FACEIT ELO Works: Levels, Points, Seasons — CS2 Form
+description: How FACEIT ELO works in CS2: level thresholds 1–10, roughly 25 ELO per match, calibration and seasons, why your level feels stuck and how to track your ELO.
+h1: How FACEIT ELO works: levels, points per match and seasons
+lang: en
+-->
+<p class="lead">Your FACEIT ELO decides your level, your opponents and, let's be honest, your mood after every match. But a lot of what people believe about ELO is guesswork. Here's what we actually know about how it works in CS2, what's not public, and why your level can feel stuck even when you're playing well.</p>
+
+<h2>What ELO is</h2>
+<p>ELO is your rating on FACEIT. Every CS2 player has one number, and it does two jobs:</p>
+<ul>
+<li><strong>It sets your level.</strong> Levels 1 to 10 are just ELO ranges. Nothing else, not K/D, not hours played, affects your level directly.</li>
+<li><strong>It decides who you play with and against.</strong> FACEIT matchmaking pairs players of similar ELO, so as your rating goes up, so does the strength of your lobbies.</li>
+</ul>
+<p>The name comes from the Elo rating system used in chess, where a rating moves up or down depending on results against opponents of known strength. FACEIT uses its own version of this idea.</p>
+
+<h2>FACEIT CS2 level thresholds</h2>
+<p>Here's the minimum ELO for each level in CS2:</p>
+<table>
+<thead>
+<tr><th>Level</th><th>Minimum ELO</th><th>ELO range</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>100</td><td>100–500</td></tr>
+<tr><td>2</td><td>501</td><td>501–750</td></tr>
+<tr><td>3</td><td>751</td><td>751–900</td></tr>
+<tr><td>4</td><td>901</td><td>901–1050</td></tr>
+<tr><td>5</td><td>1051</td><td>1051–1200</td></tr>
+<tr><td>6</td><td>1201</td><td>1201–1350</td></tr>
+<tr><td>7</td><td>1351</td><td>1351–1530</td></tr>
+<tr><td>8</td><td>1531</td><td>1531–1750</td></tr>
+<tr><td>9</td><td>1751</td><td>1751–2000</td></tr>
+<tr><td>10</td><td>2001</td><td>2001 and up</td></tr>
+</tbody>
+</table>
+<p>Notice how uneven the ranges are. Levels 3 to 6 are only 150 ELO wide each, while level 9 spans 250. Level 10 has no ceiling at all, which is why two "level 10" players can be very far apart in skill.</p>
+
+<h2>How much ELO you gain or lose per match</h2>
+<p>A win adds ELO and a loss takes it away. In most matches the change is <strong>around 25 ELO</strong>, but it isn't fixed. It depends on how evenly matched the two teams are: beat a team that's rated higher than yours and you usually gain a bit more; lose to a team rated lower and you usually lose a bit more.</p>
+<p>What FACEIT does <strong>not</strong> publish is the exact formula. You'll see plenty of confident claims online about precise numbers, hidden modifiers and how individual performance is weighted. Treat them with caution. The safe working assumption is simple: roughly 25 points per match, a little more or less depending on the matchup, and <strong>only the result counts</strong>. A 30-kill game in a loss still costs you ELO.</p>
+<p>Some quick math with that assumption:</p>
+<ul>
+<li>A 150-wide level is about six net wins.</li>
+<li>A 55% win rate over 100 matches is about 10 more wins than losses, or roughly +250 ELO.</li>
+<li>A 50% win rate, no matter how well you frag, keeps you roughly where you are.</li>
+</ul>
+
+<h2>Calibration and seasons</h2>
+<p>FACEIT splits play into seasons, and a new season starts with 10 calibration matches. FACEIT doesn't publish exactly how calibration affects your rating, so don't read too much into those first matches. Also keep in mind that the ELO you see on your profile may still come from the previous season.</p>
+<p>One limitation worth knowing: the official FACEIT Data API, which CS2 Form and other stats sites use, <strong>doesn't expose season boundaries</strong>. That means no third-party site can reliably tell you which of your matches were calibration matches or exactly when your season started. If your ELO looks odd right after a season change, that's likely why.</p>
+
+<h2>Why your level feels stuck</h2>
+<p>Almost everyone hits a wall at some point. A few reasons it happens even when you're playing well:</p>
+<ul>
+<li><strong>Matchmaking pulls you to 50%.</strong> The better you play, the higher your ELO and the stronger your opponents. Climbing means consistently winning slightly more than half your matches, not just having good games.</li>
+<li><strong>Narrow levels amplify swings.</strong> At levels 3 to 6, a normal losing streak of four or five matches can drop you a whole level, and a winning streak can lift you back. It feels like no progress, but it's mostly noise.</li>
+<li><strong>Your K/D adjusts too.</strong> As you climb, your K/D tends to drift back toward 1.0 because your lobbies get harder. That's not a sign you got worse. More in <a href="/guides/good-kd-faceit">what is a good K/D on FACEIT</a>.</li>
+<li><strong>Solo queue variance.</strong> Random teammates mean random communication and roles. A regular party removes a lot of that.</li>
+<li><strong>Tilt.</strong> Queuing again right after two losses is the fastest way to lose a hundred points.</li>
+</ul>
+<p>For a step-by-step plan to break through, read <a href="/guides/how-to-gain-elo-faceit">how to gain ELO on FACEIT</a>.</p>
+
+<h2>How to track your ELO on CS2 Form</h2>
+<p>One evening tells you almost nothing about your progress. ELO moves in waves, and you need weeks of history to see the trend. Here's how CS2 Form helps:</p>
+<ol>
+<li><strong>Look up your profile.</strong> Enter your nickname on the <a href="/">home page</a>. Next to your level you'll see how much ELO you need for the next level and how big your buffer is before you drop a level.</li>
+<li><strong>Turn on tracking.</strong> Sign in and click "Track ELO" on your profile. The site will record your ELO every hour and draw a chart. It also records ELO whenever someone opens a profile, and the chart appears once your ELO changes.</li>
+<li><strong>Watch your friends.</strong> On the <a href="/friends">friends leaderboard</a> you can see everyone's ELO change over the last 7 days, so it's easy to spot who's climbing.</li>
+<li><strong>Get a weekly summary.</strong> With an account you can turn on a weekly email in your settings: your ELO change, matches played and best map of the week.</li>
+</ol>
+<p>At the end of the year, check your <a href="/wrapped">year recap</a> for your matches, best month, favourite maps and match of the year.</p>
+
+<h2>Quick summary</h2>
+<ul>
+<li>Your level is purely an ELO range; level 10 starts at 2001.</li>
+<li>Expect about 25 ELO per match, more or less depending on the matchup. FACEIT doesn't publish the exact formula.</li>
+<li>Only wins move you up. Stats help you understand why you win or lose, but they don't add points by themselves.</li>
+<li>Seasons start with calibration, and the Data API doesn't show season boundaries.</li>
+<li>Judge your progress over weeks, not evenings.</li>
+</ul>
+
+<h2>See where you stand</h2>
+<p>Enter your nickname on the <a href="/">CS2 Form home page</a> to see your ELO, level progress and current form. It's free and unofficial, not affiliated with FACEIT, and uses the official FACEIT Data API.</p>

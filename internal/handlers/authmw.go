@@ -99,6 +99,7 @@ func (a *Auth) Me(w http.ResponseWriter, r *http.Request) {
 		"faceit_nickname": user.FaceitNickname,
 		"weekly_digest":   user.WeeklyDigest,
 		"lang":            user.Lang,
+		"elo_goal":        user.EloGoal, // null — цели нет
 		"avatar":          a.avatar(r.Context(), user.FaceitNickname),
 	})
 }

@@ -205,3 +205,32 @@ func (a *Auth) SetLang(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"lang": lang})
 }
+
+// Пределы цели по ELO: ниже 100 ELO на FACEIT не бывает, выше 10000 — явная опечатка.
+const (
+	minEloGoal = 100
+	maxEloGoal = 10000
+)
+
+// PUT /api/me/goal {goal} — цель по ELO. goal = null убирает цель.
+func (a *Auth) SetGoal(w http.ResponseWriter, r *http.Request) {
+	user, ok := a.currentUser(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Goal *int `json:"goal"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if req.Goal != nil && (*req.Goal < minEloGoal || *req.Goal > maxEloGoal) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "goal must be between 100 and 10000"})
+		return
+	}
+	if err := a.store.SetEloGoal(r.Context(), user.ID, req.Goal); err != nil {
+		serverError(w, "goal", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"elo_goal": req.Goal})
+}

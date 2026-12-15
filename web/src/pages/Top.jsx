@@ -4,6 +4,7 @@ import { Card, Segmented } from '../components/ui'
 import { useT } from '../lang'
 import { compareHref, go, pageHref, playerHref } from '../route'
 import { useAuth } from '../useAuth'
+import { LEVEL_MIN } from '../levels'
 
 // Регионы FACEIT. Порядок — как на кнопках.
 const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
@@ -11,9 +12,6 @@ const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 // Страны: сначала наша аудитория, потом популярные остальные.
 const COUNTRIES_MAIN = ['uz', 'ru', 'kz', 'ua', 'by', 'kg', 'az', 'ge', 'am', 'tj', 'tm']
 const COUNTRIES_OTHER = ['tr', 'pl', 'de', 'fr', 'gb', 'se', 'dk', 'fi', 'br', 'us']
-
-// Пороги уровней CS2 (минимальный ELO) — как в CLAUDE.md и ui.jsx.
-const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
 
 // В рейтинге FACEIT уровень иногда приходит как 0 — тогда считаем его по ELO.
 function levelOf(p) {

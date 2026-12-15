@@ -1,0 +1,60 @@
+<!--
+title: What Is a Good K/D on FACEIT? By Level — CS2 Form
+description: What K/D counts as good on FACEIT in CS2, why it depends on your level and lobby, rough benchmarks, and why ADR and win rate matter just as much.
+h1: What is a good K/D on FACEIT? It depends on your level
+lang: en
+-->
+<p class="lead">"Is a 1.1 K/D good?" is one of the most common questions about FACEIT stats, and the honest answer is: it depends on who you're playing against. Here's why K/D only makes sense next to your level, what rough benchmarks you can use, and how to compare yourself fairly with a friend who plays at a different ELO.</p>
+
+<h2>Why K/D depends on your lobby</h2>
+<p>FACEIT matchmaking pairs you with players of roughly your ELO. A level 4 player mostly fights other level 4 players; a level 10 player fights level 10 players. Your opponents get tougher at exactly the same pace you improve.</p>
+<p>That has a big consequence: K/D measures how you perform against <strong>your</strong> lobby, not against everyone. If you play well, your ELO goes up, your opponents get stronger, and your K/D tends to drift back toward 1.0. So a 1.0 K/D at level 3 and a 1.0 K/D at level 10 both mean the same thing: "average for that lobby". The level 10 player is far stronger, but their K/D doesn't show it.</p>
+<p>This is also why a fresh account that's clearly too good for its level often posts a huge K/D for a while. It's beating weaker opponents. Once its ELO catches up, the K/D settles.</p>
+
+<h2>Rough K/D benchmarks</h2>
+<p>Because matchmaking keeps rebalancing things, the same rough scale works at every level. Treat these as a <em>rough guide</em>, not an official rating. They match the site's <a href="/info">stats glossary</a>:</p>
+<table>
+<thead>
+<tr><th>K/D</th><th>What it usually means</th></tr>
+</thead>
+<tbody>
+<tr><td>Below 0.9</td><td>You die more than you kill in your lobby</td></tr>
+<tr><td>Around 1.0</td><td>Average for your level</td></tr>
+<tr><td>1.2 and up</td><td>Strong for your level — often a sign you'll climb</td></tr>
+</tbody>
+</table>
+<p>A few things to keep in mind when you read your own number:</p>
+<ul>
+<li><strong>FACEIT's K/D is an average per match.</strong> It takes the K/D of each match and averages them, which is not the same as total kills divided by total deaths. One 30–10 game can lift your average more than you'd expect. CS2 Form calculates it the same way, so the numbers match FACEIT.</li>
+<li><strong>Lifetime K/D includes CS:GO.</strong> FACEIT's all-time stats cover old CS:GO matches too. If you came back after a break, your lifetime K/D may say more about the old you than the current one. Look at your recent matches instead.</li>
+<li><strong>Small samples lie.</strong> Five matches can give you a 1.4 just from a lucky week. Judge your K/D over at least 20 matches.</li>
+<li><strong>Your role matters.</strong> Entry players take the first fight and die more often, so a 0.95 entry can be more valuable than a 1.15 rifler who only plays for trades. More on this in <a href="/guides/cs2-roles-explained">CS2 roles explained</a>.</li>
+</ul>
+
+<h2>Why ADR and win rate matter just as much</h2>
+<p>K/D only counts finished kills. It ignores everything else you do in a round, so read it together with two other stats.</p>
+<p><strong>ADR: the damage you actually deal.</strong> ADR is total damage divided by rounds. It counts damage when a teammate gets the kill, utility damage, and damage in fights you lost. As a rough guide: under 65 is low, 70–80 is average, 85+ is high. If your ADR is high but your K/D is low, you're doing the work but not finishing enemies off. That usually points to trading and positioning, not aim.</p>
+<p><strong>Win rate: the only stat ELO cares about.</strong> Your ELO goes up only when you win. Win rate is wins divided by matches, and with fair matchmaking it hovers around 50%. A win rate clearly above 50% over many matches means you're climbing faster than matchmaking can catch you. A high K/D with a low win rate often means kills that come after the round is already decided. For what to do about it, see <a href="/guides/how-to-gain-elo-faceit">how to gain ELO on FACEIT</a>.</p>
+<p>Put together, the three numbers tell a story. High K/D, high ADR and 50%+ win rate: you're carrying your lobby and should climb. Average K/D, high ADR: you're useful but missing finishes. High K/D, low win rate: your impact isn't turning into rounds. The full breakdown of each stat is in <a href="/guides/kd-adr-hs-explained">K/D, ADR and HS% explained</a>.</p>
+
+<h2>Comparing players at different levels</h2>
+<p>Here's where raw K/D really falls apart. Say your friend at 1250 ELO has a 1.40 K/D and you're at 1800 ELO with 1.00. On paper they're far better. In reality, you're playing against much stronger opponents every match.</p>
+<p>The <a href="/compare">player comparison</a> on CS2 Form deals with this by adjusting the weaker player's numbers as if they had played in the stronger player's lobby. The rule is simple: <strong>every 1000 ELO of difference counts as "twice as hard"</strong>.</p>
+<ul>
+<li><strong>K/D and win odds</strong> are scaled by 2 to the power of (ELO difference / 1000). Win rate, opening duel success and clutches are adjusted through their odds, so a percentage never goes above 100.</li>
+<li><strong>ADR</strong> is scaled by the square root of that factor, because damage changes less sharply than the kill-to-death ratio.</li>
+<li><strong>HS%</strong> isn't adjusted. Where your bullets land doesn't depend much on who you're shooting at.</li>
+</ul>
+<p>Back to the example. The gap is 550 ELO, so the factor is 2 to the power of −0.55, about 0.68. Your friend's 1.40 K/D becomes roughly 0.96 in your lobby, which is just below your 1.00. Their 85 ADR becomes about 70, and a 55% win rate becomes about 45%. Suddenly the comparison looks very different.</p>
+<p>This is an estimate, not an official FACEIT formula. FACEIT doesn't publish how much harder each level is. But it's far closer to the truth than comparing raw numbers, and the comparison shows both the raw and the adjusted values so you can see exactly what changed.</p>
+
+<h2>So, what's a good K/D for you?</h2>
+<ul>
+<li>Around 1.0 at your current level means you belong there.</li>
+<li>Consistently 1.2+ over 20+ recent matches, with a 50%+ win rate, means you're likely to move up.</li>
+<li>Below 0.9 isn't a disaster, especially as an entry or support, but check your ADR and win rate to see where the gap is.</li>
+<li>When you compare with someone at a different level, use the adjusted numbers, not the raw ones.</li>
+</ul>
+
+<h2>Check your K/D in context</h2>
+<p>Enter your nickname on the <a href="/">CS2 Form home page</a> to see your K/D, ADR and win rate for recent matches and all time, then <a href="/compare">compare yourself with a friend</a> with the level adjustment applied. It's free and unofficial, with data from the official FACEIT Data API.</p>

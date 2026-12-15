@@ -188,6 +188,28 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 
 	eloWeek, eloWeekFrom := h.eloGrowth(r, players)
 
+	// Самый дорогой инвентарь — по последней проверке на сайте (из нашей базы; у Steam здесь не спрашиваем).
+	// Кого ни разу не открывали — в рейтинге нет.
+	inventory := []rankEntry{}
+	var steamIDs []string
+	for _, p := range players {
+		if p.SteamID != "" {
+			steamIDs = append(steamIDs, p.SteamID)
+		}
+	}
+	if len(steamIDs) > 0 {
+		values, err := h.store.LatestInventoryValues(r.Context(), steamIDs)
+		if err != nil {
+			log.Println("leaderboard: inventory:", err) // без этого рейтинга остальной ответ всё равно нужен
+		}
+		for _, p := range players {
+			if v, ok := values[p.SteamID]; ok && p.SteamID != "" {
+				inventory = append(inventory, rankEntry{Nickname: p.Nickname, Value: v.Value})
+			}
+		}
+		sortEntries(inventory)
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"players": players,
 		// С какой даты считается рост ELO; null — есть полные 7 дней истории.
@@ -200,6 +222,7 @@ func (h *Handler) FriendsLeaderboard(w http.ResponseWriter, r *http.Request) {
 			"utility_damage": rank(func(s faceit.PlayerStats) float64 { return s.UtilityDmg }, nil),
 			"kd_recent":      rankRecent(func(f stats.Form) float64 { return f.KD }, stats.InLobbyRatio),
 			"elo_week":       eloWeek,
+			"inventory":      inventory,
 		},
 	})
 }

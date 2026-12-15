@@ -13,6 +13,9 @@ import { enPlural, locale, pl, useLang, useT } from '../lang'
 import { ROLES } from '../roles'
 import { compareHref, go, pageHref, playerHref, wrappedHref } from '../route'
 import { drawPlayerCard } from '../shareCard'
+import ProLike from '../components/ProLike'
+import EloGoal from '../components/EloGoal'
+import OverlayLink from '../components/OverlayLink'
 import { useAuth } from '../useAuth'
 
 // Год для кнопки «Итоги года» — берём один раз при загрузке модуля.
@@ -59,6 +62,8 @@ const T = {
     chartAuthed: 'Нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час и рисовать график.',
     chartGuest: 'Войди в аккаунт и нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час.',
     playStyle: 'Стиль игры',
+    sectionsLabel: 'Разделы профиля',
+    sections: { overview: 'Обзор', elo: 'ELO', card: 'Карточка', pro: 'На кого похож', maps: 'Карты', matches: 'Матчи', mates: 'С кем играет', inventory: 'Инвентарь' },
     awpKills: 'Убийства с AWP',
     entry: 'Первым в бой',
     entryValue: n => `${n}% раундов`,
@@ -115,6 +120,8 @@ const T = {
     chartAuthed: 'Click “Track ELO” — the site will record this player’s ELO every hour and draw a chart.',
     chartGuest: 'Sign in and click “Track ELO” — the site will record this player’s ELO every hour.',
     playStyle: 'Play style',
+    sectionsLabel: 'Profile sections',
+    sections: { overview: 'Overview', elo: 'ELO', card: 'Card', pro: 'Pro match', maps: 'Maps', matches: 'Matches', mates: 'Plays with', inventory: 'Inventory' },
     awpKills: 'AWP kills',
     entry: 'Opens the round',
     entryValue: n => `${n}% of rounds`,
@@ -171,6 +178,8 @@ const T = {
     chartAuthed: "«ELO ni kuzatish» tugmasini bos — sayt o'yinchining ELO sini har soatda yozib, grafik chizadi.",
     chartGuest: "Akkauntga kir va «ELO ni kuzatish» tugmasini bos — sayt o'yinchining ELO sini har soatda yozib boradi.",
     playStyle: "O'yin uslubi",
+    sectionsLabel: "Profil bo'limlari",
+    sections: { overview: 'Umumiy', elo: 'ELO', card: 'Karta', pro: "Qaysi proga o'xshash", maps: 'Xaritalar', matches: "O'yinlar", mates: 'Kim bilan o\'ynaydi', inventory: 'Inventar' },
     awpKills: 'AWP bilan killar',
     entry: 'Jangni birinchi boshlaydi',
     entryValue: n => `raundlarning ${n}%`,
@@ -227,6 +236,8 @@ const T = {
     chartAuthed: 'Натисни «Стежити за ELO» — сайт записуватиме ELO гравця щогодини й малюватиме графік.',
     chartGuest: 'Увійди в акаунт і натисни «Стежити за ELO» — сайт записуватиме ELO гравця щогодини.',
     playStyle: 'Стиль гри',
+    sectionsLabel: 'Розділи профілю',
+    sections: { overview: 'Огляд', elo: 'ELO', card: 'Картка', pro: 'На кого схожий', maps: 'Карти', matches: 'Матчі', mates: 'З ким грає', inventory: 'Інвентар' },
     awpKills: 'Вбивства з AWP',
     entry: 'Першим у бій',
     entryValue: n => `${n}% раундів`,
@@ -283,6 +294,8 @@ const T = {
     chartAuthed: 'Clique em “Acompanhar ELO” — o site vai registrar o ELO desse jogador a cada hora e desenhar um gráfico.',
     chartGuest: 'Entre na conta e clique em “Acompanhar ELO” — o site vai registrar o ELO desse jogador a cada hora.',
     playStyle: 'Estilo de jogo',
+    sectionsLabel: 'Seções do perfil',
+    sections: { overview: 'Visão geral', elo: 'ELO', card: 'Card', pro: 'Pro parecido', maps: 'Mapas', matches: 'Partidas', mates: 'Joga com', inventory: 'Inventário' },
     awpKills: 'Kills de AWP',
     entry: 'Abre o round',
     entryValue: n => `${n}% dos rounds`,
@@ -339,6 +352,8 @@ const T = {
     chartAuthed: 'Pulsa «Seguir ELO» — la web registrará el ELO del jugador cada hora y dibujará una gráfica.',
     chartGuest: 'Inicia sesión y pulsa «Seguir ELO» — la web registrará el ELO del jugador cada hora.',
     playStyle: 'Estilo de juego',
+    sectionsLabel: 'Secciones del perfil',
+    sections: { overview: 'Resumen', elo: 'ELO', card: 'Carta', pro: 'Pro parecido', maps: 'Mapas', matches: 'Partidas', mates: 'Juega con', inventory: 'Inventario' },
     awpKills: 'Kills con AWP',
     entry: 'Abre la ronda',
     entryValue: n => `${n}% de las rondas`,
@@ -395,6 +410,8 @@ const T = {
     chartAuthed: 'Klick auf „ELO verfolgen“ — die Seite speichert das ELO des Spielers stündlich und zeichnet ein Diagramm.',
     chartGuest: 'Melde dich an und klick auf „ELO verfolgen“ — die Seite speichert das ELO des Spielers stündlich.',
     playStyle: 'Spielstil',
+    sectionsLabel: 'Profilbereiche',
+    sections: { overview: 'Übersicht', elo: 'ELO', card: 'Karte', pro: 'Pro-Vergleich', maps: 'Maps', matches: 'Spiele', mates: 'Spielt mit', inventory: 'Inventar' },
     awpKills: 'AWP-Kills',
     entry: 'Eröffnet die Runde',
     entryValue: n => `${n}% der Runden`,
@@ -451,6 +468,8 @@ const T = {
     chartAuthed: 'Kliknij „Śledź ELO” — strona będzie co godzinę zapisywać ELO gracza i rysować wykres.',
     chartGuest: 'Zaloguj się i kliknij „Śledź ELO” — strona będzie co godzinę zapisywać ELO gracza.',
     playStyle: 'Styl gry',
+    sectionsLabel: 'Sekcje profilu',
+    sections: { overview: 'Przegląd', elo: 'ELO', card: 'Karta', pro: 'Podobny pro', maps: 'Mapy', matches: 'Mecze', mates: 'Gra z', inventory: 'Ekwipunek' },
     awpKills: 'Kille z AWP',
     entry: 'Otwiera rundę',
     entryValue: n => `${n}% rund`,
@@ -507,6 +526,8 @@ const T = {
     chartAuthed: `“ELO takip et” butonuna bas — site oyuncunun ELO'sunu her saat kaydedip grafik çizecek.`,
     chartGuest: `Giriş yap ve “ELO takip et” butonuna bas — site oyuncunun ELO'sunu her saat kaydedecek.`,
     playStyle: 'Oyun tarzı',
+    sectionsLabel: 'Profil bölümleri',
+    sections: { overview: 'Genel bakış', elo: 'ELO', card: 'Kart', pro: 'Benzer pro', maps: 'Haritalar', matches: 'Maçlar', mates: 'Birlikte oynadıkları', inventory: 'Envanter' },
     awpKills: 'AWP killeri',
     entry: 'Raundu açar',
     entryValue: n => `%${n} raund`,
@@ -536,6 +557,14 @@ function trend(recent, all, digits) {
 
 // Форма старше этого — предупреждаем: игрок давно не играл, цифры уже не про текущую игру.
 const STALE_DAYS = 30
+
+// Разделы профиля по порядку. Первый — открыт по умолчанию.
+const SECTIONS = ['overview', 'elo', 'card', 'pro', 'maps', 'matches', 'mates', 'inventory']
+
+function sectionFromURL() {
+  const tab = new URLSearchParams(window.location.search).get('tab')
+  return SECTIONS.includes(tab) ? tab : SECTIONS[0]
+}
 const DAY = 24 * 60 * 60 * 1000
 
 function formatDay(iso, lang) {
@@ -571,6 +600,8 @@ export default function Profile({ nick }) {
   // Раскрытый матч и уже загруженные таблицы матчей: { [id]: данные | 'loading' | { error } }.
   const [openMatch, setOpenMatch] = useState(null)
   const [details, setDetails] = useState({})
+  // Открытый раздел профиля. Берём из адреса (?tab=maps), чтобы ссылкой можно было поделиться сразу на раздел.
+  const [section, setSection] = useState(sectionFromURL)
   // Подсказка после «Ссылка» / «Картинка»: '' — ничего не показываем.
   const [shareMsg, setShareMsg] = useState('')
 
@@ -603,6 +634,15 @@ export default function Profile({ nick }) {
     // Функция очистки: React вызовет её перед следующим запуском эффекта.
     return () => { ignore = true }
   }, [search])
+
+  // Сменить раздел: адрес меняем без перехода (replaceState) — страница не перезагружается и не уходит в историю.
+  function chooseSection(id) {
+    setSection(id)
+    const url = new URL(window.location.href)
+    if (id === SECTIONS[0]) url.searchParams.delete('tab')
+    else url.searchParams.set('tab', id)
+    window.history.replaceState(null, '', url)
+  }
 
   function onSubmit(e) {
     e.preventDefault()
@@ -830,45 +870,69 @@ export default function Profile({ nick }) {
 
           <Badges badges={player.badges} />
 
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {recent && (
-                <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
-              )}
-              {!showRecent && <span className="text-sm text-muted">{t.allTimeNote}</span>}
-              {showRecent && lastDays !== null && !stale && (
-                <span className="text-sm text-muted">{t.lastMatch(formatDay(recent.last_played, lang))}</span>
-              )}
-            </div>
-            {showRecent && stale && (
-              <Card className="flex items-start gap-3 border-loss/30 px-5 py-4 text-sm">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-loss)" strokeWidth="2"
-                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 flex-none">
-                  <path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                </svg>
-                <span className="text-soft">
-                  <span className="font-semibold text-loss">{t.staleTitle}</span>{' '}
-                  {t.staleText(formatDay(recent.last_played, lang), lastDays)}{' '}
-                  {t.staleNote}
-                </span>
-              </Card>
-            )}
-            <div className="flex flex-wrap gap-4">
-              <StatCard label={t.winRate} value={`${Math.round(cur.win_rate)}%`}
-                trend={showRecent ? trend(recent.win_rate, s.win_rate, 0) : undefined} />
-              <StatCard label="K/D" value={cur.kd.toFixed(2)}
-                trend={showRecent ? trend(recent.kd, s.kd, 2) : undefined} />
-              <StatCard label="ADR" value={cur.adr.toFixed(1)}
-                trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
-              <StatCard label={t.headshots} value={`${Math.round(cur.headshots)}%`}
-                trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
-            </div>
+          {/* Разделы профиля: вместо длинной ленты — выбираешь, что смотреть. Выбор хранится в адресе (?tab=maps). */}
+          <div role="tablist" aria-label={t.sectionsLabel}
+            className="-mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+            {SECTIONS.map(id => (
+              <button key={id} type="button" role="tab" aria-selected={section === id}
+                onClick={() => chooseSection(id)}
+                className={`h-11 flex-none whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors ${
+                  section === id ? 'bg-accent/15 text-accent' : 'text-muted hover:text-white'}`}>
+                {t.sections[id]}
+              </button>
+            ))}
           </div>
 
-          <PlayerCard player={player} />
+          {section === 'overview' && (
+            <>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {recent && (
+                    <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
+                  )}
+                  {!showRecent && <span className="text-sm text-muted">{t.allTimeNote}</span>}
+                  {showRecent && lastDays !== null && !stale && (
+                    <span className="text-sm text-muted">{t.lastMatch(formatDay(recent.last_played, lang))}</span>
+                  )}
+                </div>
+                {showRecent && stale && (
+                  <Card className="flex items-start gap-3 border-loss/30 px-5 py-4 text-sm">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-loss)" strokeWidth="2"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 flex-none">
+                      <path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                    </svg>
+                    <span className="text-soft">
+                      <span className="font-semibold text-loss">{t.staleTitle}</span>{' '}
+                      {t.staleText(formatDay(recent.last_played, lang), lastDays)}{' '}
+                      {t.staleNote}
+                    </span>
+                  </Card>
+                )}
+                <div className="flex flex-wrap gap-4">
+                  <StatCard label={t.winRate} value={`${Math.round(cur.win_rate)}%`}
+                    trend={showRecent ? trend(recent.win_rate, s.win_rate, 0) : undefined} />
+                  <StatCard label="K/D" value={cur.kd.toFixed(2)}
+                    trend={showRecent ? trend(recent.kd, s.kd, 2) : undefined} />
+                  <StatCard label="ADR" value={cur.adr.toFixed(1)}
+                    trend={showRecent ? trend(recent.adr, s.adr, 1) : undefined} />
+                  <StatCard label={t.headshots} value={`${Math.round(cur.headshots)}%`}
+                    trend={showRecent ? trend(recent.headshots, s.headshots, 0) : undefined} neutral />
+                </div>
+              </div>
 
-          <div className="flex flex-wrap gap-5">
-            <Card className="flex min-w-0 flex-[2_1_560px] flex-col gap-5 p-7">
+              <Card className="flex min-w-0 flex-col gap-5 p-7">
+                <h2 className="font-display text-xl font-bold">{t.playStyle}</h2>
+                <StyleBar label={t.awpKills} value={`${Math.round(s.sniper_rate * 100)}%`} percent={s.sniper_rate * 100} />
+                <StyleBar label={t.entry} value={t.entryValue(Math.round(s.entry_rate * 100))} percent={s.entry_rate * 100} />
+                <StyleBar label={t.entrySuccess} value={`${Math.round(s.entry_success * 100)}%`} percent={s.entry_success * 100} />
+                <StyleBar label={t.flashes} value={`${Math.round(s.flash_success * 100)}%`} percent={s.flash_success * 100} />
+                <StyleBar label={t.clutch} value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
+              </Card>
+            </>
+          )}
+
+          {section === 'elo' && (
+            <Card className="flex min-w-0 flex-col gap-5 p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-bold">{t.eloHistory}</h2>
                 {tracked ? (
@@ -896,80 +960,78 @@ export default function Profile({ nick }) {
                   : token
                     ? t.chartAuthed
                     : t.chartGuest} />
+              <EloGoal key={player.nickname} nickname={player.nickname} elo={player.elo} history={history} isMe={isMe} />
+              <OverlayLink nickname={player.nickname} />
             </Card>
 
-            <Card className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 p-7">
-              <h2 className="font-display text-xl font-bold">{t.playStyle}</h2>
-              <StyleBar label={t.awpKills} value={`${Math.round(s.sniper_rate * 100)}%`} percent={s.sniper_rate * 100} />
-              <StyleBar label={t.entry} value={t.entryValue(Math.round(s.entry_rate * 100))} percent={s.entry_rate * 100} />
-              <StyleBar label={t.entrySuccess} value={`${Math.round(s.entry_success * 100)}%`} percent={s.entry_success * 100} />
-              <StyleBar label={t.flashes} value={`${Math.round(s.flash_success * 100)}%`} percent={s.flash_success * 100} />
-              <StyleBar label={t.clutch} value={`${Math.round(s.clutch_1v1 * 100)}%`} percent={s.clutch_1v1 * 100} />
-            </Card>
-          </div>
+          )}
 
-          <MapStats maps={player.maps} recentMaps={player.recent_maps} />
-          {/* Тиммейты грузятся отдельно: профиль не ждёт ещё один запрос к FACEIT. */}
-          <Teammates key={player.nickname} nickname={player.nickname} />
-          <Inventory key={`inv-${player.nickname}`} nickname={player.nickname} />
+          {section === 'card' && <PlayerCard player={player} />}
+          {section === 'pro' && <ProLike nick={player.nickname} />}
+          {section === 'maps' && <MapStats maps={player.maps} recentMaps={player.recent_maps} />}
+          {/* Тиммейты и инвентарь грузятся отдельно, только когда раздел открыли. */}
+          {section === 'mates' && <Teammates key={player.nickname} nickname={player.nickname} />}
+          {section === 'inventory' && <Inventory key={`inv-${player.nickname}`} nickname={player.nickname} />}
 
-          <Card className="flex flex-col gap-5 p-7">
-            <h2 className="font-display text-xl font-bold">{t.recentMatches}</h2>
-            {matchesError && <p className="text-sm text-muted">{t.matchesError}</p>}
-            {!matchesError && !matches && <p className="text-sm text-muted">{t.loading}</p>}
-            {matches?.length === 0 && <p className="text-sm text-muted">{t.noMatches}</p>}
-            {matches?.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] border-collapse text-sm">
-                  <thead>
-                    <tr className="text-left text-muted">
-                      <th scope="col" className="px-2 py-3 font-medium">{t.map}</th>
-                      <th scope="col" className="px-2 py-3 font-medium">{t.result}</th>
-                      <th scope="col" className="px-2 py-3 font-medium">{t.score}</th>
-                      <th scope="col" className="px-2 py-3 font-medium">K–D</th>
-                      <th scope="col" className="px-2 py-3 font-medium">K/D</th>
-                      <th scope="col" className="px-2 py-3 font-medium">ADR</th>
-                      <th scope="col" className="px-2 py-3 font-medium">{t.date}</th>
-                      <th scope="col" className="px-2 py-3"><span className="sr-only">{t.details}</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matches.map(m => (
-                      <Fragment key={m.id}>
-                      <tr className="border-t border-white/5">
-                        <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
-                        <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
-                        <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</td>
-                        <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
-                        <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
-                        <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
-                        <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at, lang)}</td>
-                        <td className="px-2 py-1.5 text-right">
-                          <button type="button" onClick={() => toggleMatch(m.id)} aria-expanded={openMatch === m.id}
-                            aria-label={t.detailsAria(mapName(m.map))}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-white/5 hover:text-white">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-                              className={`transition-transform ${openMatch === m.id ? 'rotate-180' : ''}`}>
-                              <path d="M6 9l6 6 6-6" />
-                            </svg>
-                          </button>
-                        </td>
+          {section === 'matches' && (
+            <Card className="flex flex-col gap-5 p-7">
+              <h2 className="font-display text-xl font-bold">{t.recentMatches}</h2>
+              {matchesError && <p className="text-sm text-muted">{t.matchesError}</p>}
+              {!matchesError && !matches && <p className="text-sm text-muted">{t.loading}</p>}
+              {matches?.length === 0 && <p className="text-sm text-muted">{t.noMatches}</p>}
+              {matches?.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] border-collapse text-sm">
+                    <thead>
+                      <tr className="text-left text-muted">
+                        <th scope="col" className="px-2 py-3 font-medium">{t.map}</th>
+                        <th scope="col" className="px-2 py-3 font-medium">{t.result}</th>
+                        <th scope="col" className="px-2 py-3 font-medium">{t.score}</th>
+                        <th scope="col" className="px-2 py-3 font-medium">K–D</th>
+                        <th scope="col" className="px-2 py-3 font-medium">K/D</th>
+                        <th scope="col" className="px-2 py-3 font-medium">ADR</th>
+                        <th scope="col" className="px-2 py-3 font-medium">{t.date}</th>
+                        <th scope="col" className="px-2 py-3"><span className="sr-only">{t.details}</span></th>
                       </tr>
-                      {openMatch === m.id && (
-                        <tr>
-                          <td colSpan={8} className="px-0 pb-4">
-                            <MatchDetails data={details[m.id]} playerId={player.player_id} />
+                    </thead>
+                    <tbody>
+                      {matches.map(m => (
+                        <Fragment key={m.id}>
+                        <tr className="border-t border-white/5">
+                          <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
+                          <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
+                          <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</td>
+                          <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
+                          <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
+                          <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
+                          <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at, lang)}</td>
+                          <td className="px-2 py-1.5 text-right">
+                            <button type="button" onClick={() => toggleMatch(m.id)} aria-expanded={openMatch === m.id}
+                              aria-label={t.detailsAria(mapName(m.map))}
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-white/5 hover:text-white">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                                className={`transition-transform ${openMatch === m.id ? 'rotate-180' : ''}`}>
+                                <path d="M6 9l6 6 6-6" />
+                              </svg>
+                            </button>
                           </td>
                         </tr>
-                      )}
-                      </Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
+                        {openMatch === m.id && (
+                          <tr>
+                            <td colSpan={8} className="px-0 pb-4">
+                              <MatchDetails data={details[m.id]} playerId={player.player_id} />
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          )}
         </>
       )}
     </div>

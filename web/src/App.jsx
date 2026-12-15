@@ -15,6 +15,7 @@ import Picker from './pages/Picker'
 import Top from './pages/Top'
 import Pros from './pages/Pros'
 import Wrapped from './pages/Wrapped'
+import Overlay from './pages/Overlay'
 import { ResetPassword, VerifyEmail } from './pages/EmailLink'
 import { TABS, go, pageHref, parseRoute } from './route'
 
@@ -46,7 +47,7 @@ const T = {
     language: 'Site language',
     footer: 'CS2 Form is an unofficial site, not affiliated with FACEIT. Data: FACEIT Data API.',
     privacy: 'Privacy',
-    guides: 'Guides (RU)',
+    guides: 'Guides',
     titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', picker: 'Map picker', top: 'FACEIT Top 100', pros: 'Pro players', wrapped: `${YEAR} Wrapped`, friends: 'Friends', info: 'Guide',
       settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
@@ -60,7 +61,7 @@ const T = {
     language: 'Sayt tili',
     footer: "CS2 Form — norasmiy sayt, FACEIT bilan bog'liq emas. Ma'lumotlar — FACEIT Data API.",
     privacy: 'Maxfiylik',
-    guides: 'Maqolalar (RU)',
+    guides: 'Maqolalar',
     titles: { profile: 'FACEIT CS2 statistikasi', compare: "O'yinchilarni taqqoslash", picker: 'Karta tanlash', top: 'FACEIT TOP-100', pros: "Pro o'yinchilar", wrapped: `${YEAR} yil yakuni`, friends: "Do'stlar", info: 'Yordam',
       settings: 'Sozlamalar', privacy: 'Maxfiylik', guides: 'Maqolalar' },
   },
@@ -74,7 +75,7 @@ const T = {
     language: 'Мова сайту',
     footer: 'CS2 Form — неофіційний сайт, не пов’язаний із FACEIT. Дані — FACEIT Data API.',
     privacy: 'Конфіденційність',
-    guides: 'Статті (RU)',
+    guides: 'Статті',
     titles: { profile: 'Статистика FACEIT CS2', compare: 'Порівняння гравців', picker: 'Пік карт', top: 'ТОП-100 FACEIT', pros: 'Про-гравці', wrapped: `Підсумки ${YEAR} року`, friends: 'Друзі', info: 'Довідка',
       settings: 'Налаштування', privacy: 'Конфіденційність', guides: 'Статті' },
   },
@@ -88,7 +89,7 @@ const T = {
     language: 'Idioma do site',
     footer: 'CS2 Form é um site não oficial, sem vínculo com a FACEIT. Dados: FACEIT Data API.',
     privacy: 'Privacidade',
-    guides: 'Guias (RU)',
+    guides: 'Guias',
     titles: { profile: 'Estatísticas FACEIT CS2', compare: 'Comparar jogadores', picker: 'Pick de mapas', top: 'Top 100 FACEIT', pros: 'Jogadores pro', wrapped: `Resumo de ${YEAR}`, friends: 'Amigos', info: 'Ajuda',
       settings: 'Configurações', privacy: 'Privacidade', guides: 'Guias' },
   },
@@ -102,7 +103,7 @@ const T = {
     language: 'Idioma del sitio',
     footer: 'CS2 Form es un sitio no oficial, sin relación con FACEIT. Datos: FACEIT Data API.',
     privacy: 'Privacidad',
-    guides: 'Guías (RU)',
+    guides: 'Guías',
     titles: { profile: 'Estadísticas de FACEIT CS2', compare: 'Comparar jugadores', picker: 'Pick de mapas', top: 'Top 100 de FACEIT', pros: 'Jugadores pro', wrapped: `Resumen de ${YEAR}`, friends: 'Amigos', info: 'Ayuda',
       settings: 'Ajustes', privacy: 'Privacidad', guides: 'Guías' },
   },
@@ -116,7 +117,7 @@ const T = {
     language: 'Sprache der Seite',
     footer: 'CS2 Form ist eine inoffizielle Seite und steht in keiner Verbindung zu FACEIT. Daten: FACEIT Data API.',
     privacy: 'Datenschutz',
-    guides: 'Guides (RU)',
+    guides: 'Guides',
     titles: { profile: 'FACEIT CS2 Stats', compare: 'Spieler vergleichen', picker: 'Map-Pick', top: 'FACEIT Top 100', pros: 'Pro-Spieler', wrapped: `Rückblick ${YEAR}`, friends: 'Freunde', info: 'Hilfe',
       settings: 'Einstellungen', privacy: 'Datenschutz', guides: 'Guides' },
   },
@@ -130,7 +131,7 @@ const T = {
     language: 'Język strony',
     footer: 'CS2 Form to nieoficjalna strona, niezwiązana z FACEIT. Dane: FACEIT Data API.',
     privacy: 'Prywatność',
-    guides: 'Poradniki (RU)',
+    guides: 'Poradniki',
     titles: { profile: 'Statystyki FACEIT CS2', compare: 'Porównanie graczy', picker: 'Pick map', top: 'TOP 100 FACEIT', pros: 'Pro gracze', wrapped: `Podsumowanie ${YEAR} roku`, friends: 'Znajomi', info: 'Pomoc',
       settings: 'Ustawienia', privacy: 'Prywatność', guides: 'Poradniki' },
   },
@@ -144,7 +145,7 @@ const T = {
     language: 'Site dili',
     footer: 'CS2 Form resmi olmayan bir sitedir, FACEIT ile bağlantısı yoktur. Veriler: FACEIT Data API.',
     privacy: 'Gizlilik',
-    guides: 'Rehberler (RU)',
+    guides: 'Rehberler',
     titles: { profile: 'FACEIT CS2 istatistikleri', compare: 'Oyuncu karşılaştırma', picker: 'Harita seçimi', top: 'FACEIT Top 100', pros: 'Pro oyuncular', wrapped: `${YEAR} Özeti`, friends: 'Arkadaşlar', info: 'Yardım',
       settings: 'Ayarlar', privacy: 'Gizlilik', guides: 'Rehberler' },
   },
@@ -227,6 +228,9 @@ export default function App() {
   }, [route, t])
 
   const name = me?.faceit_nickname || me?.email || ''
+
+  // Виджет для OBS — отдельно от сайта: без шапки, подвала и фона.
+  if (route.tab === 'overlay') return <Overlay key={route.nick} nick={route.nick} />
 
   return (
     <div className="min-h-screen">

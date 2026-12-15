@@ -37,10 +37,12 @@ func (p *Pages) Sitemap(w http.ResponseWriter, r *http.Request) {
 		"/top/eu", "/top/na", "/top/sa", "/top/sea", "/top/oce"} {
 		add(path, "")
 	}
-	for _, g := range guideList() { // статьи — только русские
-		set.URLs = append(set.URLs, sitemapURL{Loc: p.url("ru", "/guides/"+g.Slug)})
+	for _, gl := range []string{"ru", "en"} { // статьи — по основному адресу на языке текста
+		for _, g := range guideList(gl) {
+			set.URLs = append(set.URLs, sitemapURL{Loc: p.url(gl, "/guides/"+g.Slug)})
+		}
+		set.URLs = append(set.URLs, sitemapURL{Loc: p.url(gl, "/guides")})
 	}
-	set.URLs = append(set.URLs, sitemapURL{Loc: p.url("ru", "/guides")})
 
 	players, err := p.store.KnownPlayers(r.Context(), maxSitemapPlayers)
 	if err != nil {

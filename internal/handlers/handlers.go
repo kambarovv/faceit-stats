@@ -46,14 +46,20 @@ type Store interface {
 	CountTracked(ctx context.Context) (int, error)
 	Ping(ctx context.Context) error
 	EloBaselines(ctx context.Context, playerIDs []string, since time.Time) (map[string]storage.EloBaseline, error)
+	SaveInventoryValue(ctx context.Context, steamID string, value float64, items int, viewed bool) error
+	InventoryHistory(ctx context.Context, steamID string, since time.Time) ([]storage.InventoryPoint, error)
+	LatestInventoryValues(ctx context.Context, steamIDs []string) (map[string]storage.InventoryPoint, error)
+	StaleInventories(ctx context.Context, activeSince time.Time, limit int) ([]string, error)
 }
 
 type Handler struct {
-	client  FaceitAPI
-	store   Store
-	ranking rankingCache // ТОП-100 по регионам (social.go)
-	pros    prosCache    // про-команды (pros.go)
-	wrapped wrappedCache // итоги года (wrapped.go)
+	client   FaceitAPI
+	store    Store
+	ranking  rankingCache  // ТОП-100 по регионам (social.go)
+	pros     prosCache     // про-команды (pros.go)
+	wrapped  wrappedCache  // итоги года (wrapped.go)
+	live     liveCache     // виджет для стримеров (live.go)
+	proStyle proStyleCache // статистика про для «На какого про ты похож» (prolike.go)
 
 	inv       InventoryAPI   // Steam + Skinport (inventory.go); nil — инвентарь выключен
 	inventory inventoryCache // готовые инвентари по Steam ID
@@ -61,11 +67,12 @@ type Handler struct {
 
 func New(client FaceitAPI, store Store) *Handler {
 	return &Handler{client: client, store: store, ranking: rankingCache{entries: map[string]rankingEntry{}},
-		wrapped: wrappedCache{entries: map[string]wrappedEntry{}}}
+		wrapped: wrappedCache{entries: map[string]wrappedEntry{}}, live: liveCache{entries: map[string]liveEntry{}}}
 }
 
 type PlayerResponse struct {
 	PlayerID string             `json:"player_id"`
+	SteamID  string             `json:"-"` // для рейтинга друзей по инвентарю; на сайт не отдаём
 	Nickname string             `json:"nickname"`
 	Country  string             `json:"country"`
 	Avatar   string             `json:"avatar"`     // "" — нет аватарки, фронтенд покажет значок-инкогнито
@@ -173,6 +180,7 @@ func (h *Handler) loadProfile(ctx context.Context, nickname string) (ProfileResp
 	return ProfileResponse{
 		PlayerResponse: PlayerResponse{
 			PlayerID: p.ID,
+			SteamID:  p.SteamID,
 			Nickname: p.Nickname,
 			Country:  p.Country,
 			Avatar:   safeURL(p.Avatar),

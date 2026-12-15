@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"faceit-stats/internal/faceit"
+	"faceit-stats/internal/storage"
 )
 
 // fakeFaceit — поддельный FACEIT: отвечает тем, что положили в поля.
@@ -33,7 +34,7 @@ func (f *fakeFaceit) GetPlayer(_ context.Context, nick string) (*faceit.Player, 
 	if f.playerErr != nil {
 		return nil, f.playerErr
 	}
-	p := &faceit.Player{ID: "id-1", Nickname: nick, Verified: f.verified, SteamID: f.steamID}
+	p := &faceit.Player{ID: "id-" + nick, Nickname: nick, Verified: f.verified, SteamID: f.steamID}
 	p.Games.CS2.Elo = 1141
 	return p, nil
 }
@@ -64,8 +65,12 @@ type fakeStore struct {
 	Store
 }
 
-func (fakeStore) SaveElo(context.Context, string, string, int, int) error { return nil }
-func (fakeStore) IsTracked(context.Context, string) (bool, error)         { return false, nil }
+func (fakeStore) SaveElo(context.Context, string, string, int, int) error              { return nil }
+func (fakeStore) IsTracked(context.Context, string) (bool, error)                      { return false, nil }
+func (fakeStore) SaveInventoryValue(context.Context, string, float64, int, bool) error { return nil }
+func (fakeStore) InventoryHistory(context.Context, string, time.Time) ([]storage.InventoryPoint, error) {
+	return []storage.InventoryPoint{}, nil
+}
 
 func TestPlayerHandler(t *testing.T) {
 	twoMatches := []faceit.Match{

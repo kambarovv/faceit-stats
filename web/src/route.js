@@ -9,8 +9,9 @@
 //   /top/<регион>?country=uz — ТОП-100 региона (eu, na, sa, sea, oce), можно по стране
 //   /pros                    — про-команды и аккаунты игроков
 //   /wrapped/<ник>           — итоги года игрока (как Spotify Wrapped)
-//   /guides, /guides/<slug>  — статьи. Текст пока только русский: на других языках интерфейс свой,
-//                              а поисковикам сервер указывает /ru/guides/... как основной адрес
+//   /overlay/<ник>           — виджет для стримеров (OBS), без шапки и подвала
+//   /guides, /guides/<slug>  — статьи на русском и английском. Canonical — адрес на языке самой статьи,
+//                              у пары ru ↔ en — hreflang друг на друга
 // Ссылки из писем остаются на главной после #: /#verify/<код>, /#reset/<код>, /#unsubscribe/<код>.
 // Сервер (internal/web) отдаёт на эти адреса index.html с заголовками для поисковиков.
 
@@ -64,6 +65,7 @@ export function parseRoute(loc = window.location) {
   const [tab, ...rest] = path.replace(/^\//, '').replace(/\/$/, '').split('/')
   if (tab === 'player' && rest[0]) return { lang, tab: 'profile', nick: decode(rest[0]) }
   if (tab === 'wrapped') return { lang, tab, nick: decode(rest[0] ?? '') }
+  if (tab === 'overlay' && rest[0]) return { lang, tab, nick: decode(rest[0]) }
   if (tab === 'compare' && rest[0]) {
     // a-vs-b. Ник на FACEIT может содержать «-», поэтому делим по первому «-vs-».
     const pair = decode(rest[0])
@@ -102,6 +104,7 @@ export function withLang(path, lang = langFromPath()) {
 export const pageHref = (tab, lang) => withLang(tab === 'profile' ? '/' : `/${tab}`, lang)
 export const playerHref = (nick, lang) => withLang(`/player/${encodeURIComponent(nick)}`, lang)
 // Итоги года игрока: /wrapped/<ник>
+export const overlayHref = (nick, lang) => withLang(`/overlay/${encodeURIComponent(nick)}`, lang)
 export const wrappedHref = (nick, lang) => withLang(`/wrapped/${encodeURIComponent(nick)}`, lang)
 // b может быть пустым: /compare/aeng1-vs- — первый игрок заполнен, второго вводят сами.
 export const compareHref = (a, b, lang) =>

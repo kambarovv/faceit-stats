@@ -128,6 +128,7 @@ func (d *Digest) sendOne(ctx context.Context, u storage.User) (bool, error) {
 		Lang:     u.Lang,
 		Elo:      p.Games.CS2.Elo,
 		BaseElo:  baseElo,
+		Goal:     u.EloGoal,
 		Matches:  lastWeek(matches, now),
 	}
 	if len(w.Matches) == 0 && (baseElo == nil || *baseElo == w.Elo) {
@@ -153,6 +154,7 @@ type Week struct {
 	Lang     string // язык письма: "en", "ru", "de"...
 	Elo      int
 	BaseElo  *int // ELO неделю назад; nil — не знаем
+	Goal     *int // цель по ELO; nil — цели нет
 	Matches  []faceit.Match
 }
 
@@ -191,6 +193,14 @@ func Compose(w Week, appURL, unsubscribeURL string) (subject, body string) {
 		}
 	}
 
+	if w.Goal != nil {
+		if w.Elo >= *w.Goal {
+			fmt.Fprintf(&b, t.goalDone, *w.Goal)
+		} else {
+			fmt.Fprintf(&b, t.goalLeft, *w.Goal, *w.Goal-w.Elo)
+		}
+	}
+
 	fmt.Fprintf(&b, t.profile, appURL+langPrefix(w.Lang)+"/player/"+url.PathEscape(w.Nickname))
 	b.WriteString(t.why)
 	fmt.Fprintf(&b, t.unsubscribe, unsubscribeURL)
@@ -201,6 +211,7 @@ func Compose(w Week, appURL, unsubscribeURL string) (subject, body string) {
 // matchWord — слово «матч» в нужной форме для числа (у каждого языка свои правила).
 type digestTexts struct {
 	subject, subjectElo, hello, eloChange, noMatches, matches, form, bestMap, profile, why, unsubscribe string
+	goalLeft, goalDone                                                                                  string
 	matchWord                                                                                           func(int) string
 }
 
@@ -215,6 +226,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Хедшоты: %.0f%%\n",
 		bestMap:     "Лучшая карта недели: %s — побед %.0f%% (%d %s)\n",
 		profile:     "\nПрофиль: %s\n",
+		goalLeft:    "Цель: %d ELO — осталось %d\n",
+		goalDone:    "Цель %d ELO достигнута! Поставь новую в профиле.\n",
 		why:         "\n—\nТы получаешь это письмо, потому что включил его в настройках CS2 Form.\n",
 		unsubscribe: "Отписаться в один клик: %s\n",
 		matchWord:   matchWordRu,
@@ -229,6 +242,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Best map of the week: %s — %.0f%% wins (%d %s)\n",
 		profile:     "\nProfile: %s\n",
+		goalLeft:    "Goal: %d ELO — %d to go\n",
+		goalDone:    "Goal of %d ELO reached! Set a new one on your profile.\n",
 		why:         "\n—\nYou get this email because you turned it on in CS2 Form settings.\n",
 		unsubscribe: "Unsubscribe in one click: %s\n",
 		matchWord: func(n int) string {
@@ -248,6 +263,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshotlar: %.0f%%\n",
 		bestMap:     "Haftaning eng yaxshi xaritasi: %s — %.0f%% g'alaba (%d %s)\n",
 		profile:     "\nProfil: %s\n",
+		goalLeft:    "Maqsad: %d ELO — %d qoldi\n",
+		goalDone:    "%d ELO maqsadiga erishding! Profilda yangisini qo'y.\n",
 		why:         "\n—\nBu xatni CS2 Form sozlamalarida yoqib qo'yganing uchun olyapsan.\n",
 		unsubscribe: "Bir bosishda obunani bekor qilish: %s\n",
 		matchWord:   func(int) string { return "ta o'yin" }, // по-узбекски после числа слово не меняется: «3 ta o'yin»
@@ -262,6 +279,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Хедшоти: %.0f%%\n",
 		bestMap:     "Найкраща карта тижня: %s — перемог %.0f%% (%d %s)\n",
 		profile:     "\nПрофіль: %s\n",
+		goalLeft:    "Ціль: %d ELO — залишилося %d\n",
+		goalDone:    "Ціль %d ELO досягнуто! Постав нову в профілі.\n",
 		why:         "\n—\nТи отримуєш цей лист, бо увімкнув його в налаштуваннях CS2 Form.\n",
 		unsubscribe: "Відписатися в один клік: %s\n",
 		matchWord:   matchWordUk,
@@ -276,6 +295,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Melhor mapa da semana: %s — %.0f%% de vitórias (%d %s)\n",
 		profile:     "\nPerfil: %s\n",
+		goalLeft:    "Meta: %d de ELO — faltam %d\n",
+		goalDone:    "Meta de %d de ELO alcançada! Defina uma nova no seu perfil.\n",
 		why:         "\n—\nVocê recebe este e-mail porque o ativou nas configurações do CS2 Form.\n",
 		unsubscribe: "Cancelar a inscrição com um clique: %s\n",
 		matchWord:   matchWordPartida,
@@ -290,6 +311,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Mejor mapa de la semana: %s — %.0f%% de victorias (%d %s)\n",
 		profile:     "\nPerfil: %s\n",
+		goalLeft:    "Objetivo: %d de ELO — faltan %d\n",
+		goalDone:    "¡Objetivo de %d de ELO conseguido! Pon uno nuevo en tu perfil.\n",
 		why:         "\n—\nRecibes este correo porque lo activaste en los ajustes de CS2 Form.\n",
 		unsubscribe: "Darte de baja con un clic: %s\n",
 		matchWord:   matchWordPartida,
@@ -304,6 +327,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshots: %.0f%%\n",
 		bestMap:     "Beste Map der Woche: %s — %.0f%% Siege (%d %s)\n",
 		profile:     "\nProfil: %s\n",
+		goalLeft:    "Ziel: %d ELO — noch %d\n",
+		goalDone:    "Ziel von %d ELO erreicht! Setz dir im Profil ein neues.\n",
 		why:         "\n—\nDu bekommst diese E-Mail, weil du sie in den Einstellungen von CS2 Form aktiviert hast.\n",
 		unsubscribe: "Mit einem Klick abmelden: %s\n",
 		matchWord: func(n int) string {
@@ -323,6 +348,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshoty: %.0f%%\n",
 		bestMap:     "Najlepsza mapa tygodnia: %s — %.0f%% wygranych (%d %s)\n",
 		profile:     "\nProfil: %s\n",
+		goalLeft:    "Cel: %d ELO — zostało %d\n",
+		goalDone:    "Cel %d ELO osiągnięty! Ustaw nowy w profilu.\n",
 		why:         "\n—\nDostajesz ten e-mail, bo włączyłeś go w ustawieniach CS2 Form.\n",
 		unsubscribe: "Wypisz się jednym kliknięciem: %s\n",
 		matchWord:   matchWordPl,
@@ -337,6 +364,8 @@ var texts = map[string]digestTexts{
 		form:        "K/D: %.2f · ADR: %.1f · Headshot: %%%.0f\n",
 		bestMap:     "Haftanın en iyi haritası: %s — %%%.0f galibiyet (%d %s)\n",
 		profile:     "\nProfil: %s\n",
+		goalLeft:    "Hedef: %d ELO — %d kaldı\n",
+		goalDone:    "%d ELO hedefine ulaştın! Profilinden yenisini belirle.\n",
 		why:         "\n—\nBu e-postayı CS2 Form ayarlarında açtığın için alıyorsun.\n",
 		unsubscribe: "Tek tıkla abonelikten çık: %s\n",
 		matchWord:   func(int) string { return "maç" }, // по-турецки после числа — единственное число: «3 maç»

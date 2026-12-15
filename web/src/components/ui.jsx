@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { plural } from '../format'
 import { enPlural, pl, useT } from '../lang'
+import { ELO_PER_WIN, LEVEL_MIN } from '../levels'
 
 const T = {
   ru: {
@@ -220,11 +221,6 @@ const T = {
     chartDiff: n => `${n} kayıtta ELO`,
   },
 }
-
-// Пороги уровней FACEIT для CS2: минимальный ELO каждого уровня
-const LEVEL_MIN = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001]
-// Примерно столько ELO дают за победу (точная формула FACEIT не публикуется)
-const ELO_PER_WIN = 25
 
 export function Card({ className = '', children }) {
   return (

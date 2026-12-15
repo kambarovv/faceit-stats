@@ -21,7 +21,7 @@ function rgba(hex, alpha) {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
 }
@@ -215,7 +215,7 @@ const T = {
 const ATTRS = ['aim', 'impact', 'entry', 'clutch', 'utility', 'form']
 
 // Тёмный фон с бирюзовым свечением справа сверху — общий для обоих вариантов.
-function drawBackground(ctx) {
+export function drawBackground(ctx) {
   ctx.fillStyle = '#0B0D12'
   ctx.fillRect(0, 0, W, H)
   const glow = ctx.createRadialGradient(1000, 80, 0, 1000, 80, 520)
@@ -226,7 +226,7 @@ function drawBackground(ctx) {
 }
 
 // Логотип: бирюзовый квадратик и «CS2 Form».
-function drawLogo(ctx, x, y) {
+export function drawLogo(ctx, x, y) {
   ctx.fillStyle = ACCENT
   roundRect(ctx, x, y, 40, 40, 10)
   ctx.fill()

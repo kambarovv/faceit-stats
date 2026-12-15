@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -189,5 +190,84 @@ func TestDigestRecipients(t *testing.T) {
 	u, err := s.GetUserByID(ctx, id)
 	if err != nil || !u.WeeklyDigest {
 		t.Errorf("WeeklyDigest не прочитался: %v %v", u.WeeklyDigest, err)
+	}
+}
+
+func TestEloGoal(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	userID, err := s.CreateUser(ctx, uniq("goal")+"@example.com", "hash", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID) })
+
+	goal := 2000
+	if err := s.SetEloGoal(ctx, userID, &goal); err != nil {
+		t.Fatal(err)
+	}
+	u, err := s.GetUserByID(ctx, userID)
+	if err != nil || u.EloGoal == nil || *u.EloGoal != 2000 {
+		t.Fatalf("цель: %v %v", u.EloGoal, err)
+	}
+	bad := 50 // ниже 100 база не примет (CHECK в миграции 010)
+	if err := s.SetEloGoal(ctx, userID, &bad); err == nil {
+		t.Error("цель 50 ELO записалась")
+	}
+	if err := s.SetEloGoal(ctx, userID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := s.GetUserByID(ctx, userID); u.EloGoal != nil {
+		t.Errorf("цель не убралась: %v", *u.EloGoal)
+	}
+}
+
+func TestInventoryValues(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	viewed, bgOnly, oldView := uniq("inv-a"), uniq("inv-b"), uniq("inv-c")
+	t.Cleanup(func() {
+		s.pool.Exec(ctx, `DELETE FROM inventory_values WHERE steam_id = ANY($1)`, []string{viewed, bgOnly, oldView})
+	})
+	// вчера: viewed открывали на сайте, bgOnly — только фоновая проверка; oldView открывали 40 дней назад
+	for _, row := range []struct {
+		id     string
+		days   int
+		cents  int
+		viewed bool
+	}{{viewed, 1, 1000, true}, {bgOnly, 1, 500, false}, {oldView, 40, 700, true}} {
+		_, err := s.pool.Exec(ctx, `INSERT INTO inventory_values (steam_id, day, value_cents, items, viewed)
+			VALUES ($1, (now() AT TIME ZONE 'UTC')::date - $2::int, $3, 1, $4)`, row.id, row.days, row.cents, row.viewed)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stale, err := s.StaleInventories(ctx, time.Now().AddDate(0, 0, -30), 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(stale, viewed) || slices.Contains(stale, bgOnly) || slices.Contains(stale, oldView) {
+		t.Errorf("обновлять нужно только открытые за 30 дней: %v", stale)
+	}
+
+	// сегодня: две записи в один день — остаётся последняя, viewed не сбрасывается фоновой проверкой
+	if err := s.SaveInventoryValue(ctx, viewed, 11.67, 3, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveInventoryValue(ctx, viewed, 12.5, 3, false); err != nil {
+		t.Fatal(err)
+	}
+	hist, err := s.InventoryHistory(ctx, viewed, time.Now().AddDate(0, 0, -90))
+	if err != nil || len(hist) != 2 || hist[0].Value != 10 || hist[1].Value != 12.5 {
+		t.Fatalf("история: %+v %v", hist, err)
+	}
+	stale, _ = s.StaleInventories(ctx, time.Now().AddDate(0, 0, -30), 1000)
+	if slices.Contains(stale, viewed) {
+		t.Error("сегодня уже проверяли — обновлять не нужно")
+	}
+	latest, err := s.LatestInventoryValues(ctx, []string{viewed, bgOnly, "nobody"})
+	if err != nil || latest[viewed].Value != 12.5 || latest[bgOnly].Value != 5 || len(latest) != 2 {
+		t.Errorf("последние: %+v %v", latest, err)
 	}
 }

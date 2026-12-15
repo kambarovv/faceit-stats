@@ -12,8 +12,9 @@ import (
 )
 
 // Статьи лежат в guides/<slug>.html и встраиваются в программу при сборке (//go:embed, как миграции).
-// В начале файла — комментарий с title, description и h1, дальше — HTML статьи (пишем его сами,
-// поэтому выводим как есть). Статьи пока только на русском.
+// В начале файла — комментарий с title, description, h1, lang (ru или en, по умолчанию ru)
+// и pair (slug той же статьи на другом языке), дальше — HTML статьи (пишем его сами, поэтому выводим как есть).
+// Статьи есть на русском и английском: русские видит русская версия сайта, остальные языки — английские.
 
 //go:embed guides/*.html
 var guideFiles embed.FS
@@ -23,7 +24,17 @@ type Guide struct {
 	Title       string        `json:"title"`
 	Description string        `json:"description"`
 	H1          string        `json:"h1"`
+	Lang        string        `json:"lang"`           // язык текста статьи: "ru" или "en"
+	Pair        string        `json:"pair,omitempty"` // slug той же статьи на другом языке
 	HTML        template.HTML `json:"html,omitempty"`
+}
+
+// guideLang — на каком языке показывать список статей: русский — русским, остальным — английский.
+func guideLang(uiLang string) string {
+	if uiLang == "ru" {
+		return "ru"
+	}
+	return "en"
 }
 
 var guides = loadGuides()
@@ -59,7 +70,7 @@ func parseGuide(slug, src string) (Guide, bool) {
 	if !ok || !strings.HasPrefix(src, "<!--") {
 		return Guide{}, false
 	}
-	g := Guide{Slug: slug, HTML: template.HTML(strings.TrimSpace(body))}
+	g := Guide{Slug: slug, Lang: "ru", HTML: template.HTML(strings.TrimSpace(body))}
 	for _, line := range strings.Split(header, "\n") {
 		key, val, ok := strings.Cut(strings.TrimSpace(line), ":")
 		if !ok {
@@ -72,15 +83,22 @@ func parseGuide(slug, src string) (Guide, bool) {
 			g.Description = strings.TrimSpace(val)
 		case "h1":
 			g.H1 = strings.TrimSpace(val)
+		case "lang":
+			g.Lang = strings.TrimSpace(val)
+		case "pair":
+			g.Pair = strings.TrimSpace(val)
 		}
 	}
 	return g, g.Title != "" && g.H1 != ""
 }
 
-// guideList — статьи без текста, по алфавиту (порядок map в Go случайный).
-func guideList() []Guide {
+// guideList — статьи на языке lang без текста, по алфавиту (порядок map в Go случайный).
+func guideList(lang string) []Guide {
 	list := make([]Guide, 0, len(guides))
 	for _, g := range guides {
+		if g.Lang != lang {
+			continue
+		}
 		g.HTML = ""
 		list = append(list, g)
 	}
@@ -95,7 +113,7 @@ var articleTmpl = template.Must(template.New("article").Parse(`<main style="max-
 
 var guidesIndexTmpl = template.Must(template.New("guides").Parse(`<main style="max-width:48rem;margin:0 auto;padding:2.5rem 1rem">
 <h1>{{.H1}}</h1>
-<ul>{{range .List}}<li><a href="/guides/{{.Slug}}">{{.H1}}</a> — {{.Description}}</li>
+<ul>{{range .List}}<li><a href="{{$.Prefix}}/guides/{{.Slug}}">{{.H1}}</a> — {{.Description}}</li>
 {{end}}</ul></main>`))
 
 func guidePage(lang, slug string) page {
@@ -107,24 +125,36 @@ func guidePage(lang, slug string) page {
 	if err := articleTmpl.Execute(&b, g); err != nil {
 		log.Println("guides:", err)
 	}
-	return page{Path: "/guides/" + slug, Title: g.Title, Description: g.Description,
-		Body: template.HTML(b.String()), RuOnly: true}
+	// Основной адрес статьи — на языке её текста. Есть пара на другом языке — связываем их через hreflang.
+	pg := page{Path: "/guides/" + slug, Title: g.Title, Description: g.Description,
+		Body: template.HTML(b.String()), ContentLang: g.Lang}
+	if pair, ok := guides[g.Pair]; ok {
+		pg.ContentAlts = []contentAlt{{g.Lang, "/guides/" + slug}, {pair.Lang, "/guides/" + pair.Slug}}
+	}
+	return pg
 }
 
-// guidesIndex — список статей. Интерфейс — на языке адреса, сами статьи пока русские.
+// guidesIndex — список статей. Интерфейс — на языке адреса, статьи — русские (для ru) или английские.
 func guidesIndex(lang string) page {
 	t := texts[lang]
+	gl := guideLang(lang)
+	h1 := map[string]string{"ru": "Статьи о FACEIT и CS2", "en": "FACEIT and CS2 guides"}[gl]
+	prefix := ""
+	if lang != defaultLang {
+		prefix = "/" + lang
+	}
 	var b bytes.Buffer
-	if err := guidesIndexTmpl.Execute(&b, map[string]any{"H1": "Статьи о FACEIT и CS2", "List": guideList()}); err != nil {
+	if err := guidesIndexTmpl.Execute(&b, map[string]any{"H1": h1, "List": guideList(gl), "Prefix": prefix}); err != nil {
 		log.Println("guides:", err)
 	}
 	return page{Path: "/guides", Title: t.guidesTitle, Description: t.guidesDesc,
-		Body: template.HTML(b.String()), RuOnly: true}
+		Body: template.HTML(b.String()), ContentLang: gl,
+		ContentAlts: []contentAlt{{"ru", "/guides"}, {"en", "/guides"}}}
 }
 
-// GET /api/guides — список статей; GET /api/guides/{slug} — статья целиком (для React-страницы).
+// GET /api/guides?lang=de — список статей для языка сайта; GET /api/guides/{slug} — статья целиком.
 func GuidesAPI(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, guideList())
+	writeJSON(w, http.StatusOK, guideList(guideLang(r.URL.Query().Get("lang"))))
 }
 
 func GuideAPI(w http.ResponseWriter, r *http.Request) {

@@ -71,6 +71,7 @@ internal/stats/
   form.go                    Form, RecentForm(matches) — форма за последние матчи
   maps.go                    MapsFromMatches, RecentMaps (последние 10 матчей) — карты из списка матчей
   teammates.go               FindTeammates (лучший дуэт — от 5 матчей вместе; пати/соло — «постоянный напарник» = 3+ матча из 100), FindMet
+  prolike.go                 StyleSimilarity — «на какого про ты похож»: только СТИЛЬ (AWP, HS%, первые дуэли, флешки, гранаты), не сила; e^(−d²/2)
   card.go                    PlayerCard — карточка «как в FIFA»: оценки 30–99 (scale: «средний игрок» → 50, «про» → 95), общий = 60% игра + 40% ELO; Badges — значки (id + value, тексты на сайте)
   wrapped.go                 YearRecap — «Итоги года»: матчи, лучший/активный месяц, карты, матч года (больше всего убийств), серии, любимый день и время (в поясе игрока), звание года (id)
   picker.go                  PickMaps — команда на карте = сумма матчей/побед игроков; перевес — от 20 матчей у каждой
@@ -81,18 +82,22 @@ internal/handlers/
   authmw.go                  RequireAuth, parseToken, userIDFrom(ctx), Me
   account.go                 UpdateNickname, ChangePassword, DeleteAccount (настройки)
   letters.go                 тексты писем на 9 языках, letterFor(lang, kind, link), normLang (неизвестный → en), langPrefix (ссылки из писем ведут на версию сайта на языке письма)
-  inventory.go               инвентарь CS2: Steam ID из профиля FACEIT → steam.Inventory + steam.Prices; кэш 6 ч (скрытый — 1 ч), «Steam занят» → 503
+  inventory.go               инвентарь CS2: Steam ID из профиля FACEIT → steam.Inventory + steam.Prices; кэш 6 ч (скрытый — 1 ч), «Steam занят» → 503. Каждый просмотр пишет стоимость за день (inventory_values, viewed) и отдаёт history за 90 дней
+  inventory_history.go       RunInventoryHistory — раз в час обновляет стоимость инвентарей, которые открывали на сайте за 30 дней (до 60 за заход, пауза 20 с между запросами к Steam)
+  live.go                    виджет для стримеров: ELO, уровень, W/L за сегодня (в поясе tz), последний матч; кэш 30 с
+  prolike.go                 «на какого про ты похож»: статистика всех найденных про — кэш 6 ч (через cachedPros + семафор 4)
   pros.go + pros.json        про-команды: список ведём вручную (ник на FACEIT ≠ игровой!). Показываем только аккаунты с галочкой FACEIT (`verified`) — под ником про часто сидит случайный человек. К FACEIT — не больше 4 запросов одновременно (семафор), иначе 429
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
 internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
   migrate.go                 встроенные миграции через //go:embed, журнал schema_migrations
-  migrations/001..005_*.sql  elo_history, индекс, tracked_players, users, friends
+  migrations/001..011_*.sql  elo_history, индекс, tracked_players, users, friends, почта, письмо, языки, 010 — users.elo_goal, 011 — inventory_values
+  inventory.go               стоимость инвентаря по дням (в центах), StaleInventories — кого обновить фоном
   tracked.go (AddTracked, IsTracked), users.go, friends.go
   email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
   storage_test.go            тесты базы: запускаются только с TEST_DATABASE_URL на базе с именем *_test
   elo_change.go              EloBaselines — ELO неделю назад (DISTINCT ON) для рейтинга роста
-internal/web/                HTML-страницы для поисковиков: берёт собранный index.html (STATIC_DIR, по умолчанию web/dist), между <!--seo--> и <!--/seo--> вставляет title/description/canonical/hreflang/og, в #root — короткий текст (React его заменит). Профиль и сравнение — данные от FACEIT, 404 для несуществующих. sitemap.xml (игроки из elo_history), robots.txt. Статьи — guides/*.html (go:embed, в начале комментарий title/description/h1), /api/guides. Тексты SEO — texts.go (9 языков; TestTextsComplete проверяет, что всё заполнено). Английский — без приставки, остальные — /ru/..., /uz/...; старые /en/... → 301 на адрес без приставки. hreflang на все языки, x-default — английский. Статьи открываются на любом языке, но canonical — /ru/guides/... (текст русский)
+internal/web/                HTML-страницы для поисковиков: берёт собранный index.html (STATIC_DIR, по умолчанию web/dist), между <!--seo--> и <!--/seo--> вставляет title/description/canonical/hreflang/og, в #root — короткий текст (React его заменит). Профиль и сравнение — данные от FACEIT, 404 для несуществующих. sitemap.xml (игроки из elo_history), robots.txt. Статьи — guides/*.html (go:embed, в начале комментарий title/description/h1), /api/guides. Тексты SEO — texts.go (9 языков; TestTextsComplete проверяет, что всё заполнено). Английский — без приставки, остальные — /ru/..., /uz/...; старые /en/... → 301 на адрес без приставки. hreflang на все языки, x-default — английский. Статьи — на русском и английском (в начале файла `lang:` и `pair:` — slug перевода). Открываются на любом языке интерфейса, но canonical — адрес на языке самой статьи, у пары ru ↔ en — hreflang друг на друга. /overlay/<ник> — noindex
 internal/steam/             инвентарь Steam (steamcommunity.com/inventory/{id}/730/2: не чаще раза в 3 с, 403 → ErrPrivate, 429 → ErrBusy) и цены Skinport (api.skinport.com/v1/items: бесплатно, без ключа, все цены одним запросом, только brotli → библиотека andybalholm/brotli; держим час)
 internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (9 языков),
                              ссылка отписки — id + HMAC от JWT_SECRET (UnsubscribeToken / ParseUnsubscribe)
@@ -115,7 +120,9 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/top?region=EU&country=uz` — ТОП-100 региона (кэш 10 мин) | все |
 | GET | `/api/pros` — про-команды из `handlers/pros.json` (кэш 10 мин, 1 мин при сбое) | все |
 | GET | `/api/player/{nick}/wrapped?tz=<минуты>` — итоги года (кэш 6 ч, до 500 записей) | все |
-| GET | `/api/player/{nick}/inventory` — инвентарь CS2 и стоимость (status: ok / private / no_steam; 503 — Steam просит подождать) | все |
+| GET | `/api/player/{nick}/inventory` — инвентарь CS2 и стоимость (status: ok / private / no_steam; 503 — Steam просит подождать), `history` — стоимость по дням | все |
+| GET | `/api/player/{nick}/live?tz=<минуты>` — для виджета OBS (кэш 30 с) | все |
+| GET | `/api/player/{nick}/pro-like` — самые похожие по стилю про (топ-3, `enough=false` — меньше 20 матчей) | все |
 | GET | `/api/compare?a=&b=` | все |
 | GET | `/api/health` (база отвечает? для UptimeRobot) | все |
 | POST | `/api/track/{nick}` (потолок `maxTracked` = 1000 игроков) | с токеном |
@@ -123,7 +130,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | POST | `/api/verify-email`, `/api/resend-verification`, `/api/forgot-password`, `/api/reset-password` | все |
 | GET / DELETE | `/api/me` (DELETE — удалить аккаунт, нужен пароль) | с токеном |
 | PUT | `/api/me/nickname` (ник проверяется у FACEIT) | с токеном |
-| PUT | `/api/me/digest` `{enabled}` (нужен ник), `/api/me/lang` `{lang}` | с токеном |
+| PUT | `/api/me/digest` `{enabled}` (нужен ник), `/api/me/lang` `{lang}`, `/api/me/goal` `{goal}` (100–10000 или null) | с токеном |
 | POST | `/api/unsubscribe` `{token}` — отписка из письма без входа | все |
 | POST | `/api/me/password` (старые входы гаснут, отдаёт новый токен) | с токеном |
 | POST / DELETE | `/api/friends/{nick}` | с токеном |
@@ -140,7 +147,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Функции возвращают данные, печатает/отвечает только вызывающий код.
 - Перед завершением задачи: `go build ./...`, `go vet ./...`, `go test ./...`.
 - Методы FACEIT-клиента принимают `ctx` первым аргументом (в обработчиках — `r.Context()`).
-- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут), итоги года и инвентарь (6 часов), цены скинов (1 час). Профиль, ELO и lifetime-статистика — всегда свежие.
+- Кэшируются только последние матчи, соответствие ник → id, ТОП-100 и про-команды (10 минут), итоги года, инвентарь и статистика про для «на кого похож» (6 часов), цены скинов (1 час), виджет для стримеров (30 секунд). Профиль, ELO и lifetime-статистика — всегда свежие.
 
 ## Форма за последние матчи
 
@@ -185,9 +192,13 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - `src/pages/` — `Profile`, `Compare`, `Friends`, `Login`, `Info` (справка для новичков; пороги ролей там дублируют `roles.go` — меняй вместе).
 - `components/NickField.jsx` + `useSuggestions.js` — поле ника с подсказками (debounce 350 мс, от 3 символов). `Avatar` в `ui.jsx` — без картинки показывает значок-инкогнито. `MatchDetails.jsx` — раскрытый матч.
 - `.github/workflows/ci.yml` — на каждый push: gofmt, vet, build, тесты (с временной базой), eslint, сборка фронтенда.
+- **Профиль разбит на разделы** (вкладки под значками): Обзор, ELO, Карточка, На кого похож, Карты, Матчи, С кем играет, Инвентарь — `SECTIONS` в `Profile.jsx`, выбранный раздел — `?tab=` в адресе (обзор — без параметра). Тиммейты, инвентарь и «на кого похож» грузятся, только когда раздел открыли.
+- Раздел ELO: `EloGoal.jsx` — цель по ELO (свой профиль — на сервере, `users.elo_goal`, строка в еженедельном письме; чужой — localStorage), темп по истории за 4 недели; `OverlayLink.jsx` — ссылка на виджет.
+- **Виджет для стримеров** `/overlay/<ник>` (`pages/Overlay.jsx`): без шапки и подвала, прозрачный фон, опрос раз в минуту; «за стрим» — от первого ELO, увиденного сегодня (localStorage).
+- Пороги уровней и `ELO_PER_WIN` — `src/levels.js`.
 - «Итоги года» — `/wrapped/<ник>` (`pages/Wrapped.jsx`, картинка 1080×1350 — `wrappedCard.js`), вкладка в меню и кнопка в профиле.
 - «Пик карт» (`/picker`, `pages/Picker.jsx`, `/api/picker`) **спрятан**: нет в меню и sitemap, `NoIndex`. Вернуть — см. комментарий у `TABS` в `route.js`.
-- **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английский — без приставки, остальные языки — те же пути с `/ru`, `/uz`, ... впереди (статьи пока только на русском: на других языках интерфейс свой, над статьёй пометка). Ссылки из писем — после `#` на главной версии языка письма: `/ru/#verify/`, `/#reset/`, `/de/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
+- **Адреса — настоящие пути** (`src/route.js`: `parseRoute`, `playerHref`, `compareHref`, `pageHref`, `go`, `switchLangPath`): `/player/<ник>`, `/compare/<a>-vs-<b>` (сравнение сразу), `/compare`, `/friends`, `/info`, `/settings`, `/privacy`, `/guides`, `/guides/<slug>`; английский — без приставки, остальные языки — те же пути с `/ru`, `/uz`, ... впереди (статьи — на русском и английском; на других языках интерфейс свой, статья — английская, со ссылкой на русскую пару). Ссылки из писем — после `#` на главной версии языка письма: `/ru/#verify/`, `/#reset/`, `/de/#unsubscribe/`. Старые ссылки `#player/...` `main.jsx` переводит в новые до отрисовки. Все ссылки — обычные `<a href>`; клики перехватывает `App.jsx` и переходит через `go()` без перезагрузки. Язык задаёт адрес; выбор в переключателе сохраняется в localStorage и при следующем заходе ведёт на свою версию. `Profile` и `Compare` получают ники из адреса и `key` — новый ник пересоздаёт страницу.
 - Профиль: кнопки «Сравнить» (вошёл — себя с игроком), «Ссылка», «Картинка» (`src/shareCard.js`, canvas 1200×630, без аватарки — иначе canvas не сохранить). «Следить за ELO» — только после входа.
 - Инвентарь в профиле (`components/Inventory.jsx`) грузится **только по кнопке** — у Steam жёсткий лимит запросов. Картинки предметов — с CDN Steam, цвет редкости сервер пропускает только как hex.
 - `Settings.jsx` — ник, пароль, удаление аккаунта; `Privacy.jsx` — что храним (меняешь данные в базе — обнови текст). Совет по вето — `vetoAdvice` в `maps.js`.

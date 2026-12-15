@@ -160,5 +160,13 @@ func TestTextsComplete(t *testing.T) {
 		if subject == "" || !strings.Contains(body, "https://x") || !strings.Contains(body, "U") || strings.Contains(body, "%!") {
 			t.Errorf("%s: письмо собирается с ошибкой:\n%s", lang, body)
 		}
+		// цель: не достигнута — «осталось 140», достигнута — другая строка
+		left, done := 1140, 900
+		_, body = Compose(Week{Nickname: "x", Lang: lang, Elo: 1000, Goal: &left}, "https://x", "U")
+		_, body2 := Compose(Week{Nickname: "x", Lang: lang, Elo: 1000, Goal: &done}, "https://x", "U")
+		if tx.goalLeft == "" || tx.goalDone == "" || !strings.Contains(body, "1140") || !strings.Contains(body, "140") ||
+			!strings.Contains(body2, "900") || strings.Contains(body+body2, "%!") {
+			t.Errorf("%s: строка про цель:\n%s\n%s", lang, body, body2)
+		}
 	}
 }

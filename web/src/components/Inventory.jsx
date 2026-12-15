@@ -8,6 +8,9 @@ const ITEM_WORDS = ['предмет', 'предмета', 'предметов']
 
 const T = {
   ru: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% за ${days} ${pl('ru', days, { one: 'день', few: 'дня', many: 'дней' })}`,
+    historyAria: 'График стоимости инвентаря по дням',
+    historyNote: 'Стоимость записывается раз в день, пока инвентарь открывают на сайте.',
     title: 'Инвентарь',
     intro: 'Скины из Steam и сколько они стоят.',
     show: 'Показать инвентарь',
@@ -29,6 +32,9 @@ const T = {
     note: 'Цены — Skinport, обновляются раз в час. Инвентарь обновляется раз в 6 часов.',
   },
   en: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% in ${days} ${days === 1 ? 'day' : 'days'}`,
+    historyAria: 'Inventory value by day',
+    historyNote: 'The value is recorded once a day while people open this inventory on the site.',
     title: 'Inventory',
     intro: 'Steam skins and what they are worth.',
     show: 'Show inventory',
@@ -50,6 +56,9 @@ const T = {
     note: 'Prices from Skinport, updated hourly. The inventory refreshes every 6 hours.',
   },
   uz: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% ${days} kunda`,
+    historyAria: 'Inventar qiymati kunlar bo\'yicha',
+    historyNote: "Qiymat kuniga bir marta yoziladi — inventar saytda ochilgan kunlari.",
     title: 'Inventar',
     intro: 'Steam skinlari va ularning narxi.',
     show: "Inventarni ko'rsatish",
@@ -71,6 +80,9 @@ const T = {
     note: 'Narxlar — Skinport, har soatda yangilanadi. Inventar har 6 soatda yangilanadi.',
   },
   uk: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% за ${days} ${pl('uk', days, { one: 'день', few: 'дні', many: 'днів', other: 'дня' })}`,
+    historyAria: 'Графік вартості інвентарю по днях',
+    historyNote: 'Вартість записується раз на день, поки інвентар відкривають на сайті.',
     title: 'Інвентар',
     intro: 'Скіни зі Steam і скільки вони коштують.',
     show: 'Показати інвентар',
@@ -92,6 +104,9 @@ const T = {
     note: 'Ціни — Skinport, оновлюються щогодини. Інвентар оновлюється раз на 6 годин.',
   },
   pt: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% em ${days} ${pl('pt', days, { one: 'dia', other: 'dias' })}`,
+    historyAria: 'Valor do inventário por dia',
+    historyNote: 'O valor é registrado uma vez por dia, enquanto o inventário é aberto no site.',
     title: 'Inventário',
     intro: 'Skins da Steam e quanto elas valem.',
     show: 'Mostrar inventário',
@@ -113,6 +128,9 @@ const T = {
     note: 'Preços da Skinport, atualizados a cada hora. O inventário é atualizado a cada 6 horas.',
   },
   es: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% en ${days} ${pl('es', days, { one: 'día', other: 'días' })}`,
+    historyAria: 'Valor del inventario por día',
+    historyNote: 'El valor se registra una vez al día mientras alguien abre este inventario en el sitio.',
     title: 'Inventario',
     intro: 'Skins de Steam y cuánto valen.',
     show: 'Mostrar inventario',
@@ -134,6 +152,9 @@ const T = {
     note: 'Precios de Skinport, actualizados cada hora. El inventario se actualiza cada 6 horas.',
   },
   de: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% in ${days} ${pl('de', days, { one: 'Tag', other: 'Tagen' })}`,
+    historyAria: 'Inventarwert nach Tagen',
+    historyNote: 'Der Wert wird einmal am Tag gespeichert, solange jemand dieses Inventar auf der Seite öffnet.',
     title: 'Inventar',
     intro: 'Steam-Skins und was sie wert sind.',
     show: 'Inventar anzeigen',
@@ -155,6 +176,9 @@ const T = {
     note: 'Preise von Skinport, stündlich aktualisiert. Das Inventar wird alle 6 Stunden aktualisiert.',
   },
   pl: {
+    historyChange: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% w ${days} ${pl('pl', days, { one: 'dzień', few: 'dni', many: 'dni', other: 'dnia' })}`,
+    historyAria: 'Wartość ekwipunku w kolejnych dniach',
+    historyNote: 'Wartość zapisujemy raz dziennie, dopóki ktoś otwiera ten ekwipunek na stronie.',
     title: 'Ekwipunek',
     intro: 'Skiny ze Steama i ile są warte.',
     show: 'Pokaż ekwipunek',
@@ -176,6 +200,9 @@ const T = {
     note: 'Ceny ze Skinport, aktualizowane co godzinę. Ekwipunek odświeża się co 6 godzin.',
   },
   tr: {
+    historyChange: (pct, days) => `${days} günde ${pct > 0 ? '+' : pct < 0 ? '-' : ''}%${Math.abs(pct)}`,
+    historyAria: 'Günlere göre envanter değeri',
+    historyNote: 'Değer, envanter sitede açıldığı sürece günde bir kez kaydedilir.',
     title: 'Envanter',
     intro: "Steam skinleri ve ne kadar ettikleri.",
     show: 'Envanteri göster',
@@ -200,6 +227,33 @@ const T = {
 
 // Сколько предметов показываем сразу (самые дорогие).
 const TOP = 12
+
+// График стоимости по дням (история из нашей базы). Меньше двух точек — нечего рисовать.
+function ValueHistory({ points, t }) {
+  if (points.length < 2) return <p className="text-xs text-muted">{t.historyNote}</p>
+  const w = 640, h = 120, pad = 8
+  const values = points.map(p => p.value)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const xy = values.map((v, i) => [
+    pad + (i * (w - 2 * pad)) / (values.length - 1),
+    pad + (1 - (v - min) / span) * (h - 2 * pad),
+  ])
+  const first = values[0]
+  const last = values[values.length - 1]
+  const pct = first > 0 ? Math.round(((last - first) / first) * 100) : 0
+  const days = Math.round((new Date(points[points.length - 1].day) - new Date(points[0].day)) / 86400_000)
+  return (
+    <div className="flex flex-col gap-2">
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="120" preserveAspectRatio="none" role="img" aria-label={t.historyAria}>
+        <polyline points={xy.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="var(--color-accent)"
+          strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className={`text-sm font-semibold ${pct < 0 ? 'text-loss' : 'text-accent'}`}>{t.historyChange(pct, days)}</span>
+    </div>
+  )
+}
 
 function money(value, lang) {
   return new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'USD', maximumFractionDigits: value >= 100 ? 0 : 2 }).format(value)
@@ -282,6 +336,7 @@ export default function Inventory({ nickname }) {
           </div>
           <p className="text-soft">{t.items(data.count)}</p>
         </div>
+        {data.priced && <ValueHistory points={data.history ?? []} t={t} />}
         {!data.priced && <p className="text-sm text-muted">{t.pricesOff}</p>}
         {data.truncated && <p className="text-sm text-muted">{t.truncated}</p>}
 

@@ -39,6 +39,7 @@ func mustProTeams() []proTeamConfig {
 }
 
 type ProPlayer struct {
+	ID       string `json:"-"` // id на FACEIT — нужен «На какого про ты похож» (prolike.go), на сайт не отдаём
 	Nickname string `json:"nickname"`
 	Avatar   string `json:"avatar"`
 	Country  string `json:"country"`
@@ -72,10 +73,15 @@ type prosCache struct {
 
 // GET /api/pros — про-команды, сначала с самым высоким средним ELO.
 func (h *Handler) Pros(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"teams": h.cachedPros(r.Context())})
+}
+
+// cachedPros — команды из кэша; устарели — собирает заново.
+func (h *Handler) cachedPros(ctx context.Context) []ProTeam {
 	h.pros.mu.Lock()
 	defer h.pros.mu.Unlock() // пока один запрос собирает список, остальные ждут его, а не идут в FACEIT
 	if time.Now().After(h.pros.expires) {
-		teams, complete := h.loadPros(r.Context())
+		teams, complete := h.loadPros(ctx)
 		h.pros.teams = teams
 		ttl := prosTTL
 		if !complete {
@@ -83,7 +89,7 @@ func (h *Handler) Pros(w http.ResponseWriter, r *http.Request) {
 		}
 		h.pros.expires = time.Now().Add(ttl)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"teams": h.pros.teams})
+	return h.pros.teams
 }
 
 // loadPros собирает команды. complete = false — какие-то игроки не загрузились из-за сбоя FACEIT.
@@ -126,7 +132,7 @@ func (h *Handler) loadPros(ctx context.Context) (teams []ProTeam, complete bool)
 					return
 				}
 				loaded[i].Players[j] = ProPlayer{
-					Nickname: p.Nickname, Avatar: safeURL(p.Avatar), Country: p.Country,
+					ID: p.ID, Nickname: p.Nickname, Avatar: safeURL(p.Avatar), Country: p.Country,
 					Level: p.Games.CS2.Level, Elo: p.Games.CS2.Elo, Verified: p.Verified,
 				}
 			}()
