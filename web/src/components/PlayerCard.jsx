@@ -164,7 +164,7 @@ export default function PlayerCard({ player }) {
   const even = card[best] === card[worst]
 
   return (
-    <Card className="flex flex-col gap-5 p-7">
+    <Card className="flex flex-col gap-5 p-5 sm:p-7">
       <h2 className="font-display text-xl font-bold">{t.title}</h2>
 
       <div className="flex flex-wrap items-center gap-8">

@@ -269,10 +269,10 @@ function AvatarImage({ src, size, ring, glow }) {
 
 export function StatCard({ label, value, trend, neutral = false }) {
   return (
-    <Card className="flex flex-1 basis-36 flex-col gap-2 px-5 py-5 sm:px-6">
+    <Card className="flex min-w-0 flex-1 basis-32 flex-col gap-2 px-4 py-4 sm:basis-36 sm:px-6 sm:py-5">
       <span className="text-sm text-muted">{label}</span>
       <span className="flex items-center gap-2">
-        <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
+        <span className="font-display text-2xl font-bold tabular-nums sm:text-3xl">{value}</span>
         {trend && <TrendArrow up={trend === 'up'} neutral={neutral} />}
       </span>
     </Card>
@@ -344,7 +344,9 @@ export function FormStreak({ results }) {
   )
 }
 
-export function LevelRing({ level, elo }) {
+// aside — блок, который стоит в одной строке с кольцом (в профиле — ELO).
+// На телефоне: кольцо слева, aside справа, подписи по центру под ними; от sm — всё в строку.
+export function LevelRing({ level, elo, aside = null }) {
   const t = useT(T)
   const r = 34
   const length = 2 * Math.PI * r
@@ -358,8 +360,10 @@ export function LevelRing({ level, elo }) {
   const buffer = level > 1 ? elo - from + 1 : null
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative h-[84px] w-[84px]">
+    <div className={aside
+      ? 'flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:w-auto sm:flex-nowrap sm:justify-start'
+      : 'flex items-center gap-4'}>
+      <div className="relative order-1 h-[84px] w-[84px] flex-none">
         <svg width="84" height="84" viewBox="0 0 84 84" role="img"
           aria-label={isMax ? t.levelMaxAria(level) : t.levelAria(level, toNext)}>
           <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
@@ -371,7 +375,9 @@ export function LevelRing({ level, elo }) {
           {level}
         </div>
       </div>
-      <div className="flex flex-col gap-1">
+      <div className={aside
+        ? 'order-3 flex w-full min-w-0 flex-col items-center gap-1 text-center sm:order-2 sm:w-auto sm:items-start sm:text-left'
+        : 'flex min-w-0 flex-col gap-1'}>
         <span className="text-sm text-muted">{t.level}</span>
         <span className="text-sm text-soft">
           {isMax ? t.max : t.toNext(level + 1, toNext)}
@@ -385,6 +391,7 @@ export function LevelRing({ level, elo }) {
           </span>
         )}
       </div>
+      {aside && <div className="order-2 flex-none sm:order-3 sm:ml-5">{aside}</div>}
     </div>
   )
 }

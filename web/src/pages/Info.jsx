@@ -843,7 +843,7 @@ export default function Info() {
       </div>
 
       <Section title={t.basicsTitle}>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-4">
           {t.basics.map(b => (
             <Card key={b.term} className="flex flex-col gap-3 p-6">
               <div className="flex flex-col gap-0.5">
@@ -893,7 +893,7 @@ export default function Info() {
       </Section>
 
       <Section title={t.rolesTitle} intro={t.rolesIntro}>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-4">
           {t.roles.map(r => (
             <Card key={r.name} className="flex flex-col gap-3 p-6">
               <span className="self-start rounded-full border border-accent/35 bg-accent/10 px-3.5 py-1.5 text-sm font-semibold text-accent">

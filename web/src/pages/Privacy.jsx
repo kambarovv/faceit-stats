@@ -358,7 +358,7 @@ export default function Privacy() {
         </p>
       </div>
       {t.sections.map(s => (
-        <Card key={s.title} className="flex flex-col gap-3 p-7">
+        <Card key={s.title} className="flex flex-col gap-3 p-5 sm:p-7">
           <h2 className="font-display text-xl font-bold">{s.title}</h2>
           <ul className="flex list-disc flex-col gap-2 pl-5 text-soft">
             {s.items.map(i => <li key={i}>{i}</li>)}

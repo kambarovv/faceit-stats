@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -122,7 +123,13 @@ func main() {
 		mux.HandleFunc("GET /", pages.Serve)
 	}
 
-	rl := middleware.NewRateLimiter(30)
+	// Лимит запросов с одного IP в минуту. RATE_LIMIT — только для разработки (например, для проверки
+	// вёрстки, которая открывает много страниц подряд); на сервере не задаём — там 30.
+	limit := 30
+	if v, err := strconv.Atoi(os.Getenv("RATE_LIMIT")); err == nil && v > 0 {
+		limit = v
+	}
+	rl := middleware.NewRateLimiter(limit)
 	srv := &http.Server{
 		Addr:    listenAddr(),
 		Handler: middleware.Logger(rl.Middleware(mux)),

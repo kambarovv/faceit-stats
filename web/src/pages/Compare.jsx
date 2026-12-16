@@ -336,10 +336,10 @@ function PlayerCard({ player, color, align = 'left' }) {
   const roles = useT(ROLES)
   const right = align === 'right'
   return (
-    <Card className={`flex flex-1 basis-72 items-center gap-4 p-6 ${right ? 'flex-row-reverse text-right' : ''}`}>
+    <Card className={`flex min-w-0 flex-1 basis-72 items-center gap-4 p-4 sm:p-6 ${right ? 'flex-row-reverse text-right' : ''}`}>
       <Avatar src={player.avatar} size={64} ring={color} />
-      <div className="flex flex-col gap-1.5">
-        <span className="font-display text-2xl font-extrabold">{player.nickname}</span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="break-all font-display text-2xl font-extrabold">{player.nickname}</span>
         <span className="text-sm text-muted">
           {t.player(player.level, player.elo, roles[player.role] ?? player.role)}
         </span>
@@ -410,7 +410,7 @@ export default function Compare({ initialA = '', initialB = '' }) {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
         <p className="text-muted">{t.subtitle}</p>
       </div>
 
@@ -435,7 +435,7 @@ export default function Compare({ initialA = '', initialB = '' }) {
 
       {data && (
         <>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
             <PlayerCard player={data.a} color="accent" />
             <div aria-hidden="true"
               className="flex h-13 w-13 items-center justify-center rounded-full bg-white/5 font-display text-sm font-extrabold text-soft">
@@ -456,7 +456,7 @@ export default function Compare({ initialA = '', initialB = '' }) {
           </div>
 
           {strength && (
-            <Card className="flex flex-col gap-2 px-7 py-6">
+            <Card className="flex flex-col gap-2 px-5 py-5 sm:px-7 sm:py-6">
               <p className="font-display text-lg font-bold">
                 {strongerNick ? t.stronger(strongerNick) : t.even}
               </p>
@@ -474,7 +474,7 @@ export default function Compare({ initialA = '', initialB = '' }) {
             </Card>
           )}
 
-          <Card className="flex flex-col p-7">
+          <Card className="flex flex-col px-4 py-3 sm:p-7">
             {rows.map(row => {
               const meta = { label: t.labels[row.name] ?? row.name, fmt: FORMATS[row.name] ?? (v => v) }
               // Полоски и цвет — по пересчитанным значениям, крупные цифры — настоящие.
@@ -485,27 +485,27 @@ export default function Compare({ initialA = '', initialB = '' }) {
               const note = side => row.adjusted && weakSide === side &&
                 meta.fmt(row[`adj_${side}`]) !== meta.fmt(row[side]) ? t.inLobby(meta.fmt(row[`adj_${side}`])) : null
               return (
-                <div key={row.name} className="flex items-center gap-3.5 border-b border-white/5 py-3.5">
-                  <span className="flex w-20 flex-none flex-col items-end">
+                <div key={row.name} className="flex items-center justify-between gap-2 border-b border-white/5 py-3.5 sm:gap-3.5">
+                  <span className="flex w-16 flex-none flex-col items-end sm:w-20">
                     <span className={`font-display text-xl tabular-nums ${aWins ? 'font-extrabold text-accent' : 'font-semibold text-muted'}`}>
                       {meta.fmt(row.a)}
                     </span>
-                    {note('a') && <span className="whitespace-nowrap text-[11px] text-muted">{note('a')}</span>}
+                    {note('a') && <span className="text-right text-[11px] leading-tight text-muted sm:whitespace-nowrap">{note('a')}</span>}
                   </span>
-                  <div className="flex h-2 min-w-0 flex-1 justify-end overflow-hidden rounded-full bg-white/5">
+                  <div className="hidden h-2 min-w-0 flex-1 justify-end overflow-hidden rounded-full bg-white/5 sm:flex">
                     <div className={`h-full rounded-full ${aWins ? 'bg-accent' : 'bg-white/20'}`}
                       style={{ width: `${(row.adj_a / top) * 100}%` }} />
                   </div>
-                  <span className="w-32 flex-none text-center text-sm text-soft">{meta.label}</span>
-                  <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5">
+                  <span className="min-w-0 flex-1 text-center text-sm text-soft sm:w-32 sm:flex-none">{meta.label}</span>
+                  <div className="hidden h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5 sm:flex">
                     <div className={`h-full rounded-full ${bWins ? 'bg-rival' : 'bg-white/20'}`}
                       style={{ width: `${(row.adj_b / top) * 100}%` }} />
                   </div>
-                  <span className="flex w-20 flex-none flex-col items-start">
+                  <span className="flex w-16 flex-none flex-col items-start sm:w-20">
                     <span className={`font-display text-xl tabular-nums ${bWins ? 'font-extrabold text-rival' : 'font-semibold text-muted'}`}>
                       {meta.fmt(row.b)}
                     </span>
-                    {note('b') && <span className="whitespace-nowrap text-[11px] text-muted">{note('b')}</span>}
+                    {note('b') && <span className="text-[11px] leading-tight text-muted sm:whitespace-nowrap">{note('b')}</span>}
                   </span>
                 </div>
               )

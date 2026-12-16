@@ -124,7 +124,7 @@ export default function MatchDetails({ data, playerId }) {
     Number(b.players.some(p => p.id === playerId)) - Number(a.players.some(p => p.id === playerId)))
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl bg-white/[0.03] p-4">
+    <div className="flex flex-col gap-5 rounded-2xl bg-white/[0.03] p-2.5 sm:p-4">
       <p className="text-sm text-muted">{mapName(data.map)} · {t.rounds(data.rounds)}</p>
       {teams.map(team => (
         <div key={team.name} className="flex flex-col gap-2">
@@ -134,17 +134,17 @@ export default function MatchDetails({ data, playerId }) {
               {team.win ? t.win : t.loss} · {team.score}
             </span>
           </div>
-          <table className="w-full min-w-140 border-collapse text-sm">
+          <table className="w-full border-collapse text-sm sm:min-w-140">
             <thead>
               <tr className="text-left text-muted">
-                <th scope="col" className="px-2 py-2 font-medium">{t.player}</th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.kills} className="no-underline">K</abbr></th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.deaths} className="no-underline">D</abbr></th>
-                <th scope="col" className="px-2 py-2 font-medium"><abbr title={t.assists} className="no-underline">A</abbr></th>
-                <th scope="col" className="px-2 py-2 font-medium">K/D</th>
-                <th scope="col" className="px-2 py-2 font-medium">ADR</th>
-                <th scope="col" className="px-2 py-2 font-medium">HS%</th>
-                <th scope="col" className="px-2 py-2 font-medium">MVP</th>
+                <th scope="col" className="px-1.5 py-2 font-medium sm:px-2">{t.player}</th>
+                <th scope="col" className="px-1.5 py-2 font-medium sm:px-2"><abbr title={t.kills} className="no-underline">K</abbr></th>
+                <th scope="col" className="px-1.5 py-2 font-medium sm:px-2"><abbr title={t.deaths} className="no-underline">D</abbr></th>
+                <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell"><abbr title={t.assists} className="no-underline">A</abbr></th>
+                <th scope="col" className="px-1.5 py-2 font-medium sm:px-2">K/D</th>
+                <th scope="col" className="px-1.5 py-2 font-medium sm:px-2">ADR</th>
+                <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell">HS%</th>
+                <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell">MVP</th>
               </tr>
             </thead>
             <tbody>
@@ -152,14 +152,14 @@ export default function MatchDetails({ data, playerId }) {
                 const me = p.id === playerId
                 return (
                   <tr key={p.id} className={`border-t border-white/5 ${me ? 'bg-accent/10' : ''}`}>
-                    <td className={`px-2 py-2.5 ${me ? 'font-bold text-accent' : 'font-medium'}`}>{p.nickname}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.kills}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.deaths}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.assists}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.kd.toFixed(2)}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.adr.toFixed(1)}</td>
-                    <td className="px-2 py-2.5 tabular-nums">{Math.round(p.headshots)}%</td>
-                    <td className="px-2 py-2.5 tabular-nums">{p.mvps}</td>
+                    <td className={`max-w-[7rem] truncate px-1.5 py-2.5 sm:max-w-none sm:px-2 ${me ? 'font-bold text-accent' : 'font-medium'}`} title={p.nickname}>{p.nickname}</td>
+                    <td className="px-1.5 py-2.5 tabular-nums sm:px-2">{p.kills}</td>
+                    <td className="px-1.5 py-2.5 tabular-nums sm:px-2">{p.deaths}</td>
+                    <td className="hidden px-2 py-2.5 tabular-nums sm:table-cell">{p.assists}</td>
+                    <td className="px-1.5 py-2.5 tabular-nums sm:px-2">{p.kd.toFixed(2)}</td>
+                    <td className="px-1.5 py-2.5 tabular-nums sm:px-2">{p.adr.toFixed(1)}</td>
+                    <td className="hidden px-2 py-2.5 tabular-nums sm:table-cell">{Math.round(p.headshots)}%</td>
+                    <td className="hidden px-2 py-2.5 tabular-nums sm:table-cell">{p.mvps}</td>
                   </tr>
                 )
               })}

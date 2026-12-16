@@ -758,8 +758,8 @@ export default function Profile({ nick }) {
 
   return (
     <div className="flex flex-col gap-7">
-      <form onSubmit={onSubmit} className="flex flex-wrap gap-3">
-        <label className="flex h-11 min-w-60 flex-1 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5">
+      <form onSubmit={onSubmit} className="flex gap-2 sm:gap-3">
+        <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A93A6" strokeWidth="2"
             strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -770,7 +770,7 @@ export default function Profile({ nick }) {
             className="w-full bg-transparent text-sm outline-none placeholder:text-[#8A93A6]" />
         </label>
         <button type="submit" disabled={loading}
-          className="h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E] disabled:opacity-60">
+          className="h-11 flex-none whitespace-nowrap rounded-xl bg-accent px-4 text-sm font-semibold text-[#06110E] disabled:opacity-60 sm:px-5">
           {loading ? t.loading : t.find}
         </button>
       </form>
@@ -789,19 +789,19 @@ export default function Profile({ nick }) {
 
       {player && (
         <>
-          <Card className="flex flex-wrap items-center justify-between gap-8 p-9">
-            <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-6">
+          <Card className="flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:flex-wrap sm:justify-between sm:gap-8 sm:p-9 sm:text-left">
+            <div className="flex w-full min-w-0 flex-col items-center gap-4 sm:w-auto sm:flex-1 sm:basis-72 sm:flex-row sm:flex-wrap sm:gap-6">
               <Avatar src={player.avatar} size={88} glow />
-              <div className="flex min-w-0 flex-1 basis-60 flex-col gap-2.5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="font-display text-4xl font-extrabold tracking-tight">{player.nickname}</h1>
+              <div className="flex w-full min-w-0 flex-col items-center gap-2.5 sm:w-auto sm:flex-1 sm:basis-56 sm:items-start">
+                <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+                  <h1 className="min-w-0 break-all font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{player.nickname}</h1>
                   <span className="rounded-lg bg-white/5 px-2.5 py-1 text-sm font-semibold uppercase text-soft">
                     {player.country}
                   </span>
                 </div>
                 {/* Кнопки — отдельной строкой: так они не теснят блок с ELO справа.
                     -ml-2.5: текст первой кнопки встаёт ровно под ником (у кнопок свой отступ px-2.5). */}
-                <div className="-ml-2.5 flex flex-wrap items-center gap-x-1">
+                <div className="flex flex-wrap items-center justify-center gap-x-1 sm:-ml-2.5 sm:justify-start">
                   {player.faceit_url && (
                     <a href={player.faceit_url} target="_blank" rel="noopener noreferrer"
                       className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
@@ -850,7 +850,7 @@ export default function Profile({ nick }) {
                   </a>
                   {shareMsg && <span role="status" className="text-sm text-accent">{shareMsg}</span>}
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
                   <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
                     {roles[player.role] ?? player.role}
                   </span>
@@ -859,12 +859,13 @@ export default function Profile({ nick }) {
                 </div>
               </div>
             </div>
-            <div className="flex flex-none flex-wrap items-center gap-9">
-              <LevelRing level={player.level} elo={player.elo} />
-              <div className="flex flex-col">
-                <span className="text-sm text-muted">ELO</span>
-                <span className="font-display text-5xl font-extrabold tracking-tight tabular-nums">{player.elo}</span>
-              </div>
+            <div className="w-full min-w-0 border-t border-white/10 pt-5 text-left sm:w-auto sm:flex-none sm:border-0 sm:pt-0">
+              <LevelRing level={player.level} elo={player.elo} aside={
+                <div className="flex flex-col items-end sm:items-start">
+                  <span className="text-sm text-muted">ELO</span>
+                  <span className="font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl">{player.elo}</span>
+                </div>
+              } />
             </div>
           </Card>
 
@@ -872,11 +873,11 @@ export default function Profile({ nick }) {
 
           {/* Разделы профиля: вместо длинной ленты — выбираешь, что смотреть. Выбор хранится в адресе (?tab=maps). */}
           <div role="tablist" aria-label={t.sectionsLabel}
-            className="-mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+            className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1 sm:grid-cols-4 md:flex md:overflow-x-auto">
             {SECTIONS.map(id => (
               <button key={id} type="button" role="tab" aria-selected={section === id}
                 onClick={() => chooseSection(id)}
-                className={`h-11 flex-none whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors ${
+                className={`min-h-11 rounded-xl px-1.5 py-1 text-[13px] font-semibold leading-tight transition-colors sm:text-sm md:h-11 md:flex-none md:whitespace-nowrap md:px-4 md:py-0 ${
                   section === id ? 'bg-accent/15 text-accent' : 'text-muted hover:text-white'}`}>
                 {t.sections[id]}
               </button>
@@ -920,7 +921,7 @@ export default function Profile({ nick }) {
                 </div>
               </div>
 
-              <Card className="flex min-w-0 flex-col gap-5 p-7">
+              <Card className="flex min-w-0 flex-col gap-5 p-5 sm:p-7">
                 <h2 className="font-display text-xl font-bold">{t.playStyle}</h2>
                 <StyleBar label={t.awpKills} value={`${Math.round(s.sniper_rate * 100)}%`} percent={s.sniper_rate * 100} />
                 <StyleBar label={t.entry} value={t.entryValue(Math.round(s.entry_rate * 100))} percent={s.entry_rate * 100} />
@@ -932,7 +933,7 @@ export default function Profile({ nick }) {
           )}
 
           {section === 'elo' && (
-            <Card className="flex min-w-0 flex-col gap-5 p-7">
+            <Card className="flex min-w-0 flex-col gap-5 p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-bold">{t.eloHistory}</h2>
                 {tracked ? (
@@ -974,23 +975,23 @@ export default function Profile({ nick }) {
           {section === 'inventory' && <Inventory key={`inv-${player.nickname}`} nickname={player.nickname} />}
 
           {section === 'matches' && (
-            <Card className="flex flex-col gap-5 p-7">
+            <Card className="flex flex-col gap-5 p-4 sm:p-7">
               <h2 className="font-display text-xl font-bold">{t.recentMatches}</h2>
               {matchesError && <p className="text-sm text-muted">{t.matchesError}</p>}
               {!matchesError && !matches && <p className="text-sm text-muted">{t.loading}</p>}
               {matches?.length === 0 && <p className="text-sm text-muted">{t.noMatches}</p>}
               {matches?.length > 0 && (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] border-collapse text-sm">
+                  <table className="w-full border-collapse text-sm sm:min-w-[640px]">
                     <thead>
                       <tr className="text-left text-muted">
                         <th scope="col" className="px-2 py-3 font-medium">{t.map}</th>
-                        <th scope="col" className="px-2 py-3 font-medium">{t.result}</th>
-                        <th scope="col" className="px-2 py-3 font-medium">{t.score}</th>
-                        <th scope="col" className="px-2 py-3 font-medium">K–D</th>
-                        <th scope="col" className="px-2 py-3 font-medium">K/D</th>
-                        <th scope="col" className="px-2 py-3 font-medium">ADR</th>
-                        <th scope="col" className="px-2 py-3 font-medium">{t.date}</th>
+                        <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.result}</th>
+                        <th scope="col" className="px-1.5 py-3 font-medium sm:px-2">{t.score}</th>
+                        <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">K–D</th>
+                        <th scope="col" className="px-1.5 py-3 font-medium sm:px-2">K/D</th>
+                        <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">ADR</th>
+                        <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.date}</th>
                         <th scope="col" className="px-2 py-3"><span className="sr-only">{t.details}</span></th>
                       </tr>
                     </thead>
@@ -998,14 +999,23 @@ export default function Profile({ nick }) {
                       {matches.map(m => (
                         <Fragment key={m.id}>
                         <tr className="border-t border-white/5">
-                          <td className="px-2 py-3.5 font-semibold">{mapName(m.map)}</td>
-                          <td className="px-2 py-3.5"><ResultBadge win={m.result} /></td>
-                          <td className={`px-2 py-3.5 tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</td>
-                          <td className="px-2 py-3.5 tabular-nums">{m.kills}–{m.deaths}</td>
-                          <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
-                          <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
-                          <td className="px-2 py-3.5 text-soft">{formatDate(m.played_at, lang)}</td>
-                          <td className="px-2 py-1.5 text-right">
+                          <td className="px-1.5 py-3.5 sm:px-2">
+                            <span className="font-semibold">{mapName(m.map)}</span>
+                            <span className="block text-xs text-muted sm:hidden">{formatDate(m.played_at, lang)}</span>
+                          </td>
+                          <td className="hidden px-2 py-3.5 sm:table-cell"><ResultBadge win={m.result} /></td>
+                          <td className="px-1.5 py-3.5 sm:px-2">
+                            <span className="mb-1 block sm:hidden"><ResultBadge win={m.result} /></span>
+                            <span className={`whitespace-nowrap tabular-nums ${m.result ? 'text-accent' : 'text-loss'}`}>{m.score}</span>
+                          </td>
+                          <td className="hidden px-2 py-3.5 tabular-nums sm:table-cell">{m.kills}–{m.deaths}</td>
+                          <td className="px-1.5 py-3.5 tabular-nums sm:px-2">
+                            {m.kd.toFixed(2)}
+                            <span className="block text-xs text-muted sm:hidden">{m.kills}–{m.deaths} · ADR {m.adr.toFixed(0)}</span>
+                          </td>
+                          <td className="hidden px-2 py-3.5 tabular-nums sm:table-cell">{m.adr.toFixed(1)}</td>
+                          <td className="hidden px-2 py-3.5 text-soft sm:table-cell">{formatDate(m.played_at, lang)}</td>
+                          <td className="py-1.5 pl-1 text-right sm:px-2">
                             <button type="button" onClick={() => toggleMatch(m.id)} aria-expanded={openMatch === m.id}
                               aria-label={t.detailsAria(mapName(m.map))}
                               className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-white/5 hover:text-white">

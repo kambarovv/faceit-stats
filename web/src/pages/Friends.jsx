@@ -608,7 +608,7 @@ export default function Friends() {
 
           {/* Карточки одного ряда делят общую сетку (subgrid): заголовки — в одной строке сетки, списки — в следующей.
               Поэтому списки начинаются на одной высоте, даже если подпись у одной карточки в две строки. */}
-          <section aria-label={t.byRole} className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-4 gap-y-4">
+          <section aria-label={t.byRole} className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-4 gap-y-4">
             {BOARDS.map(board => {
               const useRecent = showRecent && board.recentKey
               const ranked = data.rankings[useRecent ? board.recentKey : board.key] ?? []
@@ -668,17 +668,17 @@ export default function Friends() {
             })}
           </section>
 
-          <Card className="flex flex-col gap-4 p-7">
+          <Card className="flex flex-col gap-4 p-5 sm:p-7">
             <h2 className="font-display text-xl font-bold">{t.allPlayers}</h2>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-sm">
+              <table className="w-full border-collapse text-sm md:min-w-[640px]">
                 <thead>
                   <tr className="text-left text-muted">
                     <th scope="col" className="px-2 py-3 font-medium">{t.player}</th>
-                    <th scope="col" className="px-2 py-3 font-medium">{t.level}</th>
+                    <th scope="col" className="hidden px-2 py-3 font-medium md:table-cell">{t.level}</th>
                     <th scope="col" className="px-2 py-3 font-medium">ELO</th>
-                    <th scope="col" className="px-2 py-3 font-medium">{t.role}</th>
-                    <th scope="col" className="px-2 py-3 font-medium">
+                    <th scope="col" className="hidden px-2 py-3 font-medium md:table-cell">{t.role}</th>
+                    <th scope="col" className="hidden px-2 py-3 font-medium md:table-cell">
                       K/D <span className="font-normal">· {showRecent ? t.kdRecent : t.kdAll}</span>
                     </th>
                     <th scope="col" className="px-2 py-3"><span className="sr-only">{t.actions}</span></th>
@@ -689,20 +689,25 @@ export default function Friends() {
                     const isMe = p.nickname.toLowerCase() === myNick
                     return (
                       <tr key={p.player_id} className="border-t border-white/5">
-                        <td className="px-2 py-3.5">
-                          <span className="inline-flex items-center gap-2.5">
-                            <a href={playerHref(p.nickname)} className="font-semibold hover:text-accent">{p.nickname}</a>
-                            {isMe && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">{t.you}</span>}
+                        <td className="w-full max-w-0 px-2 py-0.5 md:w-auto md:max-w-none">
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <a href={playerHref(p.nickname)} className="flex min-h-11 min-w-0 flex-col justify-center font-semibold hover:text-accent">
+                              <span className="truncate">{p.nickname}</span>
+                              <span className="truncate text-xs font-normal text-muted md:hidden">
+                                {roles[p.role] ?? p.role} · K/D {showRecent ? (p.recent ? p.recent.kd.toFixed(2) : '—') : p.stats.kd.toFixed(2)}
+                              </span>
+                            </a>
+                            {isMe && <span className="flex-none rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">{t.you}</span>}
                           </span>
                         </td>
-                        <td className="px-2 py-3.5 tabular-nums">{p.level}</td>
+                        <td className="hidden px-2 py-3.5 tabular-nums md:table-cell">{p.level}</td>
                         <td className="px-2 py-3.5 tabular-nums">{p.elo}</td>
-                        <td className="px-2 py-3.5 text-soft">{roles[p.role] ?? p.role}</td>
-                        <td className="px-2 py-3.5 tabular-nums">
+                        <td className="hidden px-2 py-3.5 text-soft md:table-cell">{roles[p.role] ?? p.role}</td>
+                        <td className="hidden px-2 py-3.5 tabular-nums md:table-cell">
                           {showRecent ? (p.recent ? p.recent.kd.toFixed(2) : '—') : p.stats.kd.toFixed(2)}
                         </td>
-                        <td className="px-2 py-2">
-                          <div className="flex justify-end gap-2">
+                        <td className="py-2 pl-1 sm:px-2">
+                          <div className="flex justify-end gap-1.5 sm:gap-2">
                           {!isMe && me?.faceit_nickname && (
                             <a href={compareHref(me.faceit_nickname, p.nickname)}
                               aria-label={t.compareLabel(p.nickname)} title={t.compareTitle}

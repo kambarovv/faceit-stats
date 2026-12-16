@@ -175,7 +175,7 @@ export default function MapStats({ maps: allMaps, recentMaps }) {
   ]
 
   return (
-    <Card className="flex flex-col gap-5 p-7">
+    <Card className="flex flex-col gap-5 p-5 sm:p-7">
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-bold">{t.title}</h2>
         <p className="text-sm text-muted">
@@ -197,14 +197,14 @@ export default function MapStats({ maps: allMaps, recentMaps }) {
         <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-140 border-collapse text-sm">
+        <table className="w-full border-collapse text-sm sm:min-w-140">
           <thead>
             <tr className="text-left text-muted">
               <th scope="col" className="px-2 py-3 font-medium">{t.map}</th>
-              <th scope="col" className="px-2 py-3 font-medium">{t.matches}</th>
-              <th scope="col" className="w-2/5 px-2 py-3 font-medium">{t.winRate}</th>
+              <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.matches}</th>
+              <th scope="col" className="px-2 py-3 font-medium sm:w-2/5">{t.winRate}</th>
               <th scope="col" className="px-2 py-3 font-medium">K/D</th>
-              <th scope="col" className="px-2 py-3 font-medium">ADR</th>
+              <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">ADR</th>
             </tr>
           </thead>
           <tbody>
@@ -214,24 +214,26 @@ export default function MapStats({ maps: allMaps, recentMaps }) {
               return (
                 <tr key={m.map} className="border-t border-white/5">
                   <td className="px-2 py-3.5">
-                    <span className="inline-flex items-center gap-2.5">
+                    <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span className="font-semibold">{m.map}</span>
                       {isBest && <Tag kind="best" />}
                       {isWorst && <Tag kind="worst" />}
                     </span>
+                    {/* На телефоне столбцов «матчи» и ADR нет — показываем их мелко под картой. */}
+                    <span className="block text-xs text-muted tabular-nums sm:hidden">{t.matches}: {m.matches} · ADR {m.adr.toFixed(0)}</span>
                   </td>
-                  <td className="px-2 py-3.5 tabular-nums text-soft">{m.matches}</td>
+                  <td className="hidden px-2 py-3.5 tabular-nums text-soft sm:table-cell">{m.matches}</td>
                   <td className="px-2 py-3.5">
                     <span className="flex items-center gap-3">
                       <span className="w-10 flex-none tabular-nums">{Math.round(m.win_rate)}%</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
+                      <span className="hidden h-2 flex-1 overflow-hidden rounded-full bg-white/5 sm:block" aria-hidden="true">
                         <span className={`block h-full rounded-full ${isBest ? 'bg-accent' : isWorst ? 'bg-loss' : 'bg-white/25'}`}
                           style={{ width: `${Math.min(m.win_rate, 100)}%` }} />
                       </span>
                     </span>
                   </td>
                   <td className="px-2 py-3.5 tabular-nums">{m.kd.toFixed(2)}</td>
-                  <td className="px-2 py-3.5 tabular-nums">{m.adr.toFixed(1)}</td>
+                  <td className="hidden px-2 py-3.5 tabular-nums sm:table-cell">{m.adr.toFixed(1)}</td>
                 </tr>
               )
             })}

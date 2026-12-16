@@ -381,7 +381,7 @@ export default function Settings() {
         <p className="text-muted">{me?.email}</p>
       </div>
 
-      <Card className="p-7">
+      <Card className="p-5 sm:p-7">
         <form onSubmit={saveNick} className="flex flex-col gap-4">
           <h2 className="font-display text-xl font-bold">{t.nickTitle}</h2>
           <p className="text-sm text-muted">{t.nickText}</p>
@@ -394,7 +394,7 @@ export default function Settings() {
         </form>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-7">
+      <Card className="flex flex-col gap-4 p-5 sm:p-7">
         <h2 className="font-display text-xl font-bold">{t.digestTitle}</h2>
         <p className="text-sm text-muted">{t.digestText}</p>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
@@ -406,7 +406,7 @@ export default function Settings() {
         <Message msg={digestForm.msg} />
       </Card>
 
-      <Card className="p-7">
+      <Card className="p-5 sm:p-7">
         <form onSubmit={changePassword} className="flex flex-col gap-4">
           <h2 className="font-display text-xl font-bold">{t.passTitle}</h2>
           <label className="flex flex-col gap-2 text-sm text-muted">
@@ -426,7 +426,7 @@ export default function Settings() {
         </form>
       </Card>
 
-      <Card className="border-loss/25 p-7">
+      <Card className="border-loss/25 p-5 sm:p-7">
         <form onSubmit={deleteAccount} className="flex flex-col gap-4">
           <h2 className="font-display text-xl font-bold">{t.deleteTitle}</h2>
           <p className="text-sm text-muted">{t.deleteText}</p>

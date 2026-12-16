@@ -129,7 +129,7 @@ export function Guides() {
       {!list && !error && <Card className="px-6 py-10 text-center text-muted">{t.loading}</Card>}
       {list?.map(g => (
         <a key={g.slug} href={withLang(`/guides/${g.slug}`, lang)} className="group">
-          <Card className="flex flex-col gap-2 p-7 transition-colors group-hover:border-accent/40">
+          <Card className="flex flex-col gap-2 p-5 sm:p-7 transition-colors group-hover:border-accent/40">
             <h2 className="font-display text-xl font-bold group-hover:text-accent">{g.h1}</h2>
             <p className="text-sm text-soft">{g.description}</p>
           </Card>

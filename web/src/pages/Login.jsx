@@ -315,7 +315,7 @@ export default function Login() {
     const check = mode === 'check'
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 pt-6">
-        <Card className="flex flex-col items-center gap-4 p-8 text-center">
+        <Card className="flex flex-col items-center gap-4 p-6 sm:p-8 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -356,7 +356,7 @@ export default function Login() {
         </p>
       </div>
 
-      <Card className="flex flex-col gap-5 p-7">
+      <Card className="flex flex-col gap-5 p-5 sm:p-7">
         {mode !== 'forgot' && (
           <div role="tablist" className="flex gap-1 rounded-xl bg-white/[0.04] p-1">
             {[['login', titles.login], ['register', titles.register]].map(([id, label]) => (

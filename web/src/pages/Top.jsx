@@ -488,13 +488,13 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
 
           <Card className="p-4 sm:p-7">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-sm">
+              <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-muted">
                     <th scope="col" className="w-10 px-2 py-3 font-medium">{t.pos}</th>
                     <th scope="col" className="px-2 py-3 font-medium">{t.player}</th>
-                    <th scope="col" className="px-2 py-3 font-medium">{t.country}</th>
-                    <th scope="col" className="px-2 py-3 font-medium">{t.level}</th>
+                    <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.country}</th>
+                    <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.level}</th>
                     <th scope="col" className="px-2 py-3 text-right font-medium">ELO</th>
                     {me?.faceit_nickname && (
                       <th scope="col" className="px-2 py-3"><span className="sr-only">{t.actions}</span></th>
@@ -509,19 +509,23 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                         <td className={`px-2 py-3 tabular-nums ${p.position <= 3 ? 'font-bold text-accent' : 'text-soft'}`}>
                           {p.position}
                         </td>
-                        <td className="px-2 py-3">
-                          <span className="inline-flex items-center gap-2.5">
-                            <a href={playerHref(p.nickname)} className="font-semibold hover:text-accent">{p.nickname}</a>
+                        {/* w-full — столбцу с ником всё свободное место; на телефоне страна и уровень — строкой под ником. */}
+                        <td className="w-full max-w-0 px-2 py-0.5">
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <a href={playerHref(p.nickname)} className="flex min-h-11 min-w-0 flex-col justify-center font-semibold hover:text-accent">
+                              <span className="truncate">{p.nickname}</span>
+                              <span className="text-xs font-normal text-muted sm:hidden">{(p.country || '').toUpperCase()} · {levelOf(p)}</span>
+                            </a>
                             {isMe && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">{t.you}</span>}
                           </span>
                         </td>
-                        <td className="px-2 py-3">
+                        <td className="hidden px-2 py-3 sm:table-cell">
                           <span title={t.countries[p.country]?.[0]}
                             className="rounded-md bg-white/5 px-2 py-0.5 text-xs font-semibold text-soft">
                             {(p.country || '').toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-2 py-3 tabular-nums">{levelOf(p)}</td>
+                        <td className="hidden px-2 py-3 tabular-nums sm:table-cell">{levelOf(p)}</td>
                         <td className="px-2 py-3 text-right font-display font-bold tabular-nums">{p.faceit_elo}</td>
                         {me?.faceit_nickname && (
                           <td className="px-2 py-1.5">

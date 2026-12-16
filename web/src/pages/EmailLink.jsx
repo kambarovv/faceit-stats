@@ -210,7 +210,7 @@ const inputClass =
 function Done({ title, text, action, failed = false }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 pt-6">
-      <Card className="flex flex-col items-center gap-4 p-8 text-center">
+      <Card className="flex flex-col items-center gap-4 p-6 sm:p-8 text-center">
         <h1 className={`font-display text-2xl font-extrabold ${failed ? 'text-loss' : ''}`}>{title}</h1>
         <p className="text-soft">{text}</p>
         <a href={pageHref('friends')} className="flex h-12 items-center rounded-xl bg-accent px-6 text-[15px] font-semibold text-[#06110E]">
@@ -286,7 +286,7 @@ export function ResetPassword({ token }) {
         <h1 className="font-display text-3xl font-extrabold tracking-tight">{t.newPassword}</h1>
         <p className="text-muted">{t.hint}</p>
       </div>
-      <Card className="p-7">
+      <Card className="p-5 sm:p-7">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-2 text-sm text-muted">
             {t.newPassword}

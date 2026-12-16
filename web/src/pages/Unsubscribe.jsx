@@ -101,7 +101,7 @@ export default function Unsubscribe({ token }) {
   }
   const ok = state === 'done'
   return (
-    <Card className="mx-auto flex max-w-md flex-col items-center gap-4 px-8 py-10 text-center">
+    <Card className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 sm:px-8 py-10 text-center">
       <h1 className={`font-display text-2xl font-extrabold ${ok ? '' : 'text-loss'}`}>{ok ? t.done : t.failed}</h1>
       <p className="text-soft">{ok ? t.doneText : t.failedText}</p>
       <a href={pageHref('settings')} className="inline-flex h-11 items-center text-sm font-semibold text-accent hover:underline">

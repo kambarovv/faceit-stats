@@ -363,7 +363,7 @@ export default function Inventory({ nickname }) {
   }
 
   return (
-    <Card className="flex flex-col gap-5 p-7">
+    <Card className="flex flex-col gap-5 p-5 sm:p-7">
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-bold">{t.title}</h2>
         {state === 'idle' && <p className="text-sm text-muted">{t.intro}</p>}

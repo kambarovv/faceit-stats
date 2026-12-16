@@ -75,3 +75,11 @@ body {
 }
 .article th { color: #fff; font-weight: 600; }
 .article > div > :first-child { margin-top: 0; }
+
+/* Телефон: браузер сам приближает страницу, если у поля ввода шрифт мельче 16 px, и не отдаляет обратно.
+   16 px — и масштаб не меняется. Правило вне @layer, поэтому оно сильнее классов Tailwind (text-sm и т. п.). */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}

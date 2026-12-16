@@ -159,7 +159,7 @@ function Side({ stats, wins, color, right = false }) {
   const t = useT(T)
   const winColor = color === 'accent' ? 'text-accent' : 'text-rival'
   return (
-    <div className={`flex w-24 flex-none flex-col sm:w-28 ${right ? 'items-start text-left' : 'items-end text-right'}`}>
+    <div className={`flex w-[5.5rem] flex-none flex-col sm:w-28 ${right ? 'items-start text-left' : 'items-end text-right'}`}>
       <span className={`font-display text-xl tabular-nums ${wins ? `font-extrabold ${winColor}` : 'font-semibold text-muted'}`}>
         {stats ? `${Math.round(stats.win_rate)}%` : '—'}
       </span>
@@ -174,7 +174,7 @@ function Side({ stats, wins, color, right = false }) {
 function Bar({ stats, wins, color, right = false }) {
   const fill = wins ? (color === 'accent' ? 'bg-accent' : 'bg-rival') : 'bg-white/20'
   return (
-    <div className={`flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5 ${right ? '' : 'justify-end'}`}
+    <div className={`hidden h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5 sm:flex ${right ? '' : 'justify-end'}`}
       aria-hidden="true">
       <div className={`h-full rounded-full ${fill}`} style={{ width: `${Math.min(stats?.win_rate ?? 0, 100)}%` }} />
     </div>
@@ -235,10 +235,10 @@ export default function CompareMaps({ maps, nickA, nickB }) {
       )}
       <div className="flex flex-col">
         {judged.map(row => (
-          <div key={row.map} className="flex items-center gap-3 border-b border-white/5 py-3.5">
+          <div key={row.map} className="flex items-center justify-between gap-2 border-b border-white/5 py-3.5 sm:gap-3">
             <Side stats={row.a} wins={row.aWins} color="accent" />
             <Bar stats={row.a} wins={row.aWins} color="accent" />
-            <span className="w-20 flex-none text-center text-sm font-semibold sm:w-28">{row.map}</span>
+            <span className="min-w-0 flex-1 text-center text-sm font-semibold sm:w-28 sm:flex-none">{row.map}</span>
             <Bar stats={row.b} wins={row.bWins} color="rival" right />
             <Side stats={row.b} wins={row.bWins} color="rival" right />
           </div>

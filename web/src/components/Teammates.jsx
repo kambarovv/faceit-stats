@@ -311,7 +311,7 @@ export default function Teammates({ nickname }) {
   // Ошибка или загрузка — одна тихая строка, чтобы не ломать профиль.
   if (error || !data) {
     return (
-      <Card className="px-7 py-5">
+      <Card className="px-5 sm:px-7 py-5">
         <p className="text-sm text-muted">{error ? t.error : t.loading}</p>
       </Card>
     )
@@ -322,7 +322,7 @@ export default function Teammates({ nickname }) {
   const duo = data.best_duo
 
   return (
-    <Card className="flex flex-col gap-5 p-7">
+    <Card className="flex flex-col gap-5 p-5 sm:p-7">
       <h2 className="font-display text-xl font-bold">{t.title}</h2>
 
       {mates.length === 0 && opponents.length === 0 ? (

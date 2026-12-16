@@ -143,11 +143,11 @@ export default function Pros() {
       {teams?.length > 0 && (
         <>
           {/* Вывод сверху: команды уже отсортированы сервером по среднему ELO. */}
-          <Card className="px-7 py-6">
+          <Card className="px-5 sm:px-7 py-6">
             <p className="font-display text-lg font-bold">{t.verdict(teams[0].team, teams[0].avg_elo)}</p>
           </Card>
 
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-4">
             {teams.map(team => (
               <Card key={team.team} className="flex flex-col gap-3 p-6">
                 <div className="flex items-baseline justify-between gap-3">

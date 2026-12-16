@@ -168,16 +168,21 @@ function LangSwitch() {
   }
 
   // Обычный <select>: 9 языков кнопками не помещаются, а системный список удобен и на телефоне.
-  // Видна короткая подпись (EN, RU…), в раскрытом списке — полные названия.
+  // Сам <select> прозрачный и лежит поверх короткой подписи (EN, RU…): иначе браузер растягивает его
+  // по самому длинному названию языка. В раскрытом списке — полные названия.
   return (
-    <label className="relative flex h-11 items-center rounded-xl border border-white/10 hover:border-white/25">
+    <label className="relative flex h-11 flex-none items-center gap-1.5 rounded-xl border border-white/10 px-3 text-xs font-bold uppercase text-soft hover:border-white/25 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
       <span className="sr-only">{t.language}</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-2.5 h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="12" cy="12" r="9" />
         <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
       </svg>
+      <span aria-hidden="true">{lang}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
       <select value={lang} onChange={e => choose(e.target.value)}
-        className="h-full cursor-pointer appearance-none rounded-xl bg-transparent pl-8 pr-3 text-xs font-bold uppercase text-soft outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-xl opacity-0">
         {LANGS.map(l => (
           <option key={l} value={l} className="bg-ink normal-case text-white">{l.toUpperCase()} — {LANG_NAMES[l]}</option>
         ))}
@@ -221,6 +226,13 @@ export default function App() {
     return () => document.removeEventListener('click', onClick)
   }, [])
 
+  // Отправили любую форму (поиск, сравнение...) — убираем фокус с поля: на телефоне закрывается клавиатура.
+  useEffect(() => {
+    const onSubmit = () => document.activeElement?.blur?.()
+    document.addEventListener('submit', onSubmit)
+    return () => document.removeEventListener('submit', onSubmit)
+  }, [])
+
   // Заголовок вкладки браузера. Для поисковиков его ставит сервер, а здесь — при переходах внутри сайта.
   useEffect(() => {
     const name = route.nick || (route.a && route.b ? `${route.a} vs ${route.b}` : t.titles[route.tab])
@@ -228,51 +240,89 @@ export default function App() {
   }, [route, t])
 
   const name = me?.faceit_nickname || me?.email || ''
+  // Меню на телефоне и планшете: открыто/закрыто. Закрываем при любом переходе.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuFor, setMenuFor] = useState(route)
+  if (menuFor !== route) { setMenuFor(route); setMenuOpen(false) }
 
   // Виджет для OBS — отдельно от сайта: без шапки, подвала и фона.
   if (route.tab === 'overlay') return <Overlay key={route.nick} nick={route.nick} />
 
   return (
     <div className="min-h-screen">
-      {/* На телефоне: логотип и вход в первой строке, меню — второй строкой (order-*). */}
-      <header className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-white/5 px-4 py-3 sm:px-8 sm:py-4">
-        <div className="order-1 flex items-center gap-2.5">
-          <span className="h-7 w-7 rounded-lg bg-accent shadow-[0_0_24px_rgba(61,245,208,0.35)]" />
-          <span className="font-display text-[17px] font-extrabold">CS2 Form</span>
-        </div>
-        <nav aria-label={t.menu}
-          className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto md:order-2 md:mx-0 md:w-auto">
-          {TABS.map(id => (
-            <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
-              className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3.5 text-sm font-medium ${
-                tab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
-              }`}>
-              {t.tabs[id]}
-            </a>
-          ))}
-        </nav>
-
-        <div className="order-2 ml-auto flex items-center gap-3 md:order-3">
-          <LangSwitch />
-          {token ? (
-            <>
-              <a href={pageHref('settings', lang)} aria-label={t.settings} title={t.settingsShort}
-                className="flex h-11 items-center gap-3 rounded-xl pr-1 hover:text-accent">
-                <Avatar src={me?.avatar} size={36} />
-                <span className="hidden max-w-40 truncate text-sm font-semibold sm:inline">{name}</span>
+      {/* От 1024 px (lg) — всё в одну строку. Уже — логотип, язык, вход и кнопка «меню»:
+          меню раскрывается списком под шапкой, чтобы не прятать пункты за прокруткой вбок. */}
+      <header className="sticky top-0 z-30 border-b border-white/5 bg-ink/90 backdrop-blur">
+        <div className="flex items-center gap-3 px-4 py-3 sm:px-8 lg:gap-8 lg:py-4">
+          <a href={pageHref('profile', lang)} className="flex h-11 flex-none items-center gap-2.5">
+            <span className="h-7 w-7 rounded-lg bg-accent shadow-[0_0_24px_rgba(61,245,208,0.35)]" />
+            <span className="font-display text-[17px] font-extrabold">CS2 Form</span>
+          </a>
+          <nav aria-label={t.menu} className="hidden min-w-0 gap-1 lg:flex">
+            {TABS.map(id => (
+              <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
+                className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium xl:px-3.5 ${
+                  tab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
+                }`}>
+                {t.tabs[id]}
               </a>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex flex-none items-center gap-2 sm:gap-3">
+            <div className="hidden sm:block"><LangSwitch /></div>
+            {token ? (
+              <>
+                <a href={pageHref('settings', lang)} aria-label={t.settings} title={t.settingsShort}
+                  className="flex h-11 items-center gap-3 rounded-xl hover:text-accent">
+                  <Avatar src={me?.avatar} size={36} />
+                  <span className="hidden max-w-32 truncate text-sm font-semibold xl:inline">{name}</span>
+                </a>
+                {/* До 1280 px — только иконка: с аватаром и длинными пунктами меню (ru, de…) текст не помещается. */}
+                <button type="button" onClick={logout} aria-label={t.logout} title={t.logout}
+                  className="hidden h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-3 text-sm text-soft hover:text-white sm:flex xl:px-4">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 xl:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />
+                  </svg>
+                  <span className="hidden xl:inline">{t.logout}</span>
+                </button>
+              </>
+            ) : (
+              <a href={pageHref('friends', lang)}
+                className="flex h-11 items-center whitespace-nowrap rounded-xl bg-accent px-4 text-sm font-semibold text-[#06110E] sm:px-5">
+                {t.login}
+              </a>
+            )}
+            <button type="button" onClick={() => setMenuOpen(o => !o)}
+              aria-label={t.menu} aria-expanded={menuOpen} aria-controls="mobile-menu"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-xl border border-white/10 text-soft hover:text-white lg:hidden">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {menuOpen && (
+          <nav id="mobile-menu" aria-label={t.menu}
+            className="grid grid-cols-2 gap-1 border-t border-white/5 px-4 pb-4 pt-2 sm:grid-cols-3 sm:px-8 lg:hidden">
+            {TABS.map(id => (
+              <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
+                className={`flex h-12 items-center rounded-xl px-4 text-[15px] font-medium ${
+                  tab === id ? 'bg-white/5 text-white' : 'text-soft hover:bg-white/[0.03] hover:text-white'
+                }`}>
+                {t.tabs[id]}
+              </a>
+            ))}
+            {token && (
               <button type="button" onClick={logout}
-                className="h-11 rounded-xl border border-white/10 px-4 text-sm text-soft hover:text-white">
+                className="flex h-12 items-center rounded-xl px-4 text-left text-[15px] text-soft hover:text-white sm:hidden">
                 {t.logout}
               </button>
-            </>
-          ) : (
-            <a href={pageHref('friends', lang)}
-              className="flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-semibold text-[#06110E]">
-              {t.login}
-            </a>
-          )}
-        </div>
+            )}
+            <div className="col-span-2 flex items-center pt-2 sm:hidden"><LangSwitch /></div>
+          </nav>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pt-12">
