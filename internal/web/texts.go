@@ -259,6 +259,7 @@ var texts = map[string]seoTexts{
 var staticPages = map[string]map[string]page{
 	"ru": {
 		"compare":  {Title: "Сравнить статистику FACEIT с другом — CS2 Form", Description: "Сравни статистику двух игроков FACEIT CS2: K/D, ADR, винрейт, первые дуэли, клатчи и карты. Узнай, кто из вас сильнее и в чём."},
+		"teams":    {Title: "Сравнение команд FACEIT 5 на 5 — CS2 Form", Description: "Собери свою пятёрку и сравни с другой командой: средний ELO, K/D, ADR, роли, карты и шанс на победу."},
 		"info":     {Title: "Справка: роли, K/D, ADR и уровни FACEIT — CS2 Form", Description: "Что значат показатели FACEIT CS2: K/D, ADR, хедшоты, винрейт, уровни и ELO. Как сайт определяет роль: райфлер, снайпер, энтри, саппорт."},
 		"picker":   {Title: "Пик карт FACEIT по матчу: что банить и что брать — CS2 Form", Description: "Вставь ссылку на комнату FACEIT — увидишь винрейт обеих команд на каждой карте и готовый совет, какие карты брать и какие банить.", NoIndex: true},
 		"pros":     {Title: "Про-игроки CS2 на FACEIT: аккаунты и ELO — CS2 Form", Description: "FACEIT-аккаунты игроков топовых команд CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 и других. ELO, уровень и сравнение с собой."},
@@ -269,6 +270,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"en": {
 		"compare":  {Title: "Compare FACEIT stats with a friend — CS2 Form", Description: "Compare two FACEIT CS2 players: K/D, ADR, win rate, opening duels, clutches and maps. Find out who is better and at what."},
+		"teams":    {Title: "Compare FACEIT teams 5v5 — CS2 Form", Description: "Pick your five and compare them with another team: average ELO, K/D, ADR, roles, maps and win chance."},
 		"info":     {Title: "Guide: roles, K/D, ADR and FACEIT levels — CS2 Form", Description: "What FACEIT CS2 stats mean: K/D, ADR, headshots, win rate, levels and ELO. How the site detects your role: rifler, sniper, entry, support."},
 		"picker":   {Title: "FACEIT map picker: what to ban and pick — CS2 Form", Description: "Paste a FACEIT match room link to see both teams' win rate on every map and get a clear pick and ban suggestion.", NoIndex: true},
 		"pros":     {Title: "CS2 pro players on FACEIT: accounts and ELO — CS2 Form", Description: "FACEIT accounts of top CS2 team players: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 and more. ELO, level and comparison with you."},
@@ -279,6 +281,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"uz": {
 		"compare":  {Title: "FACEIT statistikangni do'sting bilan solishtir — CS2 Form", Description: "Ikki FACEIT CS2 o'yinchisini solishtir: K/D, ADR, g'alabalar foizi, birinchi duellar, clutchlar va xaritalar. Kim kuchliroq va nimada — bilib ol."},
+		"teams":    {Title: "FACEIT jamoalarini solishtirish 5 ga 5 — CS2 Form", Description: "Beshligingni tuz va boshqa jamoa bilan solishtir: o'rtacha ELO, K/D, ADR, rollar, xaritalar va g'alaba ehtimoli."},
 		"info":     {Title: "Qo'llanma: rollar, K/D, ADR va FACEIT darajalari — CS2 Form", Description: "FACEIT CS2 ko'rsatkichlari nimani anglatadi: K/D, ADR, headshotlar, g'alabalar foizi, darajalar va ELO. Sayt rolni qanday aniqlaydi: rifler, snayper, entry, support."},
 		"picker":   {Title: "FACEIT xarita tanlovi: nimani ban qilish kerak — CS2 Form", Description: "FACEIT xonasi havolasini qo'y — ikkala jamoaning har bir xaritadagi g'alaba foizini va qaysi xaritani olish, qaysini ban qilish bo'yicha tayyor maslahatni ko'rasan.", NoIndex: true},
 		"pros":     {Title: "FACEIT'dagi CS2 pro o'yinchilari: akkauntlar va ELO — CS2 Form", Description: "Top CS2 jamoalari o'yinchilarining FACEIT akkauntlari: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 va boshqalar. ELO, daraja va o'zing bilan solishtirish."},
@@ -289,6 +292,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"uk": {
 		"compare":  {Title: "Порівняй статистику FACEIT з другом — CS2 Form", Description: "Порівняй статистику двох гравців FACEIT CS2: K/D, ADR, вінрейт, перші дуелі, клатчі й карти. Дізнайся, хто з вас сильніший і в чому."},
+		"teams":    {Title: "Порівняння команд FACEIT 5 на 5 — CS2 Form", Description: "Збери свою п'ятірку й порівняй з іншою командою: середній ELO, K/D, ADR, ролі, карти й шанс на перемогу."},
 		"info":     {Title: "Довідка: ролі, K/D, ADR і рівні FACEIT — CS2 Form", Description: "Що означають показники FACEIT CS2: K/D, ADR, хедшоти, вінрейт, рівні та ELO. Як сайт визначає роль: райфлер, снайпер, ентрі, саппорт."},
 		"picker":   {Title: "Пік карт FACEIT за матчем: що банити і що брати — CS2 Form", Description: "Встав посилання на кімнату FACEIT — побачиш вінрейт обох команд на кожній карті й готову пораду, які карти брати, а які банити.", NoIndex: true},
 		"pros":     {Title: "Про-гравці CS2 на FACEIT: акаунти та ELO — CS2 Form", Description: "FACEIT-акаунти гравців топових команд CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 та інших. ELO, рівень і порівняння з собою."},
@@ -299,6 +303,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"pt": {
 		"compare":  {Title: "Compare suas estatísticas FACEIT com um amigo — CS2 Form", Description: "Compare dois jogadores FACEIT CS2: K/D, ADR, taxa de vitória, primeiros duelos, clutches e mapas. Descubra quem é melhor e em quê."},
+		"teams":    {Title: "Compare times FACEIT 5x5 — CS2 Form", Description: "Monte seu time de cinco e compare com outro: ELO médio, K/D, ADR, funções, mapas e chance de vitória."},
 		"info":     {Title: "Guia: funções, K/D, ADR e níveis FACEIT — CS2 Form", Description: "O que significam as estatísticas FACEIT CS2: K/D, ADR, headshots, taxa de vitória, níveis e ELO. Como o site define sua função: rifler, AWPer, entry, suporte."},
 		"picker":   {Title: "Picks de mapa FACEIT: o que banir e o que escolher — CS2 Form", Description: "Cole o link da sala da partida FACEIT e veja a taxa de vitória dos dois times em cada mapa, com uma sugestão clara de pick e ban.", NoIndex: true},
 		"pros":     {Title: "Jogadores pro de CS2 na FACEIT: contas e ELO — CS2 Form", Description: "Contas FACEIT dos jogadores dos melhores times de CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 e outros. ELO, nível e comparação com você."},
@@ -309,6 +314,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"es": {
 		"compare":  {Title: "Compara tus estadísticas FACEIT con un amigo — CS2 Form", Description: "Compara a dos jugadores de FACEIT CS2: K/D, ADR, porcentaje de victorias, primeros duelos, clutches y mapas. Descubre quién es mejor y en qué."},
+		"teams":    {Title: "Compara equipos de FACEIT 5v5 — CS2 Form", Description: "Arma tu quinteto y compáralo con otro equipo: ELO medio, K/D, ADR, roles, mapas y probabilidad de victoria."},
 		"info":     {Title: "Guía: roles, K/D, ADR y niveles de FACEIT — CS2 Form", Description: "Qué significan las estadísticas de FACEIT CS2: K/D, ADR, headshots, victorias, niveles y ELO. Cómo detecta el sitio tu rol: rifler, AWPer, entry, support."},
 		"picker":   {Title: "Picks de mapas FACEIT: qué banear y qué elegir — CS2 Form", Description: "Pega el enlace de la sala de FACEIT y verás el porcentaje de victorias de ambos equipos en cada mapa, con una sugerencia clara de pick y ban.", NoIndex: true},
 		"pros":     {Title: "Jugadores pro de CS2 en FACEIT: cuentas y ELO — CS2 Form", Description: "Cuentas de FACEIT de jugadores de los mejores equipos de CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 y más. ELO, nivel y comparación contigo."},
@@ -319,6 +325,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"de": {
 		"compare":  {Title: "FACEIT Statistiken mit Freunden vergleichen — CS2 Form", Description: "Vergleiche zwei FACEIT CS2 Spieler: K/D, ADR, Siegquote, Opening-Duelle, Clutches und Maps. Finde heraus, wer besser ist und worin."},
+		"teams":    {Title: "FACEIT-Teams vergleichen 5v5 — CS2 Form", Description: "Stelle dein Team aus fünf zusammen und vergleiche es mit einem anderen: Durchschnitts-ELO, K/D, ADR, Rollen, Maps und Siegchance."},
 		"info":     {Title: "Hilfe: Rollen, K/D, ADR und FACEIT Level — CS2 Form", Description: "Was die FACEIT CS2 Werte bedeuten: K/D, ADR, Headshots, Siegquote, Level und ELO. Wie die Seite deine Rolle erkennt: Rifler, AWPer, Entry, Support."},
 		"picker":   {Title: "FACEIT Map-Picker: was bannen, was picken — CS2 Form", Description: "Füge den Link zum FACEIT-Matchroom ein und sieh die Siegquote beider Teams auf jeder Map plus einen klaren Pick- und Ban-Vorschlag.", NoIndex: true},
 		"pros":     {Title: "CS2 Profis auf FACEIT: Accounts und ELO — CS2 Form", Description: "FACEIT-Accounts der Spieler der besten CS2 Teams: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 und mehr. ELO, Level und Vergleich mit dir."},
@@ -329,6 +336,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"pl": {
 		"compare":  {Title: "Porównaj statystyki FACEIT ze znajomym — CS2 Form", Description: "Porównaj dwóch graczy FACEIT CS2: K/D, ADR, winrate, pierwsze pojedynki, clutche i mapy. Sprawdź, kto z was jest lepszy i w czym."},
+		"teams":    {Title: "Porównaj drużyny FACEIT 5v5 — CS2 Form", Description: "Zbierz swoją piątkę i porównaj ją z inną drużyną: średnie ELO, K/D, ADR, role, mapy i szansa na wygraną."},
 		"info":     {Title: "Pomoc: role, K/D, ADR i poziomy FACEIT — CS2 Form", Description: "Co znaczą statystyki FACEIT CS2: K/D, ADR, headshoty, winrate, poziomy i ELO. Jak strona określa twoją rolę: rifler, snajper, entry, support."},
 		"picker":   {Title: "Wybór map FACEIT: co banować, a co brać — CS2 Form", Description: "Wklej link do pokoju meczu FACEIT — zobaczysz winrate obu drużyn na każdej mapie i gotową radę, które mapy brać, a które banować.", NoIndex: true},
 		"pros":     {Title: "Zawodowcy CS2 na FACEIT: konta i ELO — CS2 Form", Description: "Konta FACEIT graczy czołowych drużyn CS2: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 i innych. ELO, poziom i porównanie z tobą."},
@@ -339,6 +347,7 @@ var staticPages = map[string]map[string]page{
 	},
 	"tr": {
 		"compare":  {Title: "FACEIT istatistiklerini arkadaşınla karşılaştır — CS2 Form", Description: "İki FACEIT CS2 oyuncusunu karşılaştır: K/D, ADR, kazanma oranı, ilk düellolar, clutch'lar ve haritalar. Hanginizin daha iyi olduğunu ve nerede fark attığını öğren."},
+		"teams":    {Title: "FACEIT takımlarını karşılaştır 5v5 — CS2 Form", Description: "Beşlini kur ve başka bir takımla karşılaştır: ortalama ELO, K/D, ADR, roller, haritalar ve kazanma şansı."},
 		"info":     {Title: "Rehber: roller, K/D, ADR ve FACEIT seviyeleri — CS2 Form", Description: "FACEIT CS2 istatistikleri ne anlama gelir: K/D, ADR, headshot, kazanma oranı, seviyeler ve ELO. Site rolünü nasıl belirler: rifler, AWP'ci, entry, support."},
 		"picker":   {Title: "FACEIT harita seçici: neyi banla, neyi seç — CS2 Form", Description: "FACEIT maç odası linkini yapıştır; iki takımın her haritadaki kazanma oranını ve net bir pick-ban önerisini gör.", NoIndex: true},
 		"pros":     {Title: "FACEIT'te CS2 pro oyuncuları: hesaplar ve ELO — CS2 Form", Description: "En iyi CS2 takımlarının oyuncularının FACEIT hesapları: Vitality, Spirit, NAVI, MOUZ, FaZe, G2 ve daha fazlası. ELO, seviye ve kendinle karşılaştırma."},

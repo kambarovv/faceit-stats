@@ -8,6 +8,7 @@
 //   /picker?match=<ссылка>   — пик карт по комнате матча
 //   /top/<регион>?country=uz — ТОП-100 региона (eu, na, sa, sea, oce), можно по стране
 //   /pros                    — про-команды и аккаунты игроков
+//   /teams?a=n1,n2&b=n3,n4   — сравнение двух команд (до 5 игроков), в меню — внутри «Сравнения»
 //   /wrapped/<ник>           — итоги года игрока (как Spotify Wrapped)
 //   /overlay/<ник>           — виджет для стримеров (OBS), без шапки и подвала
 //   /guides, /guides/<slug>  — статьи на русском и английском. Canonical — адрес на языке самой статьи,
@@ -19,7 +20,7 @@
 // 'picker' (пик карт) пока спрятан: страница работает по прямой ссылке /picker, но в меню её нет.
 // Вернуть — добавить 'picker' сюда, в sitemap и убрать NoIndex в internal/web/texts.go.
 export const TABS = ['profile', 'compare', 'wrapped', 'top', 'pros', 'friends', 'info']
-const PAGES = ['compare', 'picker', 'wrapped', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
+const PAGES = ['compare', 'teams', 'picker', 'wrapped', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
 export const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 const EMAIL_LINKS = ['verify', 'reset', 'unsubscribe']
 
@@ -75,6 +76,7 @@ export function parseRoute(loc = window.location) {
   if (tab === 'guides' && rest[0]) return { lang, tab: 'guide', slug: rest[0] }
   const query = new URLSearchParams(loc.search)
   if (tab === 'picker') return { lang, tab, match: query.get('match') ?? '' }
+  if (tab === 'teams') return { lang, tab, a: query.get('a') ?? '', b: query.get('b') ?? '' }
   if (tab === 'top') {
     const region = REGIONS.includes(rest[0]) ? rest[0] : 'eu'
     const country = /^[a-z]{2}$/.test(query.get('country') ?? '') ? query.get('country') : ''
@@ -107,6 +109,9 @@ export const playerHref = (nick, lang) => withLang(`/player/${encodeURIComponent
 export const overlayHref = (nick, lang) => withLang(`/overlay/${encodeURIComponent(nick)}`, lang)
 export const wrappedHref = (nick, lang) => withLang(`/wrapped/${encodeURIComponent(nick)}`, lang)
 // b может быть пустым: /compare/aeng1-vs- — первый игрок заполнен, второго вводят сами.
+// Команды: списки ников через запятую.
+export const teamsHref = (a, b, lang) =>
+  withLang(`/teams?a=${a.map(encodeURIComponent).join(',')}&b=${b.map(encodeURIComponent).join(',')}`, lang)
 export const compareHref = (a, b, lang) =>
   withLang(`/compare/${encodeURIComponent(a)}-vs-${encodeURIComponent(b)}`, lang)
 

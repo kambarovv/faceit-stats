@@ -88,6 +88,7 @@ func main() {
 	mux.HandleFunc("GET /api/top", h.Top)
 	mux.HandleFunc("GET /api/pros", h.Pros)
 	mux.HandleFunc("GET /api/compare", h.Compare)
+	mux.HandleFunc("GET /api/teams", h.Teams)
 	mux.HandleFunc("GET /api/match/{id}", h.Match)
 	mux.HandleFunc("GET /api/search", h.Search)
 	mux.Handle("POST /api/track/{nick}", auth.RequireAuth(http.HandlerFunc(h.Track)))

@@ -14,6 +14,8 @@ import { Guide, Guides } from './pages/Guides'
 import Picker from './pages/Picker'
 import Top from './pages/Top'
 import Pros from './pages/Pros'
+import Teams from './pages/Teams'
+import { useInstall } from './useInstall'
 import Wrapped from './pages/Wrapped'
 import Overlay from './pages/Overlay'
 import { ResetPassword, VerifyEmail } from './pages/EmailLink'
@@ -25,6 +27,8 @@ const YEAR = new Date().getFullYear()
 const T = {
   ru: {
     tabs: { profile: 'Профиль', compare: 'Сравнение', picker: 'Пик карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзья', info: 'Справка', wrapped: `Итоги ${YEAR}` },
+    install: "Установить приложение",
+    installIos: "На iPhone: «Поделиться» → «На экран „Домой“»",
     menu: 'Главное меню',
     settings: 'Настройки аккаунта',
     settingsShort: 'Настройки',
@@ -34,11 +38,13 @@ const T = {
     footer: 'CS2 Form — неофициальный сайт, не связан с FACEIT. Данные — FACEIT Data API.',
     privacy: 'Конфиденциальность',
     guides: 'Статьи',
-    titles: { profile: 'Статистика FACEIT CS2', compare: 'Сравнение игроков', picker: 'Пик карт', top: 'ТОП-100 FACEIT', pros: 'Про-игроки', wrapped: `Итоги ${YEAR} года`, friends: 'Друзья', info: 'Справка',
+    titles: { teams: 'Сравнение команд', profile: 'Статистика FACEIT CS2', compare: 'Сравнение игроков', picker: 'Пик карт', top: 'ТОП-100 FACEIT', pros: 'Про-игроки', wrapped: `Итоги ${YEAR} года`, friends: 'Друзья', info: 'Справка',
       settings: 'Настройки', privacy: 'Конфиденциальность', guides: 'Статьи' },
   },
   en: {
     tabs: { profile: 'Profile', compare: 'Compare', picker: 'Map picker', top: 'Top 100', pros: 'Pros', friends: 'Friends', info: 'Guide', wrapped: `${YEAR} Wrapped` },
+    install: "Install app",
+    installIos: "On iPhone: Share → Add to Home Screen",
     menu: 'Main menu',
     settings: 'Account settings',
     settingsShort: 'Settings',
@@ -48,11 +54,13 @@ const T = {
     footer: 'CS2 Form is an unofficial site, not affiliated with FACEIT. Data: FACEIT Data API.',
     privacy: 'Privacy',
     guides: 'Guides',
-    titles: { profile: 'FACEIT CS2 stats', compare: 'Compare players', picker: 'Map picker', top: 'FACEIT Top 100', pros: 'Pro players', wrapped: `${YEAR} Wrapped`, friends: 'Friends', info: 'Guide',
+    titles: { teams: 'Team comparison', profile: 'FACEIT CS2 stats', compare: 'Compare players', picker: 'Map picker', top: 'FACEIT Top 100', pros: 'Pro players', wrapped: `${YEAR} Wrapped`, friends: 'Friends', info: 'Guide',
       settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
   uz: {
     tabs: { profile: 'Profil', compare: 'Taqqoslash', picker: 'Karta tanlash', top: 'TOP-100', pros: 'Pro', friends: "Do'stlar", info: 'Yordam', wrapped: `${YEAR} yakuni` },
+    install: "Ilovani o'rnatish",
+    installIos: "iPhone'da: «Ulashish» → «Bosh ekranga»",
     menu: 'Asosiy menyu',
     settings: 'Akkaunt sozlamalari',
     settingsShort: 'Sozlamalar',
@@ -62,11 +70,13 @@ const T = {
     footer: "CS2 Form — norasmiy sayt, FACEIT bilan bog'liq emas. Ma'lumotlar — FACEIT Data API.",
     privacy: 'Maxfiylik',
     guides: 'Maqolalar',
-    titles: { profile: 'FACEIT CS2 statistikasi', compare: "O'yinchilarni taqqoslash", picker: 'Karta tanlash', top: 'FACEIT TOP-100', pros: "Pro o'yinchilar", wrapped: `${YEAR} yil yakuni`, friends: "Do'stlar", info: 'Yordam',
+    titles: { teams: 'Jamoalarni taqqoslash', profile: 'FACEIT CS2 statistikasi', compare: "O'yinchilarni taqqoslash", picker: 'Karta tanlash', top: 'FACEIT TOP-100', pros: "Pro o'yinchilar", wrapped: `${YEAR} yil yakuni`, friends: "Do'stlar", info: 'Yordam',
       settings: 'Sozlamalar', privacy: 'Maxfiylik', guides: 'Maqolalar' },
   },
   uk: {
     tabs: { profile: 'Профіль', compare: 'Порівняння', picker: 'Пік карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзі', info: 'Довідка', wrapped: `Підсумки ${YEAR}` },
+    install: "Встановити застосунок",
+    installIos: "На iPhone: «Поділитися» → «На початковий екран»",
     menu: 'Головне меню',
     settings: 'Налаштування акаунта',
     settingsShort: 'Налаштування',
@@ -76,11 +86,13 @@ const T = {
     footer: 'CS2 Form — неофіційний сайт, не пов’язаний із FACEIT. Дані — FACEIT Data API.',
     privacy: 'Конфіденційність',
     guides: 'Статті',
-    titles: { profile: 'Статистика FACEIT CS2', compare: 'Порівняння гравців', picker: 'Пік карт', top: 'ТОП-100 FACEIT', pros: 'Про-гравці', wrapped: `Підсумки ${YEAR} року`, friends: 'Друзі', info: 'Довідка',
+    titles: { teams: 'Порівняння команд', profile: 'Статистика FACEIT CS2', compare: 'Порівняння гравців', picker: 'Пік карт', top: 'ТОП-100 FACEIT', pros: 'Про-гравці', wrapped: `Підсумки ${YEAR} року`, friends: 'Друзі', info: 'Довідка',
       settings: 'Налаштування', privacy: 'Конфіденційність', guides: 'Статті' },
   },
   pt: {
     tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ajuda', wrapped: `Resumo ${YEAR}` },
+    install: "Instalar app",
+    installIos: "No iPhone: Compartilhar → Adicionar à Tela de Início",
     menu: 'Menu principal',
     settings: 'Configurações da conta',
     settingsShort: 'Configurações',
@@ -90,11 +102,13 @@ const T = {
     footer: 'CS2 Form é um site não oficial, sem vínculo com a FACEIT. Dados: FACEIT Data API.',
     privacy: 'Privacidade',
     guides: 'Guias',
-    titles: { profile: 'Estatísticas FACEIT CS2', compare: 'Comparar jogadores', picker: 'Pick de mapas', top: 'Top 100 FACEIT', pros: 'Jogadores pro', wrapped: `Resumo de ${YEAR}`, friends: 'Amigos', info: 'Ajuda',
+    titles: { teams: 'Comparar times', profile: 'Estatísticas FACEIT CS2', compare: 'Comparar jogadores', picker: 'Pick de mapas', top: 'Top 100 FACEIT', pros: 'Jogadores pro', wrapped: `Resumo de ${YEAR}`, friends: 'Amigos', info: 'Ajuda',
       settings: 'Configurações', privacy: 'Privacidade', guides: 'Guias' },
   },
   es: {
     tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ayuda', wrapped: `Resumen ${YEAR}` },
+    install: "Instalar app",
+    installIos: "En iPhone: Compartir → Añadir a pantalla de inicio",
     menu: 'Menú principal',
     settings: 'Ajustes de la cuenta',
     settingsShort: 'Ajustes',
@@ -104,11 +118,13 @@ const T = {
     footer: 'CS2 Form es un sitio no oficial, sin relación con FACEIT. Datos: FACEIT Data API.',
     privacy: 'Privacidad',
     guides: 'Guías',
-    titles: { profile: 'Estadísticas de FACEIT CS2', compare: 'Comparar jugadores', picker: 'Pick de mapas', top: 'Top 100 de FACEIT', pros: 'Jugadores pro', wrapped: `Resumen de ${YEAR}`, friends: 'Amigos', info: 'Ayuda',
+    titles: { teams: 'Comparar equipos', profile: 'Estadísticas de FACEIT CS2', compare: 'Comparar jugadores', picker: 'Pick de mapas', top: 'Top 100 de FACEIT', pros: 'Jugadores pro', wrapped: `Resumen de ${YEAR}`, friends: 'Amigos', info: 'Ayuda',
       settings: 'Ajustes', privacy: 'Privacidad', guides: 'Guías' },
   },
   de: {
     tabs: { profile: 'Profil', compare: 'Vergleich', picker: 'Map-Pick', top: 'Top 100', pros: 'Pros', friends: 'Freunde', info: 'Hilfe', wrapped: `Rückblick ${YEAR}` },
+    install: "App installieren",
+    installIos: "Auf dem iPhone: Teilen → Zum Home-Bildschirm",
     menu: 'Hauptmenü',
     settings: 'Kontoeinstellungen',
     settingsShort: 'Einstellungen',
@@ -118,11 +134,13 @@ const T = {
     footer: 'CS2 Form ist eine inoffizielle Seite und steht in keiner Verbindung zu FACEIT. Daten: FACEIT Data API.',
     privacy: 'Datenschutz',
     guides: 'Guides',
-    titles: { profile: 'FACEIT CS2 Stats', compare: 'Spieler vergleichen', picker: 'Map-Pick', top: 'FACEIT Top 100', pros: 'Pro-Spieler', wrapped: `Rückblick ${YEAR}`, friends: 'Freunde', info: 'Hilfe',
+    titles: { teams: 'Teamvergleich', profile: 'FACEIT CS2 Stats', compare: 'Spieler vergleichen', picker: 'Map-Pick', top: 'FACEIT Top 100', pros: 'Pro-Spieler', wrapped: `Rückblick ${YEAR}`, friends: 'Freunde', info: 'Hilfe',
       settings: 'Einstellungen', privacy: 'Datenschutz', guides: 'Guides' },
   },
   pl: {
     tabs: { profile: 'Profil', compare: 'Porównanie', picker: 'Pick map', top: 'TOP 100', pros: 'Pro', friends: 'Znajomi', info: 'Pomoc', wrapped: `Wrapped ${YEAR}` },
+    install: "Zainstaluj aplikację",
+    installIos: "Na iPhonie: Udostępnij → Do ekranu początkowego",
     menu: 'Menu główne',
     settings: 'Ustawienia konta',
     settingsShort: 'Ustawienia',
@@ -132,11 +150,13 @@ const T = {
     footer: 'CS2 Form to nieoficjalna strona, niezwiązana z FACEIT. Dane: FACEIT Data API.',
     privacy: 'Prywatność',
     guides: 'Poradniki',
-    titles: { profile: 'Statystyki FACEIT CS2', compare: 'Porównanie graczy', picker: 'Pick map', top: 'TOP 100 FACEIT', pros: 'Pro gracze', wrapped: `Podsumowanie ${YEAR} roku`, friends: 'Znajomi', info: 'Pomoc',
+    titles: { teams: 'Porównanie drużyn', profile: 'Statystyki FACEIT CS2', compare: 'Porównanie graczy', picker: 'Pick map', top: 'TOP 100 FACEIT', pros: 'Pro gracze', wrapped: `Podsumowanie ${YEAR} roku`, friends: 'Znajomi', info: 'Pomoc',
       settings: 'Ustawienia', privacy: 'Prywatność', guides: 'Poradniki' },
   },
   tr: {
     tabs: { profile: 'Profil', compare: 'Karşılaştır', picker: 'Harita seçimi', top: 'Top 100', pros: 'Pro', friends: 'Arkadaşlar', info: 'Yardım', wrapped: `${YEAR} Özeti` },
+    install: "Uygulamayı yükle",
+    installIos: "iPhone'da: Paylaş → Ana Ekrana Ekle",
     menu: 'Ana menü',
     settings: 'Hesap ayarları',
     settingsShort: 'Ayarlar',
@@ -146,7 +166,7 @@ const T = {
     footer: 'CS2 Form resmi olmayan bir sitedir, FACEIT ile bağlantısı yoktur. Veriler: FACEIT Data API.',
     privacy: 'Gizlilik',
     guides: 'Rehberler',
-    titles: { profile: 'FACEIT CS2 istatistikleri', compare: 'Oyuncu karşılaştırma', picker: 'Harita seçimi', top: 'FACEIT Top 100', pros: 'Pro oyuncular', wrapped: `${YEAR} Özeti`, friends: 'Arkadaşlar', info: 'Yardım',
+    titles: { teams: 'Takım karşılaştırma', profile: 'FACEIT CS2 istatistikleri', compare: 'Oyuncu karşılaştırma', picker: 'Harita seçimi', top: 'FACEIT Top 100', pros: 'Pro oyuncular', wrapped: `${YEAR} Özeti`, friends: 'Arkadaşlar', info: 'Yardım',
       settings: 'Ayarlar', privacy: 'Gizlilik', guides: 'Rehberler' },
   },
 }
@@ -197,6 +217,9 @@ export default function App() {
   const t = useT(T)
   const [route, setRoute] = useState(() => parseRoute())
   const tab = route.tab
+  const { canInstall, iosHint, install } = useInstall()
+  // «Команды» — часть «Сравнения»: в меню подсвечиваем его.
+  const navTab = tab === 'teams' ? 'compare' : tab
 
   // Следим за адресом: переход внутри сайта (go → locationchange) и кнопки «назад/вперёд» (popstate).
   useEffect(() => {
@@ -235,7 +258,7 @@ export default function App() {
 
   // Заголовок вкладки браузера. Для поисковиков его ставит сервер, а здесь — при переходах внутри сайта.
   useEffect(() => {
-    const name = route.nick || (route.a && route.b ? `${route.a} vs ${route.b}` : t.titles[route.tab])
+    const name = route.nick || (route.tab === 'compare' && route.a && route.b ? `${route.a} vs ${route.b}` : t.titles[route.tab])
     if (name) document.title = `${name} — CS2 Form`
   }, [route, t])
 
@@ -260,9 +283,9 @@ export default function App() {
           </a>
           <nav aria-label={t.menu} className="hidden min-w-0 gap-1 lg:flex">
             {TABS.map(id => (
-              <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
+              <a key={id} href={pageHref(id, lang)} aria-current={navTab === id ? 'page' : undefined}
                 className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium xl:px-3.5 ${
-                  tab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
+                  navTab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
                 }`}>
                 {t.tabs[id]}
               </a>
@@ -307,9 +330,9 @@ export default function App() {
           <nav id="mobile-menu" aria-label={t.menu}
             className="grid grid-cols-2 gap-1 border-t border-white/5 px-4 pb-4 pt-2 sm:grid-cols-3 sm:px-8 lg:hidden">
             {TABS.map(id => (
-              <a key={id} href={pageHref(id, lang)} aria-current={tab === id ? 'page' : undefined}
+              <a key={id} href={pageHref(id, lang)} aria-current={navTab === id ? 'page' : undefined}
                 className={`flex h-12 items-center rounded-xl px-4 text-[15px] font-medium ${
-                  tab === id ? 'bg-white/5 text-white' : 'text-soft hover:bg-white/[0.03] hover:text-white'
+                  navTab === id ? 'bg-white/5 text-white' : 'text-soft hover:bg-white/[0.03] hover:text-white'
                 }`}>
                 {t.tabs[id]}
               </a>
@@ -320,6 +343,18 @@ export default function App() {
                 {t.logout}
               </button>
             )}
+            {canInstall && (
+              <button type="button" onClick={install}
+                className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-xl border border-accent/30 px-4 text-[15px] font-semibold text-accent sm:col-span-3">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
+                </svg>
+                {t.install}
+              </button>
+            )}
+            {!canInstall && iosHint && (
+              <p className="col-span-2 px-4 pt-1 text-sm text-muted sm:col-span-3">{t.installIos}</p>
+            )}
             <div className="col-span-2 flex items-center pt-2 sm:hidden"><LangSwitch /></div>
           </nav>
         )}
@@ -329,6 +364,7 @@ export default function App() {
         {/* key: другой ник в адресе — страница создаётся заново и сама загружает игрока. */}
         {tab === 'profile' && <Profile key={route.nick ?? ''} nick={route.nick ?? ''} />}
         {tab === 'compare' && <Compare key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
+        {tab === 'teams' && <Teams key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
         {tab === 'picker' && <Picker key={route.match} initialMatch={route.match} />}
         {tab === 'top' && <Top key={`${route.region}/${route.country}`} region={route.region} country={route.country} />}
         {tab === 'pros' && <Pros />}

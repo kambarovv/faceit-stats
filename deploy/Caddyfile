@@ -30,6 +30,10 @@ cs2form.com {
 	# Файлы из /assets в имени содержат хеш (index-DUX60Ggs.js) и никогда не меняются —
 	# браузер может хранить их год. Так сайт открывается быстрее (Google это учитывает).
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	# Service worker и манифест приложения — всегда свежие: иначе обновление сайта дойдёт до телефонов не сразу.
+	header /sw.js Cache-Control "no-cache"
+	header /manifest.webmanifest Cache-Control "no-cache"
+	header /manifest.webmanifest Content-Type "application/manifest+json"
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

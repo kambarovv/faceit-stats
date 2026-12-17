@@ -3,6 +3,7 @@ import { getJSON } from '../api'
 import CompareMaps from '../components/CompareMaps'
 import MetTogether from '../components/MetTogether'
 import NickField from '../components/NickField'
+import { ModeSwitch } from './Teams'
 import { Avatar, Card, Segmented } from '../components/ui'
 import { useT } from '../lang'
 import { ROLES } from '../roles'
@@ -409,9 +410,12 @@ export default function Compare({ initialA = '', initialB = '' }) {
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
-        <p className="text-muted">{t.subtitle}</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
+          <p className="text-muted">{t.subtitle}</p>
+        </div>
+        <ModeSwitch active="players" />
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">

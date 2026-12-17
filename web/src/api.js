@@ -67,6 +67,7 @@ export async function request(url, { method = 'GET', body, token } = {}) {
     const m = STATUS_MESSAGES[detectLang()] ?? STATUS_MESSAGES.en
     const err = new Error(m[res.status] || data.error || m.other(res.status))
     err.status = res.status
+    err.body = data // всё тело ответа: например, /api/teams в 404 говорит, какой ник не найден
     throw err
   }
   return data

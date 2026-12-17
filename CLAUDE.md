@@ -75,6 +75,7 @@ internal/stats/
   prolike.go                 StyleSimilarity — «на какого про ты похож»: только СТИЛЬ (AWP, HS%, первые дуэли, флешки, гранаты), не сила; e^(−d²/2)
   card.go                    PlayerCard — карточка «как в FIFA»: оценки 30–99 (scale: «средний игрок» → 50, «про» → 95), общий = 60% игра + 40% ELO; Badges — значки (id + value, тексты на сайте)
   wrapped.go                 YearRecap — «Итоги года»: матчи, лучший/активный месяц, карты, матч года (больше всего убийств), серии, любимый день и время (в поясе игрока), звание года (id)
+  teams.go                   SummarizeTeam (средние, роли, каких ролей нет), WinChance — формула Эло по «силе» команд
   picker.go                  PickMaps — команда на карте = сумма матчей/побед игроков; перевес — от 20 матчей у каждой
 internal/handlers/
   handlers.go                интерфейсы FaceitAPI и Store; Handler: load(), Player, Matches, History, Compare, Track
@@ -88,6 +89,7 @@ internal/handlers/
   live.go                    виджет для стримеров: ELO, уровень, W/L за сегодня (в поясе tz), последний матч; кэш 30 с
   prolike.go                 «на какого про ты похож»: статистика всех найденных про — кэш 6 ч (через cachedPros + семафор 4)
   pros.go + pros.json        про-команды: список ведём вручную (ник на FACEIT ≠ игровой!). Показываем только аккаунты с галочкой FACEIT (`verified`) — под ником про часто сидит случайный человек. К FACEIT — не больше 4 запросов одновременно (семафор), иначе 429
+  teams.go                   сравнение команд: 2 запроса к FACEIT на игрока, не больше prosParallel (4) сразу
   friends.go                 AddFriend, ListFriends, RemoveFriend, FriendsLeaderboard (лимит 20 друзей)
 internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
@@ -125,6 +127,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | GET | `/api/player/{nick}/live?tz=<минуты>` — для виджета OBS (кэш 30 с) | все |
 | GET | `/api/player/{nick}/pro-like` — самые похожие по стилю про (топ-3, `enough=false` — меньше 20 матчей) | все |
 | GET | `/api/compare?a=&b=` | все |
+| GET | `/api/teams?a=n1,n2&b=n3,n4` — сравнение команд (1–5 игроков в каждой): средние, роли, карты (`PickMaps`), `win_chance`. Не найден игрок → 404 с `nickname` | все |
 | GET | `/api/health` (база отвечает? для UptimeRobot) | все |
 | POST | `/api/track/{nick}` (потолок `maxTracked` = 1000 игроков) | с токеном |
 | POST | `/api/register`, `/api/login` | все |
@@ -196,6 +199,8 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - **Профиль разбит на разделы** (вкладки под значками): Обзор, ELO, Карточка, На кого похож, Карты, Матчи, С кем играет, Инвентарь — `SECTIONS` в `Profile.jsx`, выбранный раздел — `?tab=` в адресе (обзор — без параметра). Тиммейты, инвентарь и «на кого похож» грузятся, только когда раздел открыли.
 - Раздел ELO: `EloGoal.jsx` — цель по ELO (свой профиль — на сервере, `users.elo_goal`, строка в еженедельном письме; чужой — localStorage), темп по истории за 4 недели; `OverlayLink.jsx` — ссылка на виджет.
 - **Виджет для стримеров** `/overlay/<ник>` (`pages/Overlay.jsx`): без шапки и подвала, прозрачный фон, опрос раз в минуту; «за стрим» — от первого ELO, увиденного сегодня (localStorage).
+- **Команды** — `/teams?a=n1,n2&b=n3` (`pages/Teams.jsx`): своя команда хранится в localStorage `cs2form-my-team`, вошедший может добавить игроков из друзей. В меню отдельного пункта нет — переключатель «1 на 1 / 5 на 5» (`ModeSwitch`) вверху «Сравнения» и «Команд».
+- **Приложение на телефон (PWA):** `public/manifest.webmanifest`, иконки `icon-192/512.png`, `apple-touch-icon.png`, `public/sw.js` (кэширует только `/assets/*`, без интернета — `offline.html`; API и страницы НЕ кэширует). Регистрируется только в собранной версии (`main.jsx`). Кнопка «Установить приложение» — в меню на телефоне (`useInstall.js`), на iPhone — подсказка. Меняешь логику `sw.js` — увеличь `CACHE` (`cs2form-v2`…).
 - Пороги уровней и `ELO_PER_WIN` — `src/levels.js`.
 - «Итоги года» — `/wrapped/<ник>` (`pages/Wrapped.jsx`, картинка 1080×1350 — `wrappedCard.js`), вкладка в меню и кнопка в профиле.
 - «Пик карт» (`/picker`, `pages/Picker.jsx`, `/api/picker`) **спрятан**: нет в меню и sitemap, `NoIndex`. Вернуть — см. комментарий у `TABS` в `route.js`.

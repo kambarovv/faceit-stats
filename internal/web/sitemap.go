@@ -33,7 +33,7 @@ func (p *Pages) Sitemap(w http.ResponseWriter, r *http.Request) {
 			set.URLs = append(set.URLs, sitemapURL{Loc: p.url(l, path), LastMod: lastmod})
 		}
 	}
-	for _, path := range []string{"/", "/compare", "/wrapped", "/pros", "/info", "/privacy",
+	for _, path := range []string{"/", "/compare", "/teams", "/wrapped", "/pros", "/info", "/privacy",
 		"/top/eu", "/top/na", "/top/sa", "/top/sea", "/top/oce"} {
 		add(path, "")
 	}
