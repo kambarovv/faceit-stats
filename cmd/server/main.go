@@ -16,6 +16,7 @@ import (
 	"faceit-stats/internal/handlers"
 	"faceit-stats/internal/mail"
 	"faceit-stats/internal/middleware"
+	"faceit-stats/internal/push"
 	"faceit-stats/internal/steam"
 	"faceit-stats/internal/storage"
 	"faceit-stats/internal/tracker"
@@ -74,6 +75,15 @@ func main() {
 	go digest.New(store, client, mailer, appURL(), []byte(secret)).Run(ctx)
 	go h.RunInventoryHistory(ctx) // раз в час: стоимость инвентарей, которые открывали на сайте
 
+	// Push-уведомления. Без ключей VAPID — выключены (сайт работает, настройки их не показывают).
+	var pushAPI *handlers.Push
+	if sender := newPushSender(); sender != nil {
+		pushAPI = handlers.NewPush(store, sender)
+		go push.NewNotifier(store, client, sender).Run(ctx)
+	} else {
+		pushAPI = handlers.NewPush(store, nil)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", h.Health)
 	mux.HandleFunc("GET /api/player/{nick}", h.Player)
@@ -106,6 +116,10 @@ func main() {
 	mux.Handle("PUT /api/me/lang", auth.RequireAuth(http.HandlerFunc(auth.SetLang)))
 	mux.Handle("PUT /api/me/goal", auth.RequireAuth(http.HandlerFunc(auth.SetGoal)))
 	mux.HandleFunc("POST /api/unsubscribe", auth.Unsubscribe)
+	mux.HandleFunc("GET /api/push/key", pushAPI.Key)
+	mux.Handle("POST /api/push/subscribe", auth.RequireAuth(http.HandlerFunc(pushAPI.Subscribe)))
+	mux.Handle("DELETE /api/push/subscribe", auth.RequireAuth(http.HandlerFunc(pushAPI.Unsubscribe)))
+	mux.Handle("POST /api/push/test", auth.RequireAuth(http.HandlerFunc(pushAPI.Test)))
 	mux.Handle("POST /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.AddFriend)))
 	mux.Handle("DELETE /api/friends/{nick}", auth.RequireAuth(http.HandlerFunc(h.RemoveFriend)))
 	mux.Handle("GET /api/friends/leaderboard", auth.RequireAuth(http.HandlerFunc(h.FriendsLeaderboard)))
@@ -149,6 +163,21 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	srv.Shutdown(shutdownCtx)
+}
+
+// newPushSender — ключи VAPID из окружения (создать: go run ./cmd/vapidkeys). Нет ключей — nil.
+// VAPID_SUBJECT — контакт для сервисов уведомлений (https-адрес или почта), по умолчанию адрес сайта.
+func newPushSender() *push.Sender {
+	pub, priv := os.Getenv("VAPID_PUBLIC_KEY"), os.Getenv("VAPID_PRIVATE_KEY")
+	if pub == "" || priv == "" {
+		log.Println("VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY не заданы: push-уведомления выключены")
+		return nil
+	}
+	subject := os.Getenv("VAPID_SUBJECT")
+	if subject == "" {
+		subject = "https://cs2form.com"
+	}
+	return push.NewSender(pub, priv, subject)
 }
 
 // newMailer: если SMTP_HOST задан — настоящие письма (Brevo), иначе письма пишутся в лог (разработка).

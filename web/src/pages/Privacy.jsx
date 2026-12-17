@@ -14,6 +14,7 @@ const T = {
           'Ник на FACEIT, который ты указал, и список твоих друзей.',
           'Историю ELO игроков, чьи профили открывали или за которыми следят. Это публичные данные FACEIT.',
           'Коды из писем (подтверждение почты, сброс пароля) — в виде хеша, они действуют от 1 до 24 часов.',
+          'Если ты включил уведомления — адрес устройства для уведомлений (выдаёт браузер) и что мы уже сообщили, чтобы не повторяться. Выключишь уведомления — адрес удаляется.',
         ],
       },
       {
@@ -31,6 +32,7 @@ const T = {
           'Письма отправляет сервис Brevo: он получает только адрес и текст письма.',
           'Сервер находится в Hetzner (Финляндия, ЕС). Шрифты загружаются с Google Fonts.',
           'Токен входа хранится в твоём браузере (localStorage), cookie для слежки мы не используем.',
+          'Уведомления доставляет сервис твоего браузера (Google, Mozilla, Apple или Microsoft). Текст уведомления зашифрован: сервис его не видит.',
         ],
       },
       {
@@ -52,6 +54,7 @@ const T = {
           'The FACEIT nickname you entered and your friends list.',
           'ELO history of players whose profiles were opened or who are being tracked. This is public FACEIT data.',
           'Codes from emails (email verification, password reset) — stored as a hash, valid for 1 to 24 hours.',
+          'If you turn on notifications: your device\'s notification address (given by the browser) and what we have already told you, so we don\'t repeat ourselves. Turn notifications off and the address is deleted.',
         ],
       },
       {
@@ -69,6 +72,7 @@ const T = {
           'Emails are sent by Brevo: it only receives the address and the email text.',
           'The server is hosted by Hetzner (Finland, EU). Fonts are loaded from Google Fonts.',
           'Your login token is stored in your browser (localStorage); we don\'t use tracking cookies.',
+          'Notifications are delivered by your browser\'s push service (Google, Mozilla, Apple or Microsoft). The text is encrypted, so the service cannot read it.',
         ],
       },
       {
@@ -90,6 +94,7 @@ const T = {
           "Sen kiritgan FACEIT nik va do'stlaring ro'yxati.",
           "Profillari ochilgan yoki kuzatilayotgan o'yinchilarning ELO tarixi. Bu FACEIT'ning ochiq ma'lumotlari.",
           "Xatlardagi kodlar (pochtani tasdiqlash, parolni tiklash) — xesh ko'rinishida, ular 1 soatdan 24 soatgacha amal qiladi.",
+          'Bildirishnomalarni yoqsangiz — qurilmaning bildirishnoma manzili (uni brauzer beradi) va takrorlamaslik uchun nima haqida xabar berganimiz. Bildirishnomalarni o\'chirsangiz, manzil o\'chiriladi.',
         ],
       },
       {
@@ -107,6 +112,7 @@ const T = {
           'Xatlarni Brevo servisi yuboradi: u faqat manzil va xat matnini oladi.',
           "Server Hetzner'da joylashgan (Finlyandiya, YeI). Shriftlar Google Fonts'dan yuklanadi.",
           'Kirish tokeni brauzeringda (localStorage) saqlanadi, kuzatish uchun cookie ishlatmaymiz.',
+          'Bildirishnomalarni brauzeringiz xizmati (Google, Mozilla, Apple yoki Microsoft) yetkazadi. Matn shifrlangan: xizmat uni ko\'rmaydi.',
         ],
       },
       {
@@ -128,6 +134,7 @@ const T = {
           'Нік на FACEIT, який ти вказав, і список твоїх друзів.',
           'Історію ELO гравців, чиї профілі відкривали або за якими стежать. Це публічні дані FACEIT.',
           'Коди з листів (підтвердження пошти, скидання пароля) — у вигляді хешу, вони діють від 1 до 24 годин.',
+          'Якщо ти ввімкнув сповіщення — адресу пристрою для сповіщень (її видає браузер) і що ми вже повідомили, щоб не повторюватися. Вимкнеш сповіщення — адресу буде видалено.',
         ],
       },
       {
@@ -145,6 +152,7 @@ const T = {
           'Листи надсилає сервіс Brevo: він отримує лише адресу й текст листа.',
           'Сервер розміщено в Hetzner (Фінляндія, ЄС). Шрифти завантажуються з Google Fonts.',
           'Токен входу зберігається у твоєму браузері (localStorage), cookie для стеження ми не використовуємо.',
+          'Сповіщення доставляє сервіс твого браузера (Google, Mozilla, Apple або Microsoft). Текст сповіщення зашифровано: сервіс його не бачить.',
         ],
       },
       {
@@ -166,6 +174,7 @@ const T = {
           'O nick do FACEIT que você informou e sua lista de amigos.',
           'Histórico de ELO dos jogadores cujos perfis foram abertos ou que estão sendo acompanhados. São dados públicos do FACEIT.',
           'Códigos dos e-mails (confirmação de e-mail, redefinição de senha) — guardados como hash, válidos de 1 a 24 horas.',
+          'Se você ativar as notificações: o endereço de notificações do seu dispositivo (fornecido pelo navegador) e o que já avisamos, para não repetir. Desative as notificações e o endereço é apagado.',
         ],
       },
       {
@@ -183,6 +192,7 @@ const T = {
           'Os e-mails são enviados pelo serviço Brevo: ele recebe só o endereço e o texto do e-mail.',
           'O servidor fica na Hetzner (Finlândia, UE). As fontes são carregadas do Google Fonts.',
           'Seu token de login fica guardado no seu navegador (localStorage); não usamos cookies de rastreamento.',
+          'As notificações são entregues pelo serviço do seu navegador (Google, Mozilla, Apple ou Microsoft). O texto é criptografado: o serviço não consegue lê-lo.',
         ],
       },
       {
@@ -204,6 +214,7 @@ const T = {
           'El nick de FACEIT que indicaste y tu lista de amigos.',
           'El historial de ELO de los jugadores cuyos perfiles se han abierto o que se están siguiendo. Son datos públicos de FACEIT.',
           'Los códigos de los correos (confirmación de email, restablecimiento de contraseña) — guardados como hash, válidos de 1 a 24 horas.',
+          'Si activas las notificaciones: la dirección de notificaciones de tu dispositivo (la da el navegador) y lo que ya te hemos avisado, para no repetirnos. Si las desactivas, la dirección se borra.',
         ],
       },
       {
@@ -221,6 +232,7 @@ const T = {
           'Los correos los envía el servicio Brevo: solo recibe la dirección y el texto del correo.',
           'El servidor está alojado en Hetzner (Finlandia, UE). Las fuentes se cargan desde Google Fonts.',
           'Tu token de sesión se guarda en tu navegador (localStorage); no usamos cookies de rastreo.',
+          'Las notificaciones las entrega el servicio de tu navegador (Google, Mozilla, Apple o Microsoft). El texto va cifrado: el servicio no puede leerlo.',
         ],
       },
       {
@@ -242,6 +254,7 @@ const T = {
           'Den FACEIT-Nickname, den du angegeben hast, und deine Freundesliste.',
           'Den ELO-Verlauf von Spielern, deren Profile aufgerufen wurden oder die verfolgt werden. Das sind öffentliche FACEIT-Daten.',
           'Codes aus E-Mails (E-Mail-Bestätigung, Passwort zurücksetzen) — als Hash gespeichert, 1 bis 24 Stunden gültig.',
+          'Wenn du Benachrichtigungen einschaltest: die Benachrichtigungsadresse deines Geräts (vom Browser vergeben) und worüber wir dich schon informiert haben, damit nichts doppelt kommt. Schaltest du sie aus, wird die Adresse gelöscht.',
         ],
       },
       {
@@ -259,6 +272,7 @@ const T = {
           'E-Mails verschickt der Dienst Brevo: Er erhält nur die Adresse und den Text der E-Mail.',
           'Der Server steht bei Hetzner (Finnland, EU). Schriftarten werden von Google Fonts geladen.',
           'Dein Login-Token wird in deinem Browser gespeichert (localStorage); Tracking-Cookies verwenden wir nicht.',
+          'Benachrichtigungen stellt der Push-Dienst deines Browsers zu (Google, Mozilla, Apple oder Microsoft). Der Text ist verschlüsselt, der Dienst kann ihn nicht lesen.',
         ],
       },
       {
@@ -280,6 +294,7 @@ const T = {
           'Nick na FACEIT, który podałeś, i listę twoich znajomych.',
           'Historię ELO graczy, których profile otwierano lub których się śledzi. To publiczne dane FACEIT.',
           'Kody z maili (potwierdzenie e-maila, reset hasła) — jako hash, są ważne od 1 do 24 godzin.',
+          'Jeśli włączysz powiadomienia: adres powiadomień twojego urządzenia (nadaje go przeglądarka) i to, o czym już cię powiadomiliśmy, żeby się nie powtarzać. Wyłączysz powiadomienia — adres zostanie usunięty.',
         ],
       },
       {
@@ -297,6 +312,7 @@ const T = {
           'Maile wysyła serwis Brevo: otrzymuje tylko adres i treść wiadomości.',
           'Serwer znajduje się w Hetzner (Finlandia, UE). Czcionki są ładowane z Google Fonts.',
           'Token logowania jest przechowywany w twojej przeglądarce (localStorage), nie używamy cookies śledzących.',
+          'Powiadomienia dostarcza usługa twojej przeglądarki (Google, Mozilla, Apple lub Microsoft). Treść jest zaszyfrowana: usługa jej nie widzi.',
         ],
       },
       {
@@ -318,6 +334,7 @@ const T = {
           'Girdiğin FACEIT nicki ve arkadaş listen.',
           'Profilleri açılan veya takip edilen oyuncuların ELO geçmişi. Bunlar FACEIT’in herkese açık verileridir.',
           'E-postalardaki kodlar (e-posta doğrulama, şifre sıfırlama) — hash olarak saklanır, 1 ila 24 saat geçerlidir.',
+          'Bildirimleri açarsan: cihazının bildirim adresi (tarayıcı verir) ve tekrar etmemek için sana zaten neyi bildirdiğimiz. Bildirimleri kapatırsan adres silinir.',
         ],
       },
       {
@@ -335,6 +352,7 @@ const T = {
           'E-postaları Brevo servisi gönderir: yalnızca adresi ve e-posta metnini alır.',
           'Sunucu Hetzner’da bulunuyor (Finlandiya, AB). Yazı tipleri Google Fonts’tan yüklenir.',
           'Giriş token’ın tarayıcında (localStorage) saklanır; takip çerezleri kullanmıyoruz.',
+          'Bildirimleri tarayıcının bildirim servisi (Google, Mozilla, Apple veya Microsoft) iletir. Metin şifrelidir: servis onu okuyamaz.',
         ],
       },
       {

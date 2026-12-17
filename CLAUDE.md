@@ -48,6 +48,7 @@ go test ./...
 
 Переменные в `.env` (корень): `FACEIT_API_KEY`, `DATABASE_URL`, `JWT_SECRET`, `TRACK_INTERVAL` (необязательно, по умолчанию `1h`).
 `RATE_LIMIT` — лимит запросов с IP в минуту (по умолчанию 30). Только для разработки, например для проверки вёрстки, которая открывает много страниц подряд. На сервере не задаём.
+Push-уведомления: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (создать один раз: `go run ./cmd/vapidkeys >> .env`, на сервер — `go run ./cmd/vapidkeys | ssh root@... 'cat >> /etc/cs2form/env'`; новые ключи отключат все включённые уведомления), `VAPID_SUBJECT` (необязательно, по умолчанию `https://cs2form.com`). Без ключей уведомления выключены, раздел в настройках не показывается.
 Почта: `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `APP_URL` (адрес сайта для ссылок в письмах, по умолчанию `http://localhost:5173`). **Без `SMTP_HOST` письма не отправляются, а пишутся в лог сервера** — только для разработки, на сервере `SMTP_HOST` обязателен.
 
 ## Структура бэкенда
@@ -94,7 +95,8 @@ internal/handlers/
 internal/storage/
   storage.go                 pgxpool, SaveElo (пишет только если ELO изменился), History
   migrate.go                 встроенные миграции через //go:embed, журнал schema_migrations
-  migrations/001..011_*.sql  elo_history, индекс, tracked_players, users, friends, почта, письмо, языки, 010 — users.elo_goal, 011 — inventory_values
+  migrations/001..012_*.sql  elo_history, индекс, tracked_players, users, friends, почта, письмо, языки, 010 — users.elo_goal, 011 — inventory_values, 012 — push_subscriptions, push_state
+  push.go                    устройства для уведомлений (endpoint — ключ; тот же браузер у другого аккаунта переходит к нему), push_state, LatestElos
   inventory.go               стоимость инвентаря по дням (в центах), StaleInventories — кого обновить фоном
   tracked.go (AddTracked, IsTracked), users.go, friends.go
   email_tokens.go            коды из писем (храним SHA-256), UseEmailToken (UPDATE … RETURNING), ResetPassword (транзакция)
@@ -104,6 +106,8 @@ internal/web/                HTML-страницы для поисковиков
 internal/steam/             инвентарь Steam (steamcommunity.com/inventory/{id}/730/2: не чаще раза в 3 с, 403 → ErrPrivate, 429 → ErrBusy) и цены Skinport (api.skinport.com/v1/items: бесплатно, без ключа, все цены одним запросом, только brotli → библиотека andybalholm/brotli; держим час)
 internal/digest/            еженедельное письмо: Run (понедельник с 09:00 UTC, раз в час проверка), Compose (9 языков),
                              ссылка отписки — id + HMAC от JWT_SECRET (UnsubscribeToken / ParseUnsubscribe)
+internal/push/               push-уведомления (Web Push, библиотека webpush-go): Sender (шифрует и подписывает VAPID; адрес устройства — только https на сервисах Google/Mozilla/Apple/Microsoft — `AllowedEndpoint`, иначе через нас можно слать запросы куда угодно), 410/404 → ErrGone → подписку удаляем.
+                             Notifier.Run — раз в час: друг обогнал / ты обогнал (ELO друзей — из elo_history, свой — у FACEIT), цель достигнута (один раз на цель), итоги недели (понедельник с 09:00 UTC). Decide — чистая функция; первая проверка только запоминает (push_state), ничего не шлёт. Тексты — texts.go (9 языков)
 internal/mail/                Sender: SMTP (Brevo, STARTTLS) и Log (письмо в лог, для разработки)
 internal/middleware/         Logger, RateLimiter (30 запросов/мин на IP, с Mutex)
 internal/tracker/            фоновая горутина: раз в TRACK_INTERVAL записывает ELO отслеживаемых игроков
@@ -136,6 +140,9 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 | PUT | `/api/me/nickname` (ник проверяется у FACEIT) | с токеном |
 | PUT | `/api/me/digest` `{enabled}` (нужен ник), `/api/me/lang` `{lang}`, `/api/me/goal` `{goal}` (100–10000 или null) | с токеном |
 | POST | `/api/unsubscribe` `{token}` — отписка из письма без входа | все |
+| GET | `/api/push/key` — `{enabled, key}` | все |
+| POST / DELETE | `/api/push/subscribe` `{endpoint, keys}` (до 10 устройств, нужен ник) / `{endpoint}` | с токеном |
+| POST | `/api/push/test` — проверочное на все устройства | с токеном |
 | POST | `/api/me/password` (старые входы гаснут, отдаёт новый токен) | с токеном |
 | POST / DELETE | `/api/friends/{nick}` | с токеном |
 | GET | `/api/friends/leaderboard` | с токеном |
@@ -200,7 +207,7 @@ internal/tracker/            фоновая горутина: раз в TRACK_IN
 - Раздел ELO: `EloGoal.jsx` — цель по ELO (свой профиль — на сервере, `users.elo_goal`, строка в еженедельном письме; чужой — localStorage), темп по истории за 4 недели; `OverlayLink.jsx` — ссылка на виджет.
 - **Виджет для стримеров** `/overlay/<ник>` (`pages/Overlay.jsx`): без шапки и подвала, прозрачный фон, опрос раз в минуту; «за стрим» — от первого ELO, увиденного сегодня (localStorage).
 - **Команды** — `/teams?a=n1,n2&b=n3` (`pages/Teams.jsx`): своя команда хранится в localStorage `cs2form-my-team`, вошедший может добавить игроков из друзей. В меню отдельного пункта нет — переключатель «1 на 1 / 5 на 5» (`ModeSwitch`) вверху «Сравнения» и «Команд».
-- **Приложение на телефон (PWA):** `public/manifest.webmanifest`, иконки `icon-192/512.png`, `apple-touch-icon.png`, `public/sw.js` (кэширует только `/assets/*`, без интернета — `offline.html`; API и страницы НЕ кэширует). Регистрируется только в собранной версии (`main.jsx`). Кнопка «Установить приложение» — в меню на телефоне (`useInstall.js`), на iPhone — подсказка. Меняешь логику `sw.js` — увеличь `CACHE` (`cs2form-v2`…).
+- **Приложение на телефон (PWA):** `public/manifest.webmanifest`, иконки `icon-192/512.png`, `apple-touch-icon.png`, `public/sw.js` (кэширует только `/assets/*`, без интернета — `offline.html`; API и страницы НЕ кэширует). Регистрируется только в собранной версии (`main.jsx`). Кнопка «Установить приложение» — в меню на телефоне (`useInstall.js`), на iPhone — подсказка. Меняешь логику `sw.js` — увеличь `CACHE` (сейчас `cs2form-v3` следующая). `sw.js` также показывает push-уведомления (`push`) и по нажатию открывает `url` только нашего сайта (`notificationclick`). Переключатель — `components/PushSettings.jsx` в настройках (на iPhone — только в установленном приложении; в режиме разработки service worker нет — раздел пишет «браузер не умеет»).
 - Пороги уровней и `ELO_PER_WIN` — `src/levels.js`.
 - «Итоги года» — `/wrapped/<ник>` (`pages/Wrapped.jsx`, картинка 1080×1350 — `wrappedCard.js`), вкладка в меню и кнопка в профиле.
 - «Пик карт» (`/picker`, `pages/Picker.jsx`, `/api/picker`) **спрятан**: нет в меню и sitemap, `NoIndex`. Вернуть — см. комментарий у `TABS` в `route.js`.

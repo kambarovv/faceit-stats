@@ -271,3 +271,78 @@ func TestInventoryValues(t *testing.T) {
 		t.Errorf("последние: %+v %v", latest, err)
 	}
 }
+
+func TestPushSubsAndState(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	a, err := s.CreateUser(ctx, uniq("pusha")+"@example.com", "hash", "nickA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.CreateUser(ctx, uniq("pushb")+"@example.com", "hash", "nickB")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.pool.Exec(ctx, `DELETE FROM users WHERE id = ANY($1)`, []int{a, b}) })
+
+	ep := "https://fcm.googleapis.com/fcm/send/" + uniq("ep")
+	if err := s.SavePushSub(ctx, a, PushSub{Endpoint: ep, P256dh: "k1", Auth: "a1"}); err != nil {
+		t.Fatal(err)
+	}
+	// Тот же браузер, вошли другим аккаунтом — устройство переходит к b.
+	if err := s.SavePushSub(ctx, b, PushSub{Endpoint: ep, P256dh: "k2", Auth: "a2"}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := s.CountPushSubs(ctx, a); n != 0 {
+		t.Errorf("у a осталось устройств: %d", n)
+	}
+	subs, err := s.PushSubs(ctx, b)
+	if err != nil || len(subs) != 1 || subs[0].P256dh != "k2" {
+		t.Fatalf("устройства b: %+v %v", subs, err)
+	}
+	// Чужое устройство удалить нельзя.
+	if err := s.DeletePushSub(ctx, a, ep); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := s.CountPushSubs(ctx, b); n != 1 {
+		t.Error("a удалил устройство b")
+	}
+
+	st, err := s.GetPushState(ctx, b)
+	if err != nil || st.Found {
+		t.Fatalf("состояния ещё нет: %+v %v", st, err)
+	}
+	goal := 2000
+	if err := s.SavePushState(ctx, b, PushState{FriendsAbove: []string{"x", "y"}, GoalNotified: &goal}); err != nil {
+		t.Fatal(err)
+	}
+	st, err = s.GetPushState(ctx, b)
+	if err != nil || !st.Found || len(st.FriendsAbove) != 2 || st.GoalNotified == nil || *st.GoalNotified != 2000 {
+		t.Errorf("состояние: %+v %v", st, err)
+	}
+	if err := s.SavePushState(ctx, b, PushState{}); err != nil { // пустой список друзей — не NULL
+		t.Fatal(err)
+	}
+
+	users, err := s.PushUsers(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, u := range users {
+		found = found || u.ID == b
+		if u.ID == a {
+			t.Error("у a нет устройств, а он в списке")
+		}
+	}
+	if !found {
+		t.Error("b с устройством нет в списке")
+	}
+
+	if err := s.DropPushEndpoint(ctx, ep); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := s.CountPushSubs(ctx, b); n != 0 {
+		t.Error("устройство не удалилось")
+	}
+}

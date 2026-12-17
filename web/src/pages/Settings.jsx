@@ -3,6 +3,7 @@ import { useAuth } from '../useAuth'
 import { useT } from '../lang'
 import { Card } from '../components/ui'
 import NickField from '../components/NickField'
+import PushSettings from '../components/PushSettings'
 import { go, pageHref } from '../route'
 
 const T = {
@@ -405,6 +406,8 @@ export default function Settings() {
         </label>
         <Message msg={digestForm.msg} />
       </Card>
+
+      <PushSettings />
 
       <Card className="p-5 sm:p-7">
         <form onSubmit={changePassword} className="flex flex-col gap-4">
