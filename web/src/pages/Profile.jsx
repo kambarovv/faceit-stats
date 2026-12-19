@@ -16,6 +16,8 @@ import { drawPlayerCard } from '../shareCard'
 import ProLike from '../components/ProLike'
 import EloGoal from '../components/EloGoal'
 import OverlayLink from '../components/OverlayLink'
+import Activity from '../components/Activity'
+import { HomeBody, HomeHero } from '../components/Home'
 import { useAuth } from '../useAuth'
 
 // Год для кнопки «Итоги года» — берём один раз при загрузке модуля.
@@ -35,7 +37,6 @@ const T = {
     loading: 'Загрузка…',
     find: 'Найти',
     notFound: 'Игрок не найден. Проверь ник.',
-    intro: 'Введи ник на FACEIT, чтобы увидеть статистику игрока.',
     faceitSr: '(открыть профиль на FACEIT в новой вкладке)',
     compareWith: nick => `Сравнить с ${nick}`,
     compareOther: 'Сравнить с другим игроком',
@@ -63,7 +64,8 @@ const T = {
     chartGuest: 'Войди в аккаунт и нажми «Следить за ELO» — сайт будет записывать ELO игрока каждый час.',
     playStyle: 'Стиль игры',
     sectionsLabel: 'Разделы профиля',
-    sections: { overview: 'Обзор', elo: 'ELO', card: 'Карточка', pro: 'На кого похож', maps: 'Карты', matches: 'Матчи', mates: 'С кем играет', inventory: 'Инвентарь' },
+    fewMatches: "Мало матчей для роли",
+    sections: { overview: 'Обзор', progress: 'Прогресс', style: 'Стиль', maps: 'Карты', matches: 'Матчи', mates: 'С кем играет', inventory: 'Инвентарь' },
     awpKills: 'Убийства с AWP',
     entry: 'Первым в бой',
     entryValue: n => `${n}% раундов`,
@@ -93,7 +95,6 @@ const T = {
     loading: 'Loading…',
     find: 'Search',
     notFound: 'Player not found. Check the nickname.',
-    intro: 'Enter a FACEIT nickname to see the player’s stats.',
     faceitSr: '(open FACEIT profile in a new tab)',
     compareWith: nick => `Compare with ${nick}`,
     compareOther: 'Compare with another player',
@@ -121,7 +122,8 @@ const T = {
     chartGuest: 'Sign in and click “Track ELO” — the site will record this player’s ELO every hour.',
     playStyle: 'Play style',
     sectionsLabel: 'Profile sections',
-    sections: { overview: 'Overview', elo: 'ELO', card: 'Card', pro: 'Pro match', maps: 'Maps', matches: 'Matches', mates: 'Plays with', inventory: 'Inventory' },
+    fewMatches: "Too few matches for a role",
+    sections: { overview: 'Overview', progress: 'Progress', style: 'Style', maps: 'Maps', matches: 'Matches', mates: 'Plays with', inventory: 'Inventory' },
     awpKills: 'AWP kills',
     entry: 'Opens the round',
     entryValue: n => `${n}% of rounds`,
@@ -151,7 +153,6 @@ const T = {
     loading: 'Yuklanmoqda…',
     find: 'Topish',
     notFound: "O'yinchi topilmadi. Nikni tekshir.",
-    intro: "O'yinchi statistikasini ko'rish uchun FACEIT nikini kirit.",
     faceitSr: '(FACEIT profilini yangi oynada ochish)',
     compareWith: nick => `${nick} bilan solishtirish`,
     compareOther: "Boshqa o'yinchi bilan solishtirish",
@@ -179,7 +180,8 @@ const T = {
     chartGuest: "Akkauntga kir va «ELO ni kuzatish» tugmasini bos — sayt o'yinchining ELO sini har soatda yozib boradi.",
     playStyle: "O'yin uslubi",
     sectionsLabel: "Profil bo'limlari",
-    sections: { overview: 'Umumiy', elo: 'ELO', card: 'Karta', pro: "Qaysi proga o'xshash", maps: 'Xaritalar', matches: "O'yinlar", mates: 'Kim bilan o\'ynaydi', inventory: 'Inventar' },
+    fewMatches: "Rol uchun o'yinlar kam",
+    sections: { overview: 'Umumiy', progress: 'Rivojlanish', style: 'Uslub', maps: 'Xaritalar', matches: "O'yinlar", mates: 'Kim bilan o\'ynaydi', inventory: 'Inventar' },
     awpKills: 'AWP bilan killar',
     entry: 'Jangni birinchi boshlaydi',
     entryValue: n => `raundlarning ${n}%`,
@@ -209,7 +211,6 @@ const T = {
     loading: 'Завантаження…',
     find: 'Знайти',
     notFound: 'Гравця не знайдено. Перевір нік.',
-    intro: 'Введи нік на FACEIT, щоб побачити статистику гравця.',
     faceitSr: '(відкрити профіль на FACEIT у новій вкладці)',
     compareWith: nick => `Порівняти з ${nick}`,
     compareOther: 'Порівняти з іншим гравцем',
@@ -237,7 +238,8 @@ const T = {
     chartGuest: 'Увійди в акаунт і натисни «Стежити за ELO» — сайт записуватиме ELO гравця щогодини.',
     playStyle: 'Стиль гри',
     sectionsLabel: 'Розділи профілю',
-    sections: { overview: 'Огляд', elo: 'ELO', card: 'Картка', pro: 'На кого схожий', maps: 'Карти', matches: 'Матчі', mates: 'З ким грає', inventory: 'Інвентар' },
+    fewMatches: "Замало матчів для ролі",
+    sections: { overview: 'Огляд', progress: 'Прогрес', style: 'Стиль', maps: 'Карти', matches: 'Матчі', mates: 'З ким грає', inventory: 'Інвентар' },
     awpKills: 'Вбивства з AWP',
     entry: 'Першим у бій',
     entryValue: n => `${n}% раундів`,
@@ -267,7 +269,6 @@ const T = {
     loading: 'Carregando…',
     find: 'Buscar',
     notFound: 'Jogador não encontrado. Confira o nick.',
-    intro: 'Digite um nick da FACEIT para ver as estatísticas do jogador.',
     faceitSr: '(abrir perfil da FACEIT em nova aba)',
     compareWith: nick => `Comparar com ${nick}`,
     compareOther: 'Comparar com outro jogador',
@@ -295,7 +296,8 @@ const T = {
     chartGuest: 'Entre na conta e clique em “Acompanhar ELO” — o site vai registrar o ELO desse jogador a cada hora.',
     playStyle: 'Estilo de jogo',
     sectionsLabel: 'Seções do perfil',
-    sections: { overview: 'Visão geral', elo: 'ELO', card: 'Card', pro: 'Pro parecido', maps: 'Mapas', matches: 'Partidas', mates: 'Joga com', inventory: 'Inventário' },
+    fewMatches: "Poucas partidas para definir a função",
+    sections: { overview: 'Visão geral', progress: 'Progresso', style: 'Estilo', maps: 'Mapas', matches: 'Partidas', mates: 'Joga com', inventory: 'Inventário' },
     awpKills: 'Kills de AWP',
     entry: 'Abre o round',
     entryValue: n => `${n}% dos rounds`,
@@ -325,7 +327,6 @@ const T = {
     loading: 'Cargando…',
     find: 'Buscar',
     notFound: 'Jugador no encontrado. Revisa el nick.',
-    intro: 'Escribe un nick de FACEIT para ver las estadísticas del jugador.',
     faceitSr: '(abrir perfil de FACEIT en una pestaña nueva)',
     compareWith: nick => `Comparar con ${nick}`,
     compareOther: 'Comparar con otro jugador',
@@ -353,7 +354,8 @@ const T = {
     chartGuest: 'Inicia sesión y pulsa «Seguir ELO» — la web registrará el ELO del jugador cada hora.',
     playStyle: 'Estilo de juego',
     sectionsLabel: 'Secciones del perfil',
-    sections: { overview: 'Resumen', elo: 'ELO', card: 'Carta', pro: 'Pro parecido', maps: 'Mapas', matches: 'Partidas', mates: 'Juega con', inventory: 'Inventario' },
+    fewMatches: "Pocas partidas para un rol",
+    sections: { overview: 'Resumen', progress: 'Progreso', style: 'Estilo', maps: 'Mapas', matches: 'Partidas', mates: 'Juega con', inventory: 'Inventario' },
     awpKills: 'Kills con AWP',
     entry: 'Abre la ronda',
     entryValue: n => `${n}% de las rondas`,
@@ -379,11 +381,10 @@ const T = {
     copyFailed: 'Kopieren hat nicht geklappt — kopier die Adresse aus der Browserleiste',
     imageSaved: 'Bild heruntergeladen',
     searchAria: 'Spieler per Nickname suchen',
-    nickPlaceholder: 'FACEIT-Nickname',
+    nickPlaceholder: 'Nickname',
     loading: 'Lädt…',
     find: 'Suchen',
     notFound: 'Spieler nicht gefunden. Prüf den Nickname.',
-    intro: 'Gib einen FACEIT-Nickname ein, um die Stats des Spielers zu sehen.',
     faceitSr: '(FACEIT-Profil in neuem Tab öffnen)',
     compareWith: nick => `Mit ${nick} vergleichen`,
     compareOther: 'Mit anderem Spieler vergleichen',
@@ -411,7 +412,8 @@ const T = {
     chartGuest: 'Melde dich an und klick auf „ELO verfolgen“ — die Seite speichert das ELO des Spielers stündlich.',
     playStyle: 'Spielstil',
     sectionsLabel: 'Profilbereiche',
-    sections: { overview: 'Übersicht', elo: 'ELO', card: 'Karte', pro: 'Pro-Vergleich', maps: 'Maps', matches: 'Spiele', mates: 'Spielt mit', inventory: 'Inventar' },
+    fewMatches: "Zu wenige Matches für eine Rolle",
+    sections: { overview: 'Übersicht', progress: 'Fortschritt', style: 'Stil', maps: 'Maps', matches: 'Matches', mates: 'Spielt mit', inventory: 'Inventar' },
     awpKills: 'AWP-Kills',
     entry: 'Eröffnet die Runde',
     entryValue: n => `${n}% der Runden`,
@@ -441,7 +443,6 @@ const T = {
     loading: 'Ładowanie…',
     find: 'Szukaj',
     notFound: 'Nie znaleziono gracza. Sprawdź nick.',
-    intro: 'Wpisz nick z FACEIT, żeby zobaczyć statystyki gracza.',
     faceitSr: '(otwórz profil FACEIT w nowej karcie)',
     compareWith: nick => `Porównaj z ${nick}`,
     compareOther: 'Porównaj z innym graczem',
@@ -469,7 +470,8 @@ const T = {
     chartGuest: 'Zaloguj się i kliknij „Śledź ELO” — strona będzie co godzinę zapisywać ELO gracza.',
     playStyle: 'Styl gry',
     sectionsLabel: 'Sekcje profilu',
-    sections: { overview: 'Przegląd', elo: 'ELO', card: 'Karta', pro: 'Podobny pro', maps: 'Mapy', matches: 'Mecze', mates: 'Gra z', inventory: 'Ekwipunek' },
+    fewMatches: "Za mało meczów, by określić rolę",
+    sections: { overview: 'Przegląd', progress: 'Postępy', style: 'Styl', maps: 'Mapy', matches: 'Mecze', mates: 'Gra z', inventory: 'Ekwipunek' },
     awpKills: 'Kille z AWP',
     entry: 'Otwiera rundę',
     entryValue: n => `${n}% rund`,
@@ -499,7 +501,6 @@ const T = {
     loading: 'Yükleniyor…',
     find: 'Ara',
     notFound: 'Oyuncu bulunamadı. Nicki kontrol et.',
-    intro: 'Oyuncunun istatistiklerini görmek için FACEIT nickini gir.',
     faceitSr: '(FACEIT profilini yeni sekmede aç)',
     compareWith: nick => `${nick} ile karşılaştır`,
     compareOther: 'Başka bir oyuncuyla karşılaştır',
@@ -527,7 +528,8 @@ const T = {
     chartGuest: `Giriş yap ve “ELO takip et” butonuna bas — site oyuncunun ELO'sunu her saat kaydedecek.`,
     playStyle: 'Oyun tarzı',
     sectionsLabel: 'Profil bölümleri',
-    sections: { overview: 'Genel bakış', elo: 'ELO', card: 'Kart', pro: 'Benzer pro', maps: 'Haritalar', matches: 'Maçlar', mates: 'Birlikte oynadıkları', inventory: 'Envanter' },
+    fewMatches: "Rol için maç sayısı az",
+    sections: { overview: 'Genel bakış', progress: 'Gelişim', style: 'Stil', maps: 'Haritalar', matches: 'Maçlar', mates: 'Birlikte oynadıkları', inventory: 'Envanter' },
     awpKills: 'AWP killeri',
     entry: 'Raundu açar',
     entryValue: n => `%${n} raund`,
@@ -558,14 +560,26 @@ function trend(recent, all, digits) {
 // Форма старше этого — предупреждаем: игрок давно не играл, цифры уже не про текущую игру.
 const STALE_DAYS = 30
 
+// Меньше матчей — роль не показываем: по 2–3 играм её не определить.
+const MIN_ROLE_MATCHES = 10
+
 // Разделы профиля по порядку. Первый — открыт по умолчанию.
-const SECTIONS = ['overview', 'elo', 'card', 'pro', 'maps', 'matches', 'mates', 'inventory']
+const SECTIONS = ['overview', 'progress', 'style', 'maps', 'matches', 'mates', 'inventory']
+
+// Старые названия разделов (ссылки, которыми уже поделились) и похожие слова → нынешний раздел.
+const SECTION_ALIASES = { elo: 'progress', card: 'style', pro: 'style', prolike: 'style', teammates: 'mates' }
 
 function sectionFromURL() {
   const tab = new URLSearchParams(window.location.search).get('tab')
-  return SECTIONS.includes(tab) ? tab : SECTIONS[0]
+  const id = SECTION_ALIASES[tab] ?? tab
+  return SECTIONS.includes(id) ? id : SECTIONS[0]
 }
 const DAY = 24 * 60 * 60 * 1000
+
+// Сервер отдаёт ссылку на FACEIT с /ru/. Русскому сайту — русский FACEIT, остальным — английский.
+function faceitLink(url, lang) {
+  return lang === 'ru' ? url : url.replace('faceit.com/ru/', 'faceit.com/en/')
+}
 
 function formatDay(iso, lang) {
   return new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'long' })
@@ -758,6 +772,8 @@ export default function Profile({ nick }) {
 
   return (
     <div className="flex flex-col gap-7">
+      {/* Главная (ника в адресе нет): сначала — что это за сайт. */}
+      {!nick && <HomeHero />}
       <form onSubmit={onSubmit} className="flex gap-2 sm:gap-3">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A93A6" strokeWidth="2"
@@ -781,11 +797,7 @@ export default function Profile({ nick }) {
         </Card>
       )}
 
-      {!player && !loading && !error && (
-        <Card className="px-6 py-10 text-center text-muted">
-          {t.intro}
-        </Card>
-      )}
+      {!nick && !player && !loading && !error && <HomeBody />}
 
       {player && (
         <>
@@ -803,7 +815,7 @@ export default function Profile({ nick }) {
                     -ml-2.5: текст первой кнопки встаёт ровно под ником (у кнопок свой отступ px-2.5). */}
                 <div className="flex flex-wrap items-center justify-center gap-x-1 sm:-ml-2.5 sm:justify-start">
                   {player.faceit_url && (
-                    <a href={player.faceit_url} target="_blank" rel="noopener noreferrer"
+                    <a href={faceitLink(player.faceit_url, lang)} target="_blank" rel="noopener noreferrer"
                       className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-soft hover:text-white">
                       FACEIT
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -851,9 +863,16 @@ export default function Profile({ nick }) {
                   {shareMsg && <span role="status" className="text-sm text-accent">{shareMsg}</span>}
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
-                    {roles[player.role] ?? player.role}
-                  </span>
+                  {/* По паре матчей роль — случайность: до MIN_ROLE_MATCHES честно пишем, что рано. */}
+                  {s.matches >= MIN_ROLE_MATCHES ? (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent">
+                      {roles[player.role] ?? player.role}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full border border-white/10 px-3.5 py-2 text-sm font-semibold text-muted">
+                      {t.fewMatches}
+                    </span>
+                  )}
                   <span className="text-sm text-muted">{t.matchesOnFaceit(s.matches)}</span>
                   {matches?.length > 0 && <FormStreak results={matches.slice(0, 5).map(m => m.result)} />}
                 </div>
@@ -932,7 +951,8 @@ export default function Profile({ nick }) {
             </>
           )}
 
-          {section === 'elo' && (
+          {section === 'progress' && (
+            <div className="flex flex-col gap-4">
             <Card className="flex min-w-0 flex-col gap-5 p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-xl font-bold">{t.eloHistory}</h2>
@@ -955,20 +975,25 @@ export default function Profile({ nick }) {
                 )}
               </div>
               {tracking.error && <p className="text-sm text-loss">{t.failed(tracking.error)}</p>}
-              <EloChart points={history}
-                empty={tracked
-                  ? t.chartTracked
-                  : token
-                    ? t.chartAuthed
-                    : t.chartGuest} />
+              {/* Пока точек меньше двух, график пустой — вместо большой рамки одна строка. */}
+              {history.length >= 2
+                ? <EloChart points={history} />
+                : <p className="text-sm text-muted">{tracked ? t.chartTracked : token ? t.chartAuthed : t.chartGuest}</p>}
               <EloGoal key={player.nickname} nickname={player.nickname} elo={player.elo} history={history} isMe={isMe} />
-              <OverlayLink nickname={player.nickname} />
             </Card>
-
+            {/* Календарь активности и «сейчас и в прошлом» — грузятся, только когда раздел открыли. */}
+            <Activity key={`act-${player.nickname}`} nickname={player.nickname} />
+            {/* Виджет для OBS нужен только самому стримеру — в чужих профилях не показываем. */}
+            {isMe && <Card className="p-5 sm:p-7"><OverlayLink nickname={player.nickname} /></Card>}
+            </div>
           )}
 
-          {section === 'card' && <PlayerCard player={player} />}
-          {section === 'pro' && <ProLike nick={player.nickname} />}
+          {section === 'style' && (
+            <div className="flex flex-col gap-4">
+              <PlayerCard player={player} />
+              <ProLike nick={player.nickname} />
+            </div>
+          )}
           {section === 'maps' && <MapStats maps={player.maps} recentMaps={player.recent_maps} />}
           {/* Тиммейты и инвентарь грузятся отдельно, только когда раздел открыли. */}
           {section === 'mates' && <Teammates key={player.nickname} nickname={player.nickname} />}

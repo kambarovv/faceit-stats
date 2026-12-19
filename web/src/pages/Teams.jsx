@@ -34,6 +34,7 @@ const T = {
     failed: 'Не удалось загрузить данные FACEIT. Попробуй ещё раз через минуту',
     chance: 'Шанс на победу',
     favorite: (team, p) => `Фаворит — ${team}: ${p}%`,
+    uneven: (a, b) => `Команды неравные (${a} на ${b}) — шансы примерные.`,
     even: 'Команды примерно равны: 50 на 50',
     chanceHint: 'Оценка по формуле Эло из «силы» игроков: ELO плюс то, насколько уверенно каждый играет в своём лобби. Это прогноз, а не гарантия.',
     teamA: 'Твоя команда',
@@ -78,6 +79,7 @@ const T = {
     failed: 'Could not load FACEIT data. Try again in a minute',
     chance: 'Win chance',
     favorite: (team, p) => `Favorite — ${team}: ${p}%`,
+    uneven: (a, b) => `Teams are uneven (${a} vs ${b}) — the odds are rough.`,
     even: 'The teams are about even: 50/50',
     chanceHint: 'Estimated with the Elo formula from each player\'s strength: ELO plus how confidently they play in their own lobby. A prediction, not a guarantee.',
     teamA: 'Your team',
@@ -122,6 +124,7 @@ const T = {
     failed: "FACEIT ma'lumotlarini yuklab bo'lmadi. Bir daqiqadan keyin qayta urinib ko'r",
     chance: "G'alaba imkoniyati",
     favorite: (team, p) => `Favorit — ${team}: ${p}%`,
+    uneven: (a, b) => `Jamoalar teng emas (${a} ga ${b}) — imkoniyatlar taxminiy.`,
     even: 'Jamoalar taxminan teng: 50/50',
     chanceHint: "Elo formulasi bo'yicha o'yinchilar «kuchi»dan baholangan: ELO va har biri o'z lobbisida qanchalik ishonchli o'ynashi. Bu prognoz, kafolat emas.",
     teamA: 'Sening jamoang',
@@ -166,6 +169,7 @@ const T = {
     failed: 'Не вдалося завантажити дані FACEIT. Спробуй ще раз за хвилину',
     chance: 'Шанс на перемогу',
     favorite: (team, p) => `Фаворит — ${team}: ${p}%`,
+    uneven: (a, b) => `Команди нерівні (${a} на ${b}) — шанси приблизні.`,
     even: 'Команди приблизно рівні: 50 на 50',
     chanceHint: 'Оцінка за формулою Ело із «сили» гравців: ELO плюс те, наскільки впевнено кожен грає у своєму лобі. Це прогноз, а не гарантія.',
     teamA: 'Твоя команда',
@@ -210,6 +214,7 @@ const T = {
     failed: 'Não deu pra carregar os dados do FACEIT. Tente de novo em um minuto',
     chance: 'Chance de vitória',
     favorite: (team, p) => `Favorito — ${team}: ${p}%`,
+    uneven: (a, b) => `Times desiguais (${a} contra ${b}) — as chances são aproximadas.`,
     even: 'Os times estão equilibrados: 50/50',
     chanceHint: 'Estimativa pela fórmula Elo a partir da força de cada jogador: ELO mais o quanto ele joga com confiança no próprio lobby. É uma previsão, não uma garantia.',
     teamA: 'Seu time',
@@ -254,6 +259,7 @@ const T = {
     failed: 'No se pudieron cargar los datos de FACEIT. Inténtalo de nuevo en un minuto',
     chance: 'Probabilidad de ganar',
     favorite: (team, p) => `Favorito — ${team}: ${p}%`,
+    uneven: (a, b) => `Equipos desiguales (${a} contra ${b}) — las probabilidades son aproximadas.`,
     even: 'Los equipos están igualados: 50/50',
     chanceHint: 'Estimación con la fórmula Elo a partir de la fuerza de cada jugador: ELO más la seguridad con la que juega en su propio lobby. Es una predicción, no una garantía.',
     teamA: 'Tu equipo',
@@ -298,6 +304,7 @@ const T = {
     failed: 'FACEIT-Daten konnten nicht geladen werden. Versuch es in einer Minute nochmal',
     chance: 'Siegchance',
     favorite: (team, p) => `Favorit — ${team}: ${p}%`,
+    uneven: (a, b) => `Ungleiche Teams (${a} gegen ${b}) — die Chancen sind nur grob.`,
     even: 'Die Teams sind etwa gleich stark: 50/50',
     chanceHint: 'Geschätzt mit der Elo-Formel aus der „Stärke“ der Spieler: ELO plus wie souverän jeder in seiner eigenen Lobby spielt. Eine Prognose, keine Garantie.',
     teamA: 'Dein Team',
@@ -321,7 +328,7 @@ const T = {
     noEdge: 'Auf keiner Map ein klarer Vorteil',
     edge: e => `${e > 0 ? '+' : ''}${e.toFixed(0)}%`,
     players: 'Spieler',
-    playerLine: (level, elo) => `Lvl ${level} · ${elo} ELO`,
+    playerLine: (level, elo) => `Level ${level} · ${elo} ELO`,
   },
   pl: {
     title: 'Porównanie drużyn',
@@ -342,6 +349,7 @@ const T = {
     failed: 'Nie udało się załadować danych FACEIT. Spróbuj ponownie za minutę',
     chance: 'Szansa na wygraną',
     favorite: (team, p) => `Faworyt — ${team}: ${p}%`,
+    uneven: (a, b) => `Drużyny nierówne (${a} na ${b}) — szanse są przybliżone.`,
     even: 'Drużyny są mniej więcej równe: 50/50',
     chanceHint: 'Szacunek wg wzoru Elo z „siły” graczy: ELO plus to, jak pewnie każdy gra we własnym lobby. To prognoza, a nie gwarancja.',
     teamA: 'Twoja drużyna',
@@ -386,6 +394,7 @@ const T = {
     failed: 'FACEIT verileri yüklenemedi. Bir dakika sonra tekrar dene',
     chance: 'Kazanma şansı',
     favorite: (team, p) => `Favori — ${team}: ${p}%`,
+    uneven: (a, b) => `Takımlar eşit değil (${a} - ${b}) — şanslar yaklaşık.`,
     even: 'Takımlar aşağı yukarı eşit: 50/50',
     chanceHint: 'Oyuncuların “gücünden” Elo formülüyle tahmin edildi: ELO artı her birinin kendi lobisinde ne kadar güvenle oynadığı. Bu bir tahmin, garanti değil.',
     teamA: 'Senin takımın',
@@ -602,6 +611,9 @@ export default function Teams({ initialA = '', initialB = '' }) {
               <span className="text-accent">{t.teamA} · {chance}%</span>
               <span className="text-rival">{100 - chance}% · {t.teamB}</span>
             </div>
+            {data.a.players.length !== data.b.players.length && (
+              <p className="text-sm text-soft">{t.uneven(data.a.players.length, data.b.players.length)}</p>
+            )}
             <p className="text-xs text-muted">{t.chanceHint}</p>
           </Card>
 
@@ -654,7 +666,7 @@ export default function Teams({ initialA = '', initialB = '' }) {
                   <span className="text-soft">
                     {Object.entries(data[side].summary.roles).map(([role, n]) => `${roles[role] ?? role} × ${n}`).join(' · ')}
                   </span>
-                  <span className={data[side].summary.missing_role.length ? 'text-loss' : 'text-muted'}>
+                  <span className={data[side].summary.missing_role.length && data[side].players.length === 5 ? 'text-loss' : 'text-muted'}>
                     {data[side].summary.missing_role.length
                       ? t.missing(data[side].summary.missing_role.map(r => roles[r] ?? r).join(', '))
                       : t.allRoles}

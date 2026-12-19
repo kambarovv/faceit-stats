@@ -97,7 +97,7 @@ const T = {
   },
   de: {
     periods: [
-      { value: 'recent', label: 'Letzte 10 Spiele' },
+      { value: 'recent', label: 'Letzte 10 Matches' },
       { value: 'all', label: 'Gesamt' },
     ],
     matches: n => `${n} ${pl('de', n, { one: 'Spiel', other: 'Spiele' })}`,
@@ -184,7 +184,8 @@ function Bar({ stats, wins, color, right = false }) {
 // maps = { a: { all, recent }, b: { all, recent } } — как в ответе /api/compare.
 export default function CompareMaps({ maps, nickA, nickB }) {
   const t = useT(T)
-  const [period, setPeriod] = useState('recent')
+  // По умолчанию — всё время: за последние 10 матчей на карту выходит 1–2 игры, лучшую и худшую не выбрать.
+  const [period, setPeriod] = useState('all')
   if (!maps || (!maps.a.all?.length && !maps.b.all?.length)) return null
 
   // «Последние» — только если у обоих матчи загрузились и они есть.

@@ -16,7 +16,6 @@ const T = {
     notEnough: 'Мало матчей: стиль ещё не сложился. Сыграй хотя бы 20 матчей.',
     none: 'Список про сейчас недоступен — попробуй позже.',
     similar: 'Сравниваем стиль, а не силу: AWP, хедшоты, первые дуэли, флешки и гранаты',
-    you: 'Ты',
     image: 'Картинка',
     imageSaved: 'Картинка скачана',
     features: {
@@ -35,7 +34,6 @@ const T = {
     notEnough: 'Not enough matches yet: play at least 20 to get a style.',
     none: 'The pro list is unavailable right now — try again later.',
     similar: 'Style, not strength: AWP, headshots, opening duels, flashes and utility',
-    you: 'You',
     image: 'Image',
     imageSaved: 'Image saved',
     features: {
@@ -54,7 +52,6 @@ const T = {
     notEnough: "O'yinlar kam: uslub hali shakllanmagan. Kamida 20 ta o'yin o'yna.",
     none: "Pro ro'yxati hozir mavjud emas — keyinroq urinib ko'r.",
     similar: 'Kuch emas, uslub solishtiriladi: AWP, headshotlar, birinchi duellar, fleshlar va granatalar',
-    you: 'Sen',
     image: 'Rasm',
     imageSaved: 'Rasm yuklab olindi',
     features: {
@@ -73,7 +70,6 @@ const T = {
     notEnough: 'Замало матчів: стиль ще не склався. Зіграй хоча б 20 матчів.',
     none: 'Список про зараз недоступний — спробуй пізніше.',
     similar: 'Порівнюємо стиль, а не силу: AWP, хедшоти, перші дуелі, флешки та гранати',
-    you: 'Ти',
     image: 'Картинка',
     imageSaved: 'Картинку завантажено',
     features: {
@@ -92,7 +88,6 @@ const T = {
     notEnough: 'Poucas partidas ainda: jogue pelo menos 20 para definir um estilo.',
     none: 'A lista de pros não está disponível agora — tente mais tarde.',
     similar: 'Estilo, não força: AWP, headshots, primeiros duelos, flashes e utilitárias',
-    you: 'Você',
     image: 'Imagem',
     imageSaved: 'Imagem baixada',
     features: {
@@ -111,7 +106,6 @@ const T = {
     notEnough: 'Aún hay pocas partidas: juega al menos 20 para definir tu estilo.',
     none: 'La lista de pros no está disponible ahora — inténtalo más tarde.',
     similar: 'Estilo, no fuerza: AWP, headshots, primeros duelos, flashes y utilidad',
-    you: 'Tú',
     image: 'Imagen',
     imageSaved: 'Imagen descargada',
     features: {
@@ -130,7 +124,6 @@ const T = {
     notEnough: 'Noch zu wenige Spiele: Spiel mindestens 20, damit ein Stil erkennbar ist.',
     none: 'Die Pro-Liste ist gerade nicht verfügbar — versuch es später nochmal.',
     similar: 'Stil, nicht Stärke: AWP, Headshots, Opening-Duelle, Flashes und Utility',
-    you: 'Du',
     image: 'Bild',
     imageSaved: 'Bild heruntergeladen',
     features: {
@@ -149,7 +142,6 @@ const T = {
     notEnough: 'Za mało meczów: styl jeszcze się nie ukształtował. Zagraj co najmniej 20 meczów.',
     none: 'Lista pro jest teraz niedostępna — spróbuj później.',
     similar: 'Porównujemy styl, nie siłę: AWP, headshoty, pierwsze pojedynki, flashe i granaty',
-    you: 'Ty',
     image: 'Obrazek',
     imageSaved: 'Obrazek pobrany',
     features: {
@@ -168,7 +160,6 @@ const T = {
     notEnough: 'Henüz yeterli maç yok: tarzının belirlenmesi için en az 20 maç oyna.',
     none: 'Pro listesi şu an kullanılamıyor — daha sonra tekrar dene.',
     similar: 'Güç değil, tarz: AWP, headshot, ilk düellolar, flaşlar ve utility',
-    you: 'Sen',
     image: 'Görsel',
     imageSaved: 'Görsel indirildi',
     features: {
@@ -239,7 +230,7 @@ export default function ProLike({ nick }) {
           <thead>
             <tr className="text-left text-muted">
               <th className="py-2 font-medium" />
-              <th className="py-2 text-right font-medium">{t.you}</th>
+              <th className="max-w-24 truncate py-2 text-right font-medium">{nick}</th>
               <th className="py-2 text-right font-medium">{best.nickname}</th>
             </tr>
           </thead>

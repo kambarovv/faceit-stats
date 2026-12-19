@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
 import { useT } from '../lang'
+import { RankingsSwitch } from '../components/PageSwitch'
 import { Avatar, Card } from '../components/ui'
 import { compareHref, playerHref } from '../route'
 import { useAuth } from '../useAuth'
@@ -13,10 +14,9 @@ const T = {
     subtitle: 'Топовые команды CS2 и FACEIT-аккаунты их игроков',
     loading: 'Загрузка…',
     empty: 'Не удалось загрузить список. Попробуй чуть позже.',
-    verdict: (team, elo) => `Самый высокий средний ELO — у ${team}: ${elo}`,
     avg: 'средний ELO',
     level: n => `${n} ур.`,
-    partial: (n, total) => `Найдено аккаунтов: ${n} из ${total} — средний ELO по ним`,
+    partial: (n, total) => `${n} из ${total} аккаунтов найдено`,
     compare: nick => `Сравнить себя с ${nick}`,
     note: 'Показываем только подтверждённые аккаунты FACEIT. Составы команд меняются — список обновляем вручную.',
   },
@@ -25,10 +25,9 @@ const T = {
     subtitle: 'Top CS2 teams and their players’ FACEIT accounts',
     loading: 'Loading…',
     empty: 'Couldn’t load the list. Try again a bit later.',
-    verdict: (team, elo) => `Highest average ELO: ${team}, ${elo}`,
     avg: 'average ELO',
     level: n => `lvl ${n}`,
-    partial: (n, total) => `${n} of ${total} accounts found — average is over them`,
+    partial: (n, total) => `${n} of ${total} accounts found`,
     compare: nick => `Compare yourself with ${nick}`,
     note: 'Only verified FACEIT accounts are shown. Rosters change — the list is updated by hand.',
   },
@@ -37,10 +36,9 @@ const T = {
     subtitle: "Eng kuchli CS2 jamoalari va ularning o'yinchilari FACEIT akkauntlari",
     loading: 'Yuklanmoqda…',
     empty: "Ro'yxatni yuklab bo'lmadi. Birozdan keyin urinib ko'r.",
-    verdict: (team, elo) => `Eng yuqori o'rtacha ELO — ${team}: ${elo}`,
     avg: "o'rtacha ELO",
     level: n => `${n}-daraja`,
-    partial: (n, total) => `Topilgan akkauntlar: ${n} / ${total} — o'rtacha ELO shular bo'yicha`,
+    partial: (n, total) => `${n} / ${total} akkaunt topildi`,
     compare: nick => `O'zingni ${nick} bilan solishtir`,
     note: "Faqat tasdiqlangan FACEIT akkauntlari ko'rsatiladi. Jamoa tarkiblari o'zgaradi — ro'yxatni qo'lda yangilaymiz.",
   },
@@ -49,10 +47,9 @@ const T = {
     subtitle: 'Топові команди CS2 і FACEIT-акаунти їхніх гравців',
     loading: 'Завантаження…',
     empty: 'Не вдалося завантажити список. Спробуй трохи пізніше.',
-    verdict: (team, elo) => `Найвищий середній ELO — у ${team}: ${elo}`,
     avg: 'середній ELO',
     level: n => `${n} рів.`,
-    partial: (n, total) => `Знайдено акаунтів: ${n} з ${total} — середній ELO за ними`,
+    partial: (n, total) => `${n} з ${total} акаунтів знайдено`,
     compare: nick => `Порівняти себе з ${nick}`,
     note: 'Показуємо лише підтверджені акаунти FACEIT. Склади команд змінюються — список оновлюємо вручну.',
   },
@@ -61,10 +58,9 @@ const T = {
     subtitle: 'Os melhores times de CS2 e as contas FACEIT dos seus jogadores',
     loading: 'Carregando…',
     empty: 'Não foi possível carregar a lista. Tente de novo daqui a pouco.',
-    verdict: (team, elo) => `Maior ELO médio: ${team}, ${elo}`,
     avg: 'ELO médio',
     level: n => `nível ${n}`,
-    partial: (n, total) => `${n} de ${total} contas encontradas — a média é sobre elas`,
+    partial: (n, total) => `${n} de ${total} contas encontradas`,
     compare: nick => `Comparar você com ${nick}`,
     note: 'Só mostramos contas verificadas da FACEIT. Os elencos mudam — a lista é atualizada à mão.',
   },
@@ -73,10 +69,9 @@ const T = {
     subtitle: 'Los mejores equipos de CS2 y las cuentas de FACEIT de sus jugadores',
     loading: 'Cargando…',
     empty: 'No se pudo cargar la lista. Inténtalo de nuevo en un rato.',
-    verdict: (team, elo) => `ELO medio más alto: ${team}, ${elo}`,
     avg: 'ELO medio',
     level: n => `nivel ${n}`,
-    partial: (n, total) => `${n} de ${total} cuentas encontradas — la media es sobre ellas`,
+    partial: (n, total) => `${n} de ${total} cuentas encontradas`,
     compare: nick => `Compararte con ${nick}`,
     note: 'Solo mostramos cuentas verificadas de FACEIT. Las plantillas cambian — la lista se actualiza a mano.',
   },
@@ -85,10 +80,9 @@ const T = {
     subtitle: 'Top-CS2-Teams und die FACEIT-Accounts ihrer Spieler',
     loading: 'Lädt…',
     empty: 'Die Liste konnte nicht geladen werden. Versuch es gleich nochmal.',
-    verdict: (team, elo) => `Höchstes Durchschnitts-ELO: ${team}, ${elo}`,
     avg: 'Durchschnitts-ELO',
     level: n => `Lvl ${n}`,
-    partial: (n, total) => `${n} von ${total} Accounts gefunden — der Durchschnitt bezieht sich auf sie`,
+    partial: (n, total) => `${n} von ${total} Accounts gefunden`,
     compare: nick => `Dich mit ${nick} vergleichen`,
     note: 'Wir zeigen nur verifizierte FACEIT-Accounts. Lineups ändern sich — die Liste wird von Hand gepflegt.',
   },
@@ -97,10 +91,9 @@ const T = {
     subtitle: 'Topowe drużyny CS2 i konta FACEIT ich graczy',
     loading: 'Ładowanie…',
     empty: 'Nie udało się wczytać listy. Spróbuj za chwilę.',
-    verdict: (team, elo) => `Najwyższe średnie ELO: ${team}, ${elo}`,
     avg: 'średnie ELO',
     level: n => `poz. ${n}`,
-    partial: (n, total) => `Znaleziono kont: ${n} z ${total} — średnia z nich`,
+    partial: (n, total) => `${n} z ${total} kont znaleziono`,
     compare: nick => `Porównaj się z ${nick}`,
     note: 'Pokazujemy tylko zweryfikowane konta FACEIT. Składy się zmieniają — listę aktualizujemy ręcznie.',
   },
@@ -109,10 +102,9 @@ const T = {
     subtitle: 'En iyi CS2 takımları ve oyuncularının FACEIT hesapları',
     loading: 'Yükleniyor…',
     empty: 'Liste yüklenemedi. Biraz sonra tekrar dene.',
-    verdict: (team, elo) => `En yüksek ortalama ELO: ${team}, ${elo}`,
     avg: 'ortalama ELO',
     level: n => `Svy ${n}`,
-    partial: (n, total) => `${total} hesaptan ${n} tanesi bulundu — ortalama bunlara göre`,
+    partial: (n, total) => `${total} hesaptan ${n} tanesi bulundu`,
     compare: nick => `Kendini ${nick} ile karşılaştır`,
     note: 'Sadece doğrulanmış FACEIT hesapları gösterilir. Kadrolar değişir — liste elle güncellenir.',
   },
@@ -129,8 +121,13 @@ export default function Pros() {
     getJSON('/api/pros').then(d => setTeams(d.teams ?? [])).catch(e => setError(e.message))
   }, [])
 
+  // Сервер сортирует по среднему ELO. Если найдено меньше 3 аккаунтов, «средний» — это 1–2 случайных игрока,
+  // поэтому такие команды ставим в конец (sort устойчивый — внутри групп порядок сохраняется).
+  const ranked = teams ? [...teams].sort((a, b) => (a.players.length < 3) - (b.players.length < 3)) : []
+
   return (
     <div className="flex flex-col gap-7">
+      <RankingsSwitch active="pros" />
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
         <p className="text-muted">{t.subtitle}</p>
@@ -142,13 +139,8 @@ export default function Pros() {
 
       {teams?.length > 0 && (
         <>
-          {/* Вывод сверху: команды уже отсортированы сервером по среднему ELO. */}
-          <Card className="px-5 sm:px-7 py-6">
-            <p className="font-display text-lg font-bold">{t.verdict(teams[0].team, teams[0].avg_elo)}</p>
-          </Card>
-
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-4">
-            {teams.map(team => (
+            {ranked.map(team => (
               <Card key={team.team} className="flex flex-col gap-3 p-6">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-xl font-extrabold">{team.team}</h2>
@@ -169,7 +161,8 @@ export default function Pros() {
                           {p.country}
                         </span>
                       )}
-                      <span className="w-12 text-right text-xs text-muted">{t.level(p.level)}</span>
+                      {/* У про почти всегда 10 уровень — показываем, только если ниже. */}
+                      {p.level < 10 && <span className="w-12 text-right text-xs text-muted">{t.level(p.level)}</span>}
                       <span className="w-12 text-right font-display font-bold tabular-nums">{p.elo}</span>
                       {myNick && (
                         <a href={compareHref(myNick, p.nickname)} aria-label={t.compare(p.nickname)} title={t.compare(p.nickname)}

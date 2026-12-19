@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
+import { RankingsSwitch } from '../components/PageSwitch'
 import { Card, Segmented } from '../components/ui'
 import { useT } from '../lang'
 import { compareHref, go, pageHref, playerHref } from '../route'
 import { useAuth } from '../useAuth'
-import { LEVEL_MIN } from '../levels'
 
 // Регионы FACEIT. Порядок — как на кнопках.
 const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
@@ -13,13 +13,7 @@ const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 const COUNTRIES_MAIN = ['uz', 'ru', 'kz', 'ua', 'by', 'kg', 'az', 'ge', 'am', 'tj', 'tm']
 const COUNTRIES_OTHER = ['tr', 'pl', 'de', 'fr', 'gb', 'se', 'dk', 'fi', 'br', 'us']
 
-// В рейтинге FACEIT уровень иногда приходит как 0 — тогда считаем его по ELO.
-function levelOf(p) {
-  if (p.skill_level > 0) return p.skill_level
-  let level = 1
-  LEVEL_MIN.forEach((min, i) => { if (p.faceit_elo >= min) level = i + 1 })
-  return level
-}
+const SHOWN = 25
 
 const T = {
   ru: {
@@ -52,6 +46,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Лидер ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Лучший игрок ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Вы на ${pos}-м месте`,
+    showAll: n => `Показать всех (${n})`,
     loading: 'Загружаю рейтинг…',
     empty: (country, region) => `В рейтинге ${region.of} нет игроков из страны «${country}». Попробуй другой регион.`,
     emptyRegion: 'Рейтинг пока пуст.',
@@ -93,6 +88,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Top player in ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Best player from ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `You're #${pos}`,
+    showAll: n => `Show all ${n}`,
     loading: 'Loading the leaderboard…',
     empty: (country, region) => `No players from ${country} in the ${region.name} leaderboard. Try another region.`,
     emptyRegion: 'The leaderboard is empty for now.',
@@ -134,6 +130,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `${region.of} yetakchisi — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `${region.in} ${country} eng yaxshi o'yinchisi — ${nick}, ${elo} ELO`,
     youAre: pos => `Sen ${pos}-o'rindasan`,
+    showAll: n => `Hammasini ko'rsatish (${n})`,
     loading: 'Reyting yuklanmoqda…',
     empty: (country, region) => `${region.of} reytingida «${country}» o'yinchilari yo'q. Boshqa regionni tanla.`,
     emptyRegion: "Reyting hozircha bo'sh.",
@@ -175,6 +172,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Лідер ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Найкращий гравець ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Ти на ${pos}-му місці`,
+    showAll: n => `Показати всіх (${n})`,
     loading: 'Завантажую рейтинг…',
     empty: (country, region) => `У рейтингу ${region.of} немає гравців з країни «${country}». Спробуй інший регіон.`,
     emptyRegion: 'Рейтинг поки порожній.',
@@ -216,6 +214,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Líder ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Melhor jogador ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Você está em #${pos}`,
+    showAll: n => `Mostrar todos (${n})`,
     loading: 'Carregando o ranking…',
     empty: (country, region) => `Nenhum jogador de ${country} no ranking ${region.of}. Tente outra região.`,
     emptyRegion: 'O ranking está vazio por enquanto.',
@@ -257,6 +256,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Líder ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Mejor jugador ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Estás en el puesto #${pos}`,
+    showAll: n => `Mostrar todos (${n})`,
     loading: 'Cargando el ranking…',
     empty: (country, region) => `No hay jugadores de ${country} en el ranking ${region.of}. Prueba otra región.`,
     emptyRegion: 'El ranking está vacío por ahora.',
@@ -298,6 +298,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Nr. 1 in ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Bester Spieler ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Du bist auf Platz ${pos}`,
+    showAll: n => `Alle ${n} anzeigen`,
     loading: 'Lade die Rangliste…',
     empty: (country, region) => `Keine Spieler aus „${country}“ in der Rangliste für ${region.name}. Probier eine andere Region.`,
     emptyRegion: 'Die Rangliste ist noch leer.',
@@ -339,6 +340,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `Lider ${region.of} — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `Najlepszy gracz ${country} ${region.in} — ${nick}, ${elo} ELO`,
     youAre: pos => `Jesteś na ${pos}. miejscu`,
+    showAll: n => `Pokaż wszystkich (${n})`,
     loading: 'Wczytuję ranking…',
     empty: (country, region) => `W rankingu ${region.of} nie ma graczy z kraju „${country}”. Spróbuj innego regionu.`,
     emptyRegion: 'Ranking jest na razie pusty.',
@@ -380,6 +382,7 @@ const T = {
     leaderRegion: (region, nick, elo) => `${region.of} lideri — ${nick}, ${elo} ELO`,
     leaderCountry: (country, region, nick, elo) => `${region.in} ${country} en iyi oyuncusu — ${nick}, ${elo} ELO`,
     youAre: pos => `${pos}. sıradasın`,
+    showAll: n => `Tümünü göster (${n})`,
     loading: 'Sıralama yükleniyor…',
     empty: (country, region) => `${region.name} sıralamasında "${country}" oyuncusu yok. Başka bir bölge dene.`,
     emptyRegion: 'Sıralama şimdilik boş.',
@@ -410,6 +413,8 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Сначала первые 25 — сто строк подряд на телефоне слишком длинно.
+  const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -432,11 +437,14 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
   const leader = players[0]
   const myNick = me?.faceit_nickname?.toLowerCase()
   const mine = myNick ? players.find(p => p.nickname.toLowerCase() === myNick) : null
+  // Ты ниже 25-го места — показываем сразу всех, чтобы было видно свою строку.
+  const shown = showAll || mine?.position > SHOWN ? players : players.slice(0, SHOWN)
 
   const selectClass = 'h-12 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-[15px] text-white outline-none'
 
   return (
     <div className="flex flex-col gap-7">
+      <RankingsSwitch active="top" />
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-4xl font-extrabold tracking-tight">{t.title}</h1>
         <p className="text-muted">{t.subtitle}</p>
@@ -476,15 +484,8 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
 
       {leader && (
         <>
-          {/* Сначала вывод одной строкой, потом таблица. */}
-          <Card className="flex flex-col gap-1.5 p-6 sm:p-7">
-            <p className="font-display text-xl font-bold">
-              {country
-                ? t.leaderCountry(countryNames[1], regionText, leader.nickname, leader.faceit_elo)
-                : t.leaderRegion(regionText, leader.nickname, leader.faceit_elo)}
-            </p>
-            {mine && <p className="text-sm text-accent">{t.youAre(mine.position)}</p>}
-          </Card>
+          {/* Лидер и так первый в таблице — отдельной карточкой показываем только твоё место. */}
+          {mine && <p className="text-sm font-semibold text-accent">{t.youAre(mine.position)}</p>}
 
           <Card className="p-4 sm:p-7">
             <div className="overflow-x-auto">
@@ -494,7 +495,6 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                     <th scope="col" className="w-10 px-2 py-3 font-medium">{t.pos}</th>
                     <th scope="col" className="px-2 py-3 font-medium">{t.player}</th>
                     <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.country}</th>
-                    <th scope="col" className="hidden px-2 py-3 font-medium sm:table-cell">{t.level}</th>
                     <th scope="col" className="px-2 py-3 text-right font-medium">ELO</th>
                     {me?.faceit_nickname && (
                       <th scope="col" className="px-2 py-3"><span className="sr-only">{t.actions}</span></th>
@@ -502,7 +502,7 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                   </tr>
                 </thead>
                 <tbody>
-                  {players.map(p => {
+                  {shown.map(p => {
                     const isMe = p.nickname.toLowerCase() === myNick
                     return (
                       <tr key={p.player_id} className={`border-t border-white/5 ${isMe ? 'bg-accent/10' : ''}`}>
@@ -514,7 +514,7 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                           <span className="flex min-w-0 items-center gap-2.5">
                             <a href={playerHref(p.nickname)} className="flex min-h-11 min-w-0 flex-col justify-center font-semibold hover:text-accent">
                               <span className="truncate">{p.nickname}</span>
-                              <span className="text-xs font-normal text-muted sm:hidden">{(p.country || '').toUpperCase()} · {levelOf(p)}</span>
+                              <span className="text-xs font-normal text-muted sm:hidden">{(p.country || '').toUpperCase()}</span>
                             </a>
                             {isMe && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-soft">{t.you}</span>}
                           </span>
@@ -525,7 +525,6 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                             {(p.country || '').toUpperCase()}
                           </span>
                         </td>
-                        <td className="hidden px-2 py-3 tabular-nums sm:table-cell">{levelOf(p)}</td>
                         <td className="px-2 py-3 text-right font-display font-bold tabular-nums">{p.faceit_elo}</td>
                         {me?.faceit_nickname && (
                           <td className="px-2 py-1.5">
@@ -549,6 +548,12 @@ export default function Top({ region: regionProp = 'eu', country: countryProp = 
                 </tbody>
               </table>
             </div>
+            {shown.length < players.length && (
+              <button type="button" onClick={() => setShowAll(true)}
+                className="mt-3 h-11 w-full rounded-xl border border-white/10 text-sm font-semibold text-soft hover:text-white">
+                {t.showAll(players.length)}
+              </button>
+            )}
           </Card>
         </>
       )}

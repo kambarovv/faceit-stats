@@ -19,7 +19,9 @@
 // Вкладки меню. Подписи на двух языках — в App.jsx.
 // 'picker' (пик карт) пока спрятан: страница работает по прямой ссылке /picker, но в меню её нет.
 // Вернуть — добавить 'picker' сюда, в sitemap и убрать NoIndex в internal/web/texts.go.
-export const TABS = ['profile', 'compare', 'wrapped', 'top', 'pros', 'friends', 'info']
+// «Рейтинги» (top) открывают ТОП-100, «Про» — вкладка внутри них; «Справка» (info) — ссылкой со страницы статей;
+// «Итоги года» (wrapped) — кнопкой в профиле и на главной.
+export const TABS = ['profile', 'compare', 'top', 'friends', 'guides']
 const PAGES = ['compare', 'teams', 'picker', 'wrapped', 'top', 'pros', 'friends', 'info', 'settings', 'privacy', 'guides']
 export const REGIONS = ['eu', 'na', 'sa', 'sea', 'oce']
 const EMAIL_LINKS = ['verify', 'reset', 'unsubscribe']

@@ -65,8 +65,11 @@ type fakeStore struct {
 	Store
 }
 
-func (fakeStore) SaveElo(context.Context, string, string, int, int) error              { return nil }
-func (fakeStore) IsTracked(context.Context, string) (bool, error)                      { return false, nil }
+func (fakeStore) SaveElo(context.Context, string, string, int, int) error { return nil }
+func (fakeStore) IsTracked(context.Context, string) (bool, error)         { return false, nil }
+func (fakeStore) History(context.Context, string) ([]storage.EloPoint, error) {
+	return []storage.EloPoint{{Elo: 1500, RecordedAt: time.Now().AddDate(0, 0, -45)}}, nil
+}
 func (fakeStore) SaveInventoryValue(context.Context, string, float64, int, bool) error { return nil }
 func (fakeStore) InventoryHistory(context.Context, string, time.Time) ([]storage.InventoryPoint, error) {
 	return []storage.InventoryPoint{}, nil
@@ -395,5 +398,36 @@ func TestWrappedHandler(t *testing.T) {
 	h.Wrapped(rec, req)
 	if rec.Code != 200 {
 		t.Errorf("повторный запрос не из кэша: %d", rec.Code)
+	}
+}
+
+func TestActivityHandler(t *testing.T) {
+	now := time.Now()
+	// 10 матчей сегодня (8 побед) и 10 матчей ~40 дней назад (все поражения)
+	var matches []faceit.Match
+	for i := range 10 {
+		matches = append(matches, faceit.Match{Result: i < 8, KD: 1.5, PlayedAt: now.Add(-time.Duration(i) * time.Minute)})
+	}
+	for i := range 10 {
+		matches = append(matches, faceit.Match{Result: false, KD: 0.8, PlayedAt: now.AddDate(0, 0, -40).Add(-time.Duration(i) * time.Minute)})
+	}
+	h := New(&fakeFaceit{matches: matches}, fakeStore{})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/player/aeng1/activity?tz=0", nil)
+	req.SetPathValue("nick", "aeng1")
+	h.Activity(rec, req)
+	var out ActivityResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if len(out.Days) == 0 || out.Days[len(out.Days)-1].Wins == 0 {
+		t.Errorf("days = %+v", out.Days)
+	}
+	if out.Now == nil || out.Now.Matches != 20 {
+		t.Errorf("now = %+v, want 20 matches", out.Now)
+	}
+	// месяц назад были только поражения; 3 и 6 месяцев назад матчей нет — их не отдаём
+	if len(out.Past) != 1 || out.Past[0].Months != 1 || out.Past[0].Form.WinRate != 0 || out.Past[0].Elo != 1500 {
+		t.Errorf("past = %+v", out.Past)
 	}
 }

@@ -105,7 +105,7 @@ export default function Overlay({ nick }) {
           <div className="text-soft">
             {t.last}: <span className={`font-semibold ${data.last.win ? 'text-accent' : 'text-loss'}`}>
               {data.last.win ? t.win : t.loss}
-            </span> {mapName(data.last.map)} {data.last.score} · {data.last.kills}/{data.last.deaths}
+            </span> {mapName(data.last.map)} {data.last.score} · {data.last.kills}–{data.last.deaths} <span className="opacity-70">K–D</span>
           </div>
         )}
       </div>

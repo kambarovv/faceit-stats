@@ -100,7 +100,7 @@ const T = {
     avg: n => `Ø-Winrate ${n}%, gesamt`,
     periodLabel: 'Zeitraum der Map-Statistik',
     map: 'Map',
-    matches: 'Spiele',
+    matches: 'Matches',
     winRate: 'Winrate',
   },
   pl: {
@@ -158,7 +158,8 @@ function Tag({ kind }) {
 export default function MapStats({ maps: allMaps, recentMaps }) {
   const t = useT(T)
   const { lang } = useLang()
-  const [period, setPeriod] = useState('recent')
+  // По умолчанию — всё время: за последние 10 матчей на карту выходит 1–2 игры, лучшую и худшую не выбрать.
+  const [period, setPeriod] = useState('all')
   if (!allMaps?.length) return null
 
   const hasRecent = recentMaps?.length > 0

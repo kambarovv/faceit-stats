@@ -95,7 +95,7 @@ export default function OverlayLink({ nickname }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-white/5 pt-5">
+    <div className="flex flex-col gap-3">
       <h3 className="font-display text-lg font-bold">{t.title}</h3>
       <p className="text-sm text-soft">{t.text}</p>
       <div className="flex flex-wrap items-center gap-2">

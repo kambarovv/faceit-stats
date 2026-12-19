@@ -1,24 +1,29 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useAuth } from './useAuth'
 import { LANGS, LANG_NAMES, useLang, useT } from './lang'
 import { Avatar } from './components/ui'
 import Profile from './pages/Profile'
-import Compare from './pages/Compare'
-import Friends from './pages/Friends'
-import Login from './pages/Login'
-import Info from './pages/Info'
-import Settings from './pages/Settings'
-import Privacy from './pages/Privacy'
-import Unsubscribe from './pages/Unsubscribe'
-import { Guide, Guides } from './pages/Guides'
-import Picker from './pages/Picker'
-import Top from './pages/Top'
-import Pros from './pages/Pros'
-import Teams from './pages/Teams'
 import { useInstall } from './useInstall'
-import Wrapped from './pages/Wrapped'
-import Overlay from './pages/Overlay'
-import { ResetPassword, VerifyEmail } from './pages/EmailLink'
+
+// Профиль — в основном файле: с него начинается большинство заходов. Остальные страницы
+// грузятся отдельными файлами, только когда их открыли (lazy) — так первая загрузка заметно легче.
+const Compare = lazy(() => import('./pages/Compare'))
+const Friends = lazy(() => import('./pages/Friends'))
+const Login = lazy(() => import('./pages/Login'))
+const Info = lazy(() => import('./pages/Info'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'))
+const Guides = lazy(() => import('./pages/Guides').then(m => ({ default: m.Guides })))
+const Guide = lazy(() => import('./pages/Guides').then(m => ({ default: m.Guide })))
+const Picker = lazy(() => import('./pages/Picker'))
+const Top = lazy(() => import('./pages/Top'))
+const Pros = lazy(() => import('./pages/Pros'))
+const Teams = lazy(() => import('./pages/Teams'))
+const Wrapped = lazy(() => import('./pages/Wrapped'))
+const Overlay = lazy(() => import('./pages/Overlay'))
+const ResetPassword = lazy(() => import('./pages/EmailLink').then(m => ({ default: m.ResetPassword })))
+const VerifyEmail = lazy(() => import('./pages/EmailLink').then(m => ({ default: m.VerifyEmail })))
 import { TABS, go, pageHref, parseRoute } from './route'
 
 // Год для «Итогов года» во вкладке меню. Берём при загрузке страницы.
@@ -26,7 +31,7 @@ const YEAR = new Date().getFullYear()
 
 const T = {
   ru: {
-    tabs: { profile: 'Профиль', compare: 'Сравнение', picker: 'Пик карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзья', info: 'Справка', wrapped: `Итоги ${YEAR}` },
+    tabs: { profile: 'Профиль', compare: 'Сравнение', picker: 'Пик карт', top: 'Рейтинги', pros: 'Про', friends: 'Друзья', info: 'Справка', wrapped: `Итоги ${YEAR}` },
     install: "Установить приложение",
     installIos: "На iPhone: «Поделиться» → «На экран „Домой“»",
     menu: 'Главное меню',
@@ -42,7 +47,7 @@ const T = {
       settings: 'Настройки', privacy: 'Конфиденциальность', guides: 'Статьи' },
   },
   en: {
-    tabs: { profile: 'Profile', compare: 'Compare', picker: 'Map picker', top: 'Top 100', pros: 'Pros', friends: 'Friends', info: 'Guide', wrapped: `${YEAR} Wrapped` },
+    tabs: { profile: 'Profile', compare: 'Compare', picker: 'Map picker', top: 'Rankings', pros: 'Pros', friends: 'Friends', info: 'Guide', wrapped: `${YEAR} Wrapped` },
     install: "Install app",
     installIos: "On iPhone: Share → Add to Home Screen",
     menu: 'Main menu',
@@ -58,7 +63,7 @@ const T = {
       settings: 'Settings', privacy: 'Privacy', guides: 'Guides' },
   },
   uz: {
-    tabs: { profile: 'Profil', compare: 'Taqqoslash', picker: 'Karta tanlash', top: 'TOP-100', pros: 'Pro', friends: "Do'stlar", info: 'Yordam', wrapped: `${YEAR} yakuni` },
+    tabs: { profile: 'Profil', compare: 'Taqqoslash', picker: 'Karta tanlash', top: 'Reytinglar', pros: 'Pro', friends: "Do'stlar", info: 'Yordam', wrapped: `${YEAR} yakuni` },
     install: "Ilovani o'rnatish",
     installIos: "iPhone'da: «Ulashish» → «Bosh ekranga»",
     menu: 'Asosiy menyu',
@@ -74,7 +79,7 @@ const T = {
       settings: 'Sozlamalar', privacy: 'Maxfiylik', guides: 'Maqolalar' },
   },
   uk: {
-    tabs: { profile: 'Профіль', compare: 'Порівняння', picker: 'Пік карт', top: 'ТОП-100', pros: 'Про', friends: 'Друзі', info: 'Довідка', wrapped: `Підсумки ${YEAR}` },
+    tabs: { profile: 'Профіль', compare: 'Порівняння', picker: 'Пік карт', top: 'Рейтинги', pros: 'Про', friends: 'Друзі', info: 'Довідка', wrapped: `Підсумки ${YEAR}` },
     install: "Встановити застосунок",
     installIos: "На iPhone: «Поділитися» → «На початковий екран»",
     menu: 'Головне меню',
@@ -90,7 +95,7 @@ const T = {
       settings: 'Налаштування', privacy: 'Конфіденційність', guides: 'Статті' },
   },
   pt: {
-    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ajuda', wrapped: `Resumo ${YEAR}` },
+    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Rankings', pros: 'Pros', friends: 'Amigos', info: 'Ajuda', wrapped: `Resumo ${YEAR}` },
     install: "Instalar app",
     installIos: "No iPhone: Compartilhar → Adicionar à Tela de Início",
     menu: 'Menu principal',
@@ -106,7 +111,7 @@ const T = {
       settings: 'Configurações', privacy: 'Privacidade', guides: 'Guias' },
   },
   es: {
-    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Top 100', pros: 'Pros', friends: 'Amigos', info: 'Ayuda', wrapped: `Resumen ${YEAR}` },
+    tabs: { profile: 'Perfil', compare: 'Comparar', picker: 'Pick de mapas', top: 'Rankings', pros: 'Pros', friends: 'Amigos', info: 'Ayuda', wrapped: `Resumen ${YEAR}` },
     install: "Instalar app",
     installIos: "En iPhone: Compartir → Añadir a pantalla de inicio",
     menu: 'Menú principal',
@@ -122,7 +127,7 @@ const T = {
       settings: 'Ajustes', privacy: 'Privacidad', guides: 'Guías' },
   },
   de: {
-    tabs: { profile: 'Profil', compare: 'Vergleich', picker: 'Map-Pick', top: 'Top 100', pros: 'Pros', friends: 'Freunde', info: 'Hilfe', wrapped: `Rückblick ${YEAR}` },
+    tabs: { profile: 'Profil', compare: 'Vergleich', picker: 'Map-Pick', top: 'Ranglisten', pros: 'Pros', friends: 'Freunde', info: 'Hilfe', wrapped: `Rückblick ${YEAR}` },
     install: "App installieren",
     installIos: "Auf dem iPhone: Teilen → Zum Home-Bildschirm",
     menu: 'Hauptmenü',
@@ -138,7 +143,7 @@ const T = {
       settings: 'Einstellungen', privacy: 'Datenschutz', guides: 'Guides' },
   },
   pl: {
-    tabs: { profile: 'Profil', compare: 'Porównanie', picker: 'Pick map', top: 'TOP 100', pros: 'Pro', friends: 'Znajomi', info: 'Pomoc', wrapped: `Wrapped ${YEAR}` },
+    tabs: { profile: 'Profil', compare: 'Porównanie', picker: 'Pick map', top: 'Rankingi', pros: 'Pro', friends: 'Znajomi', info: 'Pomoc', wrapped: `Wrapped ${YEAR}` },
     install: "Zainstaluj aplikację",
     installIos: "Na iPhonie: Udostępnij → Do ekranu początkowego",
     menu: 'Menu główne',
@@ -154,7 +159,7 @@ const T = {
       settings: 'Ustawienia', privacy: 'Prywatność', guides: 'Poradniki' },
   },
   tr: {
-    tabs: { profile: 'Profil', compare: 'Karşılaştır', picker: 'Harita seçimi', top: 'Top 100', pros: 'Pro', friends: 'Arkadaşlar', info: 'Yardım', wrapped: `${YEAR} Özeti` },
+    tabs: { profile: 'Profil', compare: 'Karşılaştır', picker: 'Harita seçimi', top: 'Sıralamalar', pros: 'Pro', friends: 'Arkadaşlar', info: 'Yardım', wrapped: `${YEAR} Özeti` },
     install: "Uygulamayı yükle",
     installIos: "iPhone'da: Paylaş → Ana Ekrana Ekle",
     menu: 'Ana menü',
@@ -218,8 +223,9 @@ export default function App() {
   const [route, setRoute] = useState(() => parseRoute())
   const tab = route.tab
   const { canInstall, iosHint, install } = useInstall()
-  // «Команды» — часть «Сравнения»: в меню подсвечиваем его.
-  const navTab = tab === 'teams' ? 'compare' : tab
+  // Какой пункт меню подсвечивать: «Команды» — часть «Сравнения», «Про» — часть «Рейтингов»,
+  // справка и отдельная статья — часть «Статей».
+  const navTab = { teams: 'compare', pros: 'top', info: 'guides', guide: 'guides' }[tab] ?? tab
 
   // Следим за адресом: переход внутри сайта (go → locationchange) и кнопки «назад/вперёд» (popstate).
   useEffect(() => {
@@ -262,14 +268,15 @@ export default function App() {
     if (name) document.title = `${name} — CS2 Form`
   }, [route, t])
 
-  const name = me?.faceit_nickname || me?.email || ''
+  // Без ника показываем «Настройки», а не email: адрес не должен светиться на скриншотах и стримах.
+  const name = me?.faceit_nickname || t.settingsShort
   // Меню на телефоне и планшете: открыто/закрыто. Закрываем при любом переходе.
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuFor, setMenuFor] = useState(route)
   if (menuFor !== route) { setMenuFor(route); setMenuOpen(false) }
 
   // Виджет для OBS — отдельно от сайта: без шапки, подвала и фона.
-  if (route.tab === 'overlay') return <Overlay key={route.nick} nick={route.nick} />
+  if (route.tab === 'overlay') return <Suspense fallback={null}><Overlay key={route.nick} nick={route.nick} /></Suspense>
 
   return (
     <div className="min-h-screen">
@@ -287,7 +294,7 @@ export default function App() {
                 className={`flex h-11 flex-none items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium xl:px-3.5 ${
                   navTab === id ? 'bg-white/5 text-white' : 'text-soft hover:text-white'
                 }`}>
-                {t.tabs[id]}
+                {t.tabs[id] ?? t.guides}
               </a>
             ))}
           </nav>
@@ -334,7 +341,7 @@ export default function App() {
                 className={`flex h-12 items-center rounded-xl px-4 text-[15px] font-medium ${
                   navTab === id ? 'bg-white/5 text-white' : 'text-soft hover:bg-white/[0.03] hover:text-white'
                 }`}>
-                {t.tabs[id]}
+                {t.tabs[id] ?? t.guides}
               </a>
             ))}
             {token && (
@@ -362,23 +369,26 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pt-12">
         {/* key: другой ник в адресе — страница создаётся заново и сама загружает игрока. */}
-        {tab === 'profile' && <Profile key={route.nick ?? ''} nick={route.nick ?? ''} />}
-        {tab === 'compare' && <Compare key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
-        {tab === 'teams' && <Teams key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
-        {tab === 'picker' && <Picker key={route.match} initialMatch={route.match} />}
-        {tab === 'top' && <Top key={`${route.region}/${route.country}`} region={route.region} country={route.country} />}
-        {tab === 'pros' && <Pros />}
-        {tab === 'wrapped' && <Wrapped key={route.nick ?? ''} nick={route.nick ?? ''} />}
-        {tab === 'friends' && (token ? <Friends /> : <Login />)}
-        {tab === 'info' && <Info />}
-        {/* key: пока /api/me не ответил, me = null; когда ответит — форма создастся заново с ником. */}
-        {tab === 'settings' && (token ? <Settings key={me ? 'ready' : 'loading'} /> : <Login />)}
-        {tab === 'privacy' && <Privacy />}
-        {tab === 'guides' && <Guides />}
-        {tab === 'guide' && <Guide key={route.slug} slug={route.slug} />}
-        {tab === 'verify' && <VerifyEmail token={route.code} />}
-        {tab === 'reset' && <ResetPassword token={route.code} />}
-        {tab === 'unsubscribe' && <Unsubscribe token={route.code} />}
+        {/* Пока файл страницы грузится (доли секунды), показываем пустое место — без мигания «Загрузка…». */}
+        <Suspense fallback={<div className="min-h-[50vh]" />}>
+          {tab === 'profile' && <Profile key={route.nick ?? ''} nick={route.nick ?? ''} />}
+          {tab === 'compare' && <Compare key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
+          {tab === 'teams' && <Teams key={`${route.a}/${route.b}`} initialA={route.a} initialB={route.b} />}
+          {tab === 'picker' && <Picker key={route.match} initialMatch={route.match} />}
+          {tab === 'top' && <Top key={`${route.region}/${route.country}`} region={route.region} country={route.country} />}
+          {tab === 'pros' && <Pros />}
+          {tab === 'wrapped' && <Wrapped key={route.nick ?? ''} nick={route.nick ?? ''} />}
+          {tab === 'friends' && (token ? <Friends /> : <Login />)}
+          {tab === 'info' && <Info />}
+          {/* key: пока /api/me не ответил, me = null; когда ответит — форма создастся заново с ником. */}
+          {tab === 'settings' && (token ? <Settings key={me ? 'ready' : 'loading'} /> : <Login />)}
+          {tab === 'privacy' && <Privacy />}
+          {tab === 'guides' && <Guides />}
+          {tab === 'guide' && <Guide key={route.slug} slug={route.slug} />}
+          {tab === 'verify' && <VerifyEmail token={route.code} />}
+          {tab === 'reset' && <ResetPassword token={route.code} />}
+          {tab === 'unsubscribe' && <Unsubscribe token={route.code} />}
+        </Suspense>
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/5 px-4 py-8 text-sm text-muted sm:px-8">

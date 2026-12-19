@@ -149,7 +149,7 @@ const T = {
     bestDuo: 'Bestes Duo —',
     bestDuoText: (pct, n) => `${pct}% Siege in ${n} ${pl('de', n, { one: 'Match', other: 'Matches' })} zusammen`,
     noDuo: n => `Kein fester Partner — in den letzten ${n} ${pl('de', n, { one: 'Match', other: 'Matches' })} hat niemand 5 Spiele zusammen gespielt`,
-    mates: 'Teammates',
+    mates: 'Mitspieler',
     opponents: 'Häufige Gegner',
     matches: n => `${n} ${pl('de', n, { one: 'Match', other: 'Matches' })}`,
     wins: 'Siege:',

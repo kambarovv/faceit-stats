@@ -8,6 +8,7 @@ import { Avatar, Card, Segmented } from '../components/ui'
 import { useT } from '../lang'
 import { ROLES } from '../roles'
 import { compareHref, go } from '../route'
+import { useAuth } from '../useAuth'
 
 const T = {
   ru: {
@@ -352,7 +353,16 @@ function PlayerCard({ player, color, align = 'left' }) {
 // initialA, initialB — ники из адреса (#compare/<a>/<b>). Есть оба — сравниваем сразу.
 export default function Compare({ initialA = '', initialB = '' }) {
   const t = useT(T)
+  const { me } = useAuth()
   const [a, setA] = useState(initialA)
+  // Вошёл и указал ник — подставляем его первым игроком (один раз, когда узнали ник).
+  // Состояние меняем прямо при отрисовке: так React советует «подстраивать» состояние под новые данные.
+  const myNick = me?.faceit_nickname || ''
+  const [prefilled, setPrefilled] = useState(false)
+  if (!prefilled && myNick) {
+    setPrefilled(true)
+    if (!a) setA(myNick)
+  }
   const [b, setB] = useState(initialB)
   const [data, setData] = useState(null)
   const ready = Boolean(initialA && initialB)
@@ -474,7 +484,11 @@ export default function Compare({ initialA = '', initialB = '' }) {
                   ? t.lobby(data[weakSide].nickname, data[weakSide === 'a' ? 'b' : 'a'].nickname, Math.max(data.a.elo, data.b.elo))
                   : t.sameLobby}
               </p>
-              <p className="text-xs text-muted">{t.how}</p>
+              {/* Объяснение формулы — по нажатию: результат важнее, а текст длинный. */}
+              <details className="text-xs text-muted">
+                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-soft hover:text-white">{t.how.split(':')[0]}</summary>
+                <p>{t.how.slice(t.how.indexOf(':') + 1).trim()}</p>
+              </details>
             </Card>
           )}
 
@@ -494,22 +508,22 @@ export default function Compare({ initialA = '', initialB = '' }) {
                     <span className={`font-display text-xl tabular-nums ${aWins ? 'font-extrabold text-accent' : 'font-semibold text-muted'}`}>
                       {meta.fmt(row.a)}
                     </span>
-                    {note('a') && <span className="text-right text-[11px] leading-tight text-muted sm:whitespace-nowrap">{note('a')}</span>}
+                    {note('a') && <span className="text-right text-xs leading-tight text-muted">{note('a')}</span>}
                   </span>
                   <div className="hidden h-2 min-w-0 flex-1 justify-end overflow-hidden rounded-full bg-white/5 sm:flex">
-                    <div className={`h-full rounded-full ${aWins ? 'bg-accent' : 'bg-white/20'}`}
+                    <div className={`h-full rounded-full ${aWins ? 'bg-accent' : 'bg-accent/30'}`}
                       style={{ width: `${(row.adj_a / top) * 100}%` }} />
                   </div>
                   <span className="min-w-0 flex-1 text-center text-sm text-soft sm:w-32 sm:flex-none">{meta.label}</span>
                   <div className="hidden h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5 sm:flex">
-                    <div className={`h-full rounded-full ${bWins ? 'bg-rival' : 'bg-white/20'}`}
+                    <div className={`h-full rounded-full ${bWins ? 'bg-rival' : 'bg-rival/30'}`}
                       style={{ width: `${(row.adj_b / top) * 100}%` }} />
                   </div>
                   <span className="flex w-16 flex-none flex-col items-start sm:w-20">
                     <span className={`font-display text-xl tabular-nums ${bWins ? 'font-extrabold text-rival' : 'font-semibold text-muted'}`}>
                       {meta.fmt(row.b)}
                     </span>
-                    {note('b') && <span className="text-[11px] leading-tight text-muted sm:whitespace-nowrap">{note('b')}</span>}
+                    {note('b') && <span className="text-xs leading-tight text-muted">{note('b')}</span>}
                   </span>
                 </div>
               )

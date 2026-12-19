@@ -4,11 +4,14 @@ import { Card, Segmented } from '../components/ui'
 import { ROLES } from '../roles'
 import { useT, useLang, locale } from '../lang'
 import NickField from '../components/NickField'
-import { compareHref, playerHref } from '../route'
+import { compareHref, pageHref, playerHref } from '../route'
 
 // recentKey — рейтинг за последние матчи. У энтри, снайпера и клатчера его нет:
 // в данных матчей FACEIT этих показателей нет, поэтому они всегда «за всё время».
 // Названия и подписи карточек — в T.boards (по ключу), здесь только логика.
+// Карточку «Лучший снайпер» показываем, только если у лидера от 15% убийств с AWP — иначе снайперов в компании нет.
+const MIN_SNIPER = 15
+
 const BOARDS = [
   { key: 'kd', recentKey: 'kd_recent', fmt: v => v.toFixed(2) },
   { key: 'entry_success', fmt: v => `${Math.round(v)}%` },
@@ -40,6 +43,8 @@ const T = {
     },
     notFound: 'Игрок не найден. Проверь ник.',
     title: 'Друзья',
+    noNick: "Тебя нет в рейтинге: укажи свой ник FACEIT в",
+    noNickLink: "настройках",
     subtitle: 'Кто лучший в вашей компании — по ролям',
     lobbyNote: 'Друзья играют на разных уровнях, а FACEIT подбирает соперников по ELO. Поэтому K/D, первые дуэли и клатчи сравниваем с учётом уровня соперников: мелкое «≈» — значение в лобби самого сильного из вас, места — по нему.',
     friendNick: 'Ник друга на FACEIT',
@@ -88,6 +93,8 @@ const T = {
     },
     notFound: 'Player not found. Check the nickname.',
     title: 'Friends',
+    noNick: "You're not in the ranking yet: add your FACEIT nickname in",
+    noNickLink: "settings",
     subtitle: 'Who’s the best in your squad — by role',
     lobbyNote: 'Friends play at different levels, and FACEIT matches you with opponents of similar ELO. So K/D, opening duels and clutches are compared adjusted for opponent strength: the small "≈" is the value in the strongest friend’s lobby, and places follow it.',
     friendNick: 'Friend’s FACEIT nickname',
@@ -136,6 +143,8 @@ const T = {
     },
     notFound: "O'yinchi topilmadi. Nikni tekshir.",
     title: "Do'stlar",
+    noNick: "Sen reytingda yo'qsan: FACEIT nikingni kiriting —",
+    noNickLink: "sozlamalar",
     subtitle: "Kompaniyangizda kim eng zo'r — rollar bo'yicha",
     lobbyNote: "Do'stlar turli darajada o'ynaydi, FACEIT esa raqiblarni ELO bo'yicha tanlaydi. Shuning uchun K/D, birinchi duellar va clutchlar raqiblar darajasini hisobga olib solishtiriladi: kichik «≈» — eng kuchlingizning lobbisidagi qiymat, o'rinlar ham shu bo'yicha.",
     friendNick: "Do'stning FACEIT niki",
@@ -184,6 +193,8 @@ const T = {
     },
     notFound: 'Гравця не знайдено. Перевір нік.',
     title: 'Друзі',
+    noNick: "Тебе немає в рейтингу: вкажи свій нік FACEIT у",
+    noNickLink: "налаштуваннях",
     subtitle: 'Хто найкращий у вашій компанії — за ролями',
     lobbyNote: 'Друзі грають на різних рівнях, а FACEIT підбирає суперників за ELO. Тому K/D, перші дуелі й клатчі порівнюємо з урахуванням рівня суперників: дрібне «≈» — значення в лобі найсильнішого з вас, місця — за ним.',
     friendNick: 'Нік друга на FACEIT',
@@ -232,6 +243,8 @@ const T = {
     },
     notFound: 'Jogador não encontrado. Confira o nick.',
     title: 'Amigos',
+    noNick: "Você ainda não está no ranking: adicione seu nick da FACEIT nas",
+    noNickLink: "configurações",
     subtitle: 'Quem é o melhor da sua galera — por função',
     lobbyNote: 'Seus amigos jogam em níveis diferentes, e a FACEIT escolhe adversários pelo ELO. Por isso, K/D, primeiros duelos e clutches são comparados levando em conta o nível dos adversários: o pequeno "≈" é o valor no lobby do mais forte de vocês, e as posições seguem ele.',
     friendNick: 'Nick do amigo na FACEIT',
@@ -280,6 +293,8 @@ const T = {
     },
     notFound: 'Jugador no encontrado. Revisa el nick.',
     title: 'Amigos',
+    noNick: "Aún no estás en el ranking: añade tu nick de FACEIT en",
+    noNickLink: "ajustes",
     subtitle: 'Quién es el mejor de tu grupo — por rol',
     lobbyNote: 'Tus amigos juegan en niveles distintos, y FACEIT busca rivales según el ELO. Por eso el K/D, los primeros duelos y los clutches se comparan teniendo en cuenta el nivel de los rivales: el pequeño «≈» es el valor en el lobby del más fuerte de vosotros, y los puestos se basan en él.',
     friendNick: 'Nick de FACEIT de tu amigo',
@@ -328,6 +343,8 @@ const T = {
     },
     notFound: 'Spieler nicht gefunden. Prüf den Nickname.',
     title: 'Freunde',
+    noNick: "Du bist noch nicht in der Rangliste: trag deinen FACEIT-Nickname ein in den",
+    noNickLink: "Einstellungen",
     subtitle: 'Wer ist der Beste in eurer Gruppe — nach Rolle',
     lobbyNote: 'Deine Freunde spielen auf verschiedenen Levels, und FACEIT sucht Gegner nach ELO aus. Deshalb werden K/D, Opening-Duelle und Clutches unter Berücksichtigung der Gegnerstärke verglichen: das kleine „≈“ ist der Wert in der Lobby des Stärksten von euch, die Plätze richten sich danach.',
     friendNick: 'FACEIT-Nickname deines Freundes',
@@ -376,6 +393,8 @@ const T = {
     },
     notFound: 'Nie znaleziono gracza. Sprawdź nick.',
     title: 'Znajomi',
+    noNick: "Nie ma cię jeszcze w rankingu: dodaj swój nick FACEIT w",
+    noNickLink: "ustawieniach",
     subtitle: 'Kto jest najlepszy w waszej ekipie — według ról',
     lobbyNote: 'Znajomi grają na różnych poziomach, a FACEIT dobiera rywali według ELO. Dlatego K/D, pierwsze pojedynki i clutche porównujemy z uwzględnieniem poziomu rywali: małe „≈” to wartość w lobby najsilniejszego z was, a miejsca są według niej.',
     friendNick: 'Nick znajomego na FACEIT',
@@ -424,6 +443,8 @@ const T = {
     },
     notFound: 'Oyuncu bulunamadı. Nicki kontrol et.',
     title: 'Arkadaşlar',
+    noNick: "Henüz sıralamada değilsin: FACEIT nickini ekle —",
+    noNickLink: "ayarlar",
     subtitle: 'Ekibinizde en iyisi kim — role göre',
     lobbyNote: `Arkadaşların farklı seviyelerde oynuyor, FACEIT de rakipleri ELO'ya göre seçiyor. Bu yüzden K/D, ilk düellolar ve clutch'lar rakip seviyesi hesaba katılarak karşılaştırılır: küçük "≈", aranızdaki en güçlü oyuncunun lobisindeki değerdir, sıralama da buna göredir.`,
     friendNick: 'Arkadaşının FACEIT nicki',
@@ -556,6 +577,15 @@ export default function Friends() {
   const hasRecent = players.some(p => p.recent)
   const showRecent = hasRecent && period === 'recent'
   const overtakes = data ? findOvertakes(players, data.rankings?.elo_week ?? [], myNick) : []
+  // Карточки, которым нечего сказать, не показываем: рост ELO, когда ни у кого он не изменился
+  // (история только начинается), инвентарь, который никто не открывал, и «снайпера», если AWP почти никто не берёт.
+  const boards = BOARDS.filter(board => {
+    const ranked = data?.rankings?.[board.key] ?? []
+    if (board.growth) return ranked.some(e => e.value !== 0)
+    if (board.inventory) return ranked.length > 0
+    if (board.key === 'sniper_rate') return (ranked[0]?.value ?? 0) >= MIN_SNIPER
+    return true
+  })
 
   return (
     <div className="flex flex-col gap-7">
@@ -577,6 +607,12 @@ export default function Friends() {
       </div>
 
       {error && <Card className="px-6 py-5 text-soft">{error}</Card>}
+
+      {me && !me.faceit_nickname && players.length > 0 && (
+        <p className="text-sm text-soft">
+          {t.noNick} <a href={pageHref('settings', lang)} className="font-semibold text-accent hover:underline">{t.noNickLink}</a>.
+        </p>
+      )}
 
       {loading && !data && <p className="text-muted">{t.loading}</p>}
 
@@ -602,74 +638,15 @@ export default function Friends() {
             </Card>
           )}
 
-          {hasRecent && (
-            <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
-          )}
-
-          {/* Карточки одного ряда делят общую сетку (subgrid): заголовки — в одной строке сетки, списки — в следующей.
-              Поэтому списки начинаются на одной высоте, даже если подпись у одной карточки в две строки. */}
-          <section aria-label={t.byRole} className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-4 gap-y-4">
-            {BOARDS.map(board => {
-              const useRecent = showRecent && board.recentKey
-              const ranked = data.rankings[useRecent ? board.recentKey : board.key] ?? []
-              // У кого нет недавних матчей, в рейтинг формы не попадает. Ставим их в конец с «—»,
-              // чтобы во всех карточках было одинаковое число строк.
-              const missing = useRecent
-                ? players.filter(p => !ranked.some(e => e.nickname === p.nickname)).map(p => ({ nickname: p.nickname, value: null }))
-                : []
-              const entries = [...ranked, ...missing]
-              const text = t.boards[board.key]
-              let periodText = useRecent ? t.periodRecent : t.periodAll
-              if (board.growth) {
-                periodText = data.elo_week_from ? t.since(formatDay(data.elo_week_from, lang)) : t.week
-              }
-              if (board.inventory) periodText = t.inventoryLast
-              return (
-              <Card key={board.key} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-4 p-6">
-                <div className="flex flex-col gap-1">
-                  <h2 className="font-display text-lg font-bold">{text.title}</h2>
-                  <span className="text-sm text-muted">
-                    {text.metric} · {periodText}
-                  </span>
-                </div>
-                {(board.growth || board.inventory) && entries.length === 0 ? (
-                  <p className="text-sm text-muted">{board.inventory ? t.noInventory : t.noHistory}</p>
-                ) : (
-                <ol className="flex flex-col gap-2">
-                  {entries.map((entry, i) => {
-                    const first = i === 0 && entry.value !== null
-                    return (
-                      <li key={entry.nickname}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${first ? 'bg-accent/10' : ''}`}>
-                        <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-bold ${first ? 'bg-accent text-[#06110E]' : 'bg-white/5 text-soft'}`}>
-                          {entry.value === null ? '—' : i + 1}
-                        </span>
-                        <a href={playerHref(entry.nickname)}
-                          className={`min-w-0 flex-1 truncate hover:text-accent ${first ? 'font-bold' : 'font-medium'}`}>
-                          {entry.nickname}
-                        </a>
-                        <span className={`font-display font-bold tabular-nums ${
-                          board.growth && entry.value < 0 ? 'text-loss' : first ? 'text-accent' : 'text-soft'}`}>
-                          {entry.value === null
-                            ? <span className="text-sm font-medium text-muted">{t.noMatches}</span>
-                            : board.fmt(entry.value)}
-                          {/* Места — с учётом уровня соперников: мелко — значение в лобби самого сильного. */}
-                          {entry.adj != null && board.fmt(entry.adj) !== board.fmt(entry.value) && (
-                            <span className="block text-right text-[11px] font-medium text-muted">≈ {board.fmt(entry.adj)}</span>
-                          )}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ol>
-                )}
-              </Card>
-              )
-            })}
-          </section>
-
+          {/* Сначала общая таблица — гонка по ELO, ради неё заходят каждый день. Потом — лучшие по ролям. */}
           <Card className="flex flex-col gap-4 p-5 sm:p-7">
-            <h2 className="font-display text-xl font-bold">{t.allPlayers}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-xl font-bold">{t.allPlayers}</h2>
+              {/* Переключатель меняет только столбец K/D — поэтому он здесь, а не над всей страницей. */}
+              {hasRecent && (
+                <Segmented label={t.periodLabel} options={periods} value={period} onChange={setPeriod} />
+              )}
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm md:min-w-[640px]">
                 <thead>
@@ -737,6 +714,69 @@ export default function Friends() {
               </table>
             </div>
           </Card>
+
+          {/* Карточки одного ряда делят общую сетку (subgrid): заголовки — в одной строке сетки, списки — в следующей.
+              Поэтому списки начинаются на одной высоте, даже если подпись у одной карточки в две строки. */}
+          <section aria-label={t.byRole} className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-4 gap-y-4">
+            {boards.map(board => {
+              const useRecent = hasRecent && board.recentKey
+              const ranked = data.rankings[useRecent ? board.recentKey : board.key] ?? []
+              // У кого нет недавних матчей, в рейтинг формы не попадает. Ставим их в конец с «—»,
+              // чтобы во всех карточках было одинаковое число строк.
+              const missing = useRecent
+                ? players.filter(p => !ranked.some(e => e.nickname === p.nickname)).map(p => ({ nickname: p.nickname, value: null }))
+                : []
+              const entries = [...ranked, ...missing]
+              const text = t.boards[board.key]
+              let periodText = useRecent ? t.periodRecent : t.periodAll
+              if (board.growth) {
+                periodText = data.elo_week_from ? t.since(formatDay(data.elo_week_from, lang)) : t.week
+              }
+              if (board.inventory) periodText = t.inventoryLast
+              return (
+              <Card key={board.key} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-y-4 p-6">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-display text-lg font-bold">{text.title}</h2>
+                  <span className="text-sm text-muted">
+                    {text.metric} · {periodText}
+                  </span>
+                </div>
+                {(board.growth || board.inventory) && entries.length === 0 ? (
+                  <p className="text-sm text-muted">{board.inventory ? t.noInventory : t.noHistory}</p>
+                ) : (
+                <ol className="flex flex-col gap-2">
+                  {entries.map((entry, i) => {
+                    const first = i === 0 && entry.value !== null
+                    return (
+                      <li key={entry.nickname}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${first ? 'bg-accent/10' : ''}`}>
+                        <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-bold ${first ? 'bg-accent text-[#06110E]' : 'bg-white/5 text-soft'}`}>
+                          {entry.value === null ? '—' : i + 1}
+                        </span>
+                        <a href={playerHref(entry.nickname)}
+                          className={`min-w-0 flex-1 truncate hover:text-accent ${first ? 'font-bold' : 'font-medium'}`}>
+                          {entry.nickname}
+                        </a>
+                        <span className={`font-display font-bold tabular-nums ${
+                          board.growth && entry.value < 0 ? 'text-loss' : first ? 'text-accent' : 'text-soft'}`}>
+                          {entry.value === null
+                            ? <span className="text-sm font-medium text-muted">{t.noMatches}</span>
+                            : board.fmt(entry.value)}
+                          {/* Места — с учётом уровня соперников: мелко — значение в лобби самого сильного. */}
+                          {entry.adj != null && board.fmt(entry.adj) !== board.fmt(entry.value) && (
+                            <span className="block text-right text-[11px] font-medium text-muted">≈ {board.fmt(entry.adj)}</span>
+                          )}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ol>
+                )}
+              </Card>
+              )
+            })}
+          </section>
+
         </>
       )}
     </div>

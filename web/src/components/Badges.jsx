@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { mapName, plural } from '../format'
 import { enPlural, pl, useT } from '../lang'
 
@@ -263,15 +264,22 @@ const ICONS = {
 }
 
 // badges — [{ id, value? }] из /api/player/{nick}. Пусто — ничего не рисуем.
+// Сразу показываем только первые SHOWN значков, остальные — по кнопке «+N»: иначе на телефоне
+// значки занимают несколько строк и отодвигают статистику вниз.
+const SHOWN = 3
+
 export default function Badges({ badges }) {
   const t = useT(T)
-  // неизвестный значок (сервер новее фронтенда) просто пропускаем
-  const known = (badges ?? []).filter(b => t.names[b.id])
+  const [all, setAll] = useState(false)
+  // неизвестный значок (сервер новее фронтенда) просто пропускаем;
+  // «10 уровень» не показываем — уровень и так виден в кольце рядом
+  const known = (badges ?? []).filter(b => t.names[b.id] && b.id !== 'max_level')
   if (known.length === 0) return null
+  const hidden = all ? 0 : Math.max(0, known.length - SHOWN)
 
   return (
-    <ul aria-label={t.label} className="flex flex-wrap gap-2">
-      {known.map(b => {
+    <ul aria-label={t.label} className="flex flex-wrap items-center gap-2">
+      {known.slice(0, known.length - hidden).map(b => {
         let value = b.value
         if (b.id === 'map_master' && value) value = mapName(String(value)) // de_mirage → Mirage
         return (
@@ -287,6 +295,15 @@ export default function Badges({ badges }) {
           </li>
         )
       })}
+      {hidden > 0 && (
+        <li>
+          <button type="button" onClick={() => setAll(true)} aria-label={`${t.label}: +${hidden}`}
+            className="group inline-flex min-h-11 items-center text-sm font-semibold text-muted hover:text-white">
+            {/* Кнопка высотой 44px (удобно попасть пальцем), а рамка — как у значков */}
+            <span className="inline-flex min-h-8 items-center rounded-full border border-white/10 px-3 py-1 group-hover:border-white/25">+{hidden}</span>
+          </button>
+        </li>
+      )}
     </ul>
   )
 }

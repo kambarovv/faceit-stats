@@ -58,6 +58,7 @@ type Handler struct {
 	ranking  rankingCache  // ТОП-100 по регионам (social.go)
 	pros     prosCache     // про-команды (pros.go)
 	wrapped  wrappedCache  // итоги года (wrapped.go)
+	activity activityCache // календарь активности и «ты в прошлом» (activity.go)
 	live     liveCache     // виджет для стримеров (live.go)
 	proStyle proStyleCache // статистика про для «На какого про ты похож» (prolike.go)
 
@@ -67,7 +68,7 @@ type Handler struct {
 
 func New(client FaceitAPI, store Store) *Handler {
 	return &Handler{client: client, store: store, ranking: rankingCache{entries: map[string]rankingEntry{}},
-		wrapped: wrappedCache{entries: map[string]wrappedEntry{}}, live: liveCache{entries: map[string]liveEntry{}}}
+		wrapped: wrappedCache{entries: map[string]wrappedEntry{}}, activity: activityCache{entries: map[string]activityEntry{}}, live: liveCache{entries: map[string]liveEntry{}}}
 }
 
 type PlayerResponse struct {

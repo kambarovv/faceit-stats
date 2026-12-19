@@ -90,6 +90,7 @@ func main() {
 	mux.HandleFunc("GET /api/player/{nick}/history", h.History)
 	mux.HandleFunc("GET /api/player/{nick}/teammates", h.Teammates)
 	mux.HandleFunc("GET /api/player/{nick}/wrapped", h.Wrapped)
+	mux.HandleFunc("GET /api/player/{nick}/activity", h.Activity)
 	mux.HandleFunc("GET /api/player/{nick}/inventory", h.Inventory)
 	mux.HandleFunc("GET /api/player/{nick}/live", h.Live)
 	mux.HandleFunc("GET /api/player/{nick}/pro-like", h.ProLike)

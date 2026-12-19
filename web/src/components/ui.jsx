@@ -22,8 +22,7 @@ const T = {
     toNext: (next, toNext) => `до ${next}-го: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${plural(n, ['победа', 'победы', 'побед'])}`,
     winsHint: 'Примерно: за победу дают около 25 ELO, точная формула FACEIT не публикуется',
-    buffer: n => `запас: ${n} ELO`,
-    nearDerank: ' — близко к понижению',
+    buffer: n => `до понижения: ${n} ELO`,
     chartEmpty: 'История появится, когда трекер запишет несколько изменений ELO',
     chartAria: (from, to) => `График ELO: от ${from} до ${to}`,
     chartDiff: n => `ELO за ${n} записей`,
@@ -46,8 +45,7 @@ const T = {
     toNext: (next, toNext) => `to level ${next}: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${enPlural(n, 'win', 'wins')}`,
     winsHint: "Rough estimate: a win gives about 25 ELO; FACEIT doesn't publish the exact formula",
-    buffer: n => `buffer: ${n} ELO`,
-    nearDerank: ' — close to derank',
+    buffer: n => `${n} ELO above derank`,
     chartEmpty: 'History will appear once the tracker records a few ELO changes',
     chartAria: (from, to) => `ELO chart: from ${from} to ${to}`,
     chartDiff: n => `ELO over ${n} ${enPlural(n, 'record', 'records')}`,
@@ -70,8 +68,7 @@ const T = {
     toNext: (next, toNext) => `${next}-darajagacha: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} g'alaba`,
     winsHint: "Taxminan: g'alaba uchun 25 ELO atrofida beriladi, FACEIT aniq formulani e'lon qilmaydi",
-    buffer: n => `zaxira: ${n} ELO`,
-    nearDerank: ' — darajadan tushishga yaqin',
+    buffer: n => `darajadan tushishgacha: ${n} ELO`,
     chartEmpty: "Tarix treker bir nechta ELO o'zgarishini yozib olgach paydo bo'ladi",
     chartAria: (from, to) => `ELO grafigi: ${from} — ${to}`,
     chartDiff: n => `ELO, ${n} ta yozuv`,
@@ -94,8 +91,7 @@ const T = {
     toNext: (next, toNext) => `до ${next}-го: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${pl('uk', n, { one: 'перемога', few: 'перемоги', many: 'перемог', other: 'перемоги' })}`,
     winsHint: 'Приблизно: за перемогу дають близько 25 ELO, точну формулу FACEIT не публікує',
-    buffer: n => `запас: ${n} ELO`,
-    nearDerank: ' — близько до пониження',
+    buffer: n => `до пониження: ${n} ELO`,
     chartEmpty: 'Історія з’явиться, коли трекер запише кілька змін ELO',
     chartAria: (from, to) => `Графік ELO: від ${from} до ${to}`,
     chartDiff: n => `ELO за ${n} ${pl('uk', n, { one: 'запис', few: 'записи', many: 'записів', other: 'запису' })}`,
@@ -118,8 +114,7 @@ const T = {
     toNext: (next, toNext) => `para o nível ${next}: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${pl('pt', n, { one: 'vitória', other: 'vitórias' })}`,
     winsHint: 'Estimativa: uma vitória dá cerca de 25 ELO; a FACEIT não divulga a fórmula exata',
-    buffer: n => `margem: ${n} ELO`,
-    nearDerank: ' — perto de cair de nível',
+    buffer: n => `${n} ELO até cair de nível`,
     chartEmpty: 'O histórico aparece quando o tracker registrar algumas mudanças de ELO',
     chartAria: (from, to) => `Gráfico de ELO: de ${from} a ${to}`,
     chartDiff: n => `ELO em ${n} ${pl('pt', n, { one: 'registro', other: 'registros' })}`,
@@ -142,8 +137,7 @@ const T = {
     toNext: (next, toNext) => `al nivel ${next}: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${pl('es', n, { one: 'victoria', other: 'victorias' })}`,
     winsHint: 'Aproximado: una victoria da unos 25 ELO; FACEIT no publica la fórmula exacta',
-    buffer: n => `margen: ${n} ELO`,
-    nearDerank: ' — cerca de bajar de nivel',
+    buffer: n => `${n} ELO para bajar de nivel`,
     chartEmpty: 'El historial aparecerá cuando el tracker registre algunos cambios de ELO',
     chartAria: (from, to) => `Gráfico de ELO: de ${from} a ${to}`,
     chartDiff: n => `ELO en ${n} ${pl('es', n, { one: 'registro', other: 'registros' })}`,
@@ -166,8 +160,7 @@ const T = {
     toNext: (next, toNext) => `bis Level ${next}: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${pl('de', n, { one: 'Sieg', other: 'Siege' })}`,
     winsHint: 'Grobe Schätzung: Ein Sieg bringt etwa 25 ELO; FACEIT veröffentlicht die genaue Formel nicht',
-    buffer: n => `Puffer: ${n} ELO`,
-    nearDerank: ' — kurz vor dem Derank',
+    buffer: n => `${n} ELO bis zum Derank`,
     chartEmpty: 'Der Verlauf erscheint, sobald der Tracker ein paar ELO-Änderungen gespeichert hat',
     chartAria: (from, to) => `ELO-Verlauf: von ${from} bis ${to}`,
     chartDiff: n => `ELO über ${n} ${pl('de', n, { one: 'Eintrag', other: 'Einträge' })}`,
@@ -190,8 +183,7 @@ const T = {
     toNext: (next, toNext) => `do ${next}. poziomu: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} ${pl('pl', n, { one: 'wygrana', few: 'wygrane', many: 'wygranych', other: 'wygranej' })}`,
     winsHint: 'Mniej więcej: za wygraną dostajesz około 25 ELO, FACEIT nie publikuje dokładnego wzoru',
-    buffer: n => `zapas: ${n} ELO`,
-    nearDerank: ' — blisko spadku poziomu',
+    buffer: n => `${n} ELO do spadku poziomu`,
     chartEmpty: 'Historia pojawi się, gdy tracker zapisze kilka zmian ELO',
     chartAria: (from, to) => `Wykres ELO: od ${from} do ${to}`,
     chartDiff: n => `ELO z ${n} ${pl('pl', n, { one: 'wpisu', other: 'wpisów' })}`,
@@ -214,8 +206,7 @@ const T = {
     toNext: (next, toNext) => `${next}. seviyeye: ${toNext} ELO`,
     winsToNext: n => `≈ ${n} galibiyet`,
     winsHint: 'Tahmini: bir galibiyet yaklaşık 25 ELO verir; FACEIT tam formülü yayınlamıyor',
-    buffer: n => `pay: ${n} ELO`,
-    nearDerank: ' — seviye düşmeye yakın',
+    buffer: n => `seviye düşmeye ${n} ELO`,
     chartEmpty: 'Takipçi birkaç ELO değişikliği kaydedince geçmiş burada görünecek',
     chartAria: (from, to) => `ELO grafiği: ${from} – ${to}`,
     chartDiff: n => `${n} kayıtta ELO`,
@@ -260,7 +251,7 @@ function AvatarImage({ src, size, ring, glow }) {
       className={`flex flex-none items-center justify-center overflow-hidden rounded-full border-2 bg-white/5 text-soft ${border} ${
         glow ? 'shadow-[0_0_32px_rgba(61,245,208,0.35)]' : ''}`}>
       {src && !broken
-        ? <img src={src} alt="" width={size} height={size} onError={() => setBroken(true)}
+        ? <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(true)}
             className="h-full w-full object-cover" referrerPolicy="no-referrer" />
         : <IncognitoIcon size={size} />}
     </div>
@@ -356,8 +347,9 @@ export function LevelRing({ level, elo, aside = null }) {
   const progress = isMax ? 1 : Math.min(1, Math.max(0, (elo - from) / (to - from)))
   const toNext = isMax ? 0 : to - elo
   const winsToNext = Math.ceil(toNext / ELO_PER_WIN)
-  // Запас: сколько ELO можно потерять, оставаясь на этом уровне. На 1-м уровне падать некуда.
-  const buffer = level > 1 ? elo - from + 1 : null
+  // Запас: сколько ELO можно потерять, оставаясь на этом уровне. На 1-м уровне падать некуда,
+  // а на 10-м запас в тысячи ELO ничего не говорит — тоже не показываем.
+  const buffer = level > 1 && !isMax ? elo - from + 1 : null
 
   return (
     <div className={aside
@@ -387,7 +379,7 @@ export function LevelRing({ level, elo, aside = null }) {
         </span>
         {buffer !== null && buffer > 0 && (
           <span className={`text-sm ${buffer <= 25 ? 'text-loss' : 'text-muted'}`}>
-            {t.buffer(buffer)}{buffer <= 25 ? t.nearDerank : ''}
+            {t.buffer(buffer)}
           </span>
         )}
       </div>
